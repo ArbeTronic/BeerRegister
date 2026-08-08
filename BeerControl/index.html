@@ -162,8 +162,28 @@
     font-size:12.5px;
     padding:8px 12px;
     border-radius:20px;
+    position:relative;
   }
   .chip.unsure{color:var(--bone-dim);border-style:dashed;}
+  .tap-badge{
+    position:absolute;top:-9px;right:-6px;
+    background:var(--terra);color:var(--ink);
+    font-size:10px;font-weight:700;
+    min-width:18px;height:18px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    padding:0 4px;
+    opacity:0;transform:scale(.6);
+    transition:opacity .15s ease, transform .15s ease;
+  }
+  .tap-badge.show{opacity:1;transform:scale(1);}
+
+  .stepper-row{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 14px;}
+  .stepper-btn{
+    width:44px;height:44px;border-radius:50%;
+    background:var(--ink-3);border:1px solid var(--line);color:var(--bone);
+    font-size:22px;font-weight:700;line-height:1;
+  }
+  .stepper-val{font-size:20px;font-weight:700;min-width:70px;text-align:center;}
 
   .period-toggle{
     margin-top:14px;
@@ -305,12 +325,32 @@
     </div>
 
     <div class="chip-row">
-      <button class="chip" data-offset="0">Ahora</button>
-      <button class="chip" data-offset="10">Hace 10min</button>
-      <button class="chip" data-offset="20">Hace 20min</button>
-      <button class="chip" data-offset="30">Hace 30min</button>
-      <button class="chip" data-offset="40">Hace 40min</button>
+      <button class="chip" data-offset="30">30 min</button>
+      <button class="chip" data-offset="60">1 hora</button>
+      <button class="chip" data-offset="90">1h 30</button>
+      <button class="chip" data-offset="120">2 horas</button>
+      <button class="chip" id="moreTimeChip">Más de 2h</button>
       <button class="chip unsure" id="unsureChip">No recuerdo</button>
+    </div>
+
+    <div class="period-panel" id="moreTimePanel">
+      <label>¿Cuánto hace, aproximadamente?</label>
+      <div class="stepper-row">
+        <button class="stepper-btn" id="hoursMinus">−</button>
+        <div class="stepper-val"><span id="hoursVal">2</span> h</div>
+        <button class="stepper-btn" id="hoursPlus">+</button>
+      </div>
+      <button class="save-btn" id="saveMoreTimeBtn">Registrar</button>
+    </div>
+
+    <div class="period-panel" id="unsurePanel">
+      <label id="unsureLabel">¿Cuántas, aprox., desde tu último registro?</label>
+      <div class="stepper-row">
+        <button class="stepper-btn" id="unsureMinus">−</button>
+        <div class="stepper-val" id="unsureVal">1</div>
+        <button class="stepper-btn" id="unsurePlus">+</button>
+      </div>
+      <button class="save-btn" id="saveUnsureBtn">Guardar</button>
     </div>
 
     <div class="quick-links">
@@ -630,18 +670,91 @@
 
   document.getElementById('ringTapBtn').addEventListener('click', logNow);
 
+  // Fixed-offset chips (30min/1h/1h30/2h) with tap-counter badge for repeated presses
+  const tapState = {}; // chipKey -> {count, timer}
+  function bumpTapBadge(chip, key){
+    let badge = chip.querySelector('.tap-badge');
+    if(!badge){
+      badge = document.createElement('span');
+      badge.className='tap-badge';
+      chip.appendChild(badge);
+    }
+    if(!tapState[key]) tapState[key] = {count:0};
+    tapState[key].count++;
+    badge.textContent = '×'+tapState[key].count;
+    badge.classList.add('show');
+    clearTimeout(tapState[key].timer);
+    tapState[key].timer = setTimeout(()=>{
+      badge.classList.remove('show');
+      tapState[key].count = 0;
+    }, 4000);
+  }
   document.querySelectorAll('.chip[data-offset]').forEach(chip=>{
     chip.addEventListener('click', ()=>{
       const mins = parseInt(chip.dataset.offset,10);
       const ts = Date.now() - mins*60000;
-      const origin = mins===0 ? 'exacta' : 'aproximada';
-      const e = addEntry('drink', null, {ts, origin});
+      const e = addEntry('drink', null, {ts, origin:'aproximada'});
+      bumpTapBadge(chip, 'offset'+mins);
       showConfirmAndMood(e);
     });
   });
-  document.getElementById('unsureChip').addEventListener('click', ()=>{
-    const e = addEntry('drink', null, {ts: Date.now(), origin:'desconocida'});
+
+  // Custom "más de 2h" stepper panel
+  const moreTimePanel = document.getElementById('moreTimePanel');
+  const unsurePanel = document.getElementById('unsurePanel');
+  let hoursBack = 2;
+  document.getElementById('moreTimeChip').addEventListener('click', ()=>{
+    unsurePanel.classList.remove('show');
+    moreTimePanel.classList.toggle('show');
+  });
+  document.getElementById('hoursMinus').addEventListener('click', ()=>{
+    hoursBack = Math.max(2, hoursBack-1);
+    document.getElementById('hoursVal').textContent = hoursBack;
+  });
+  document.getElementById('hoursPlus').addEventListener('click', ()=>{
+    hoursBack = Math.min(72, hoursBack+1);
+    document.getElementById('hoursVal').textContent = hoursBack;
+  });
+  document.getElementById('saveMoreTimeBtn').addEventListener('click', ()=>{
+    const ts = Date.now() - hoursBack*3600000;
+    const e = addEntry('drink', null, {ts, origin:'aproximada'});
+    moreTimePanel.classList.remove('show');
     showConfirmAndMood(e);
+  });
+
+  // "No recuerdo" — fills the gap since last entry with an approximate count
+  let unsureCount = 1;
+  document.getElementById('unsureChip').addEventListener('click', ()=>{
+    moreTimePanel.classList.remove('show');
+    const last = entries.length ? entries[entries.length-1] : null;
+    const since = last ? last.ts : Date.now()-DAY;
+    const lbl = document.getElementById('unsureLabel');
+    lbl.textContent = '¿Cuántas, aprox., desde tu último registro ('+fmtElapsed(Date.now()-since)+' atrás)?';
+    unsureCount = 1;
+    document.getElementById('unsureVal').textContent = unsureCount;
+    unsurePanel.classList.toggle('show');
+  });
+  document.getElementById('unsureMinus').addEventListener('click', ()=>{
+    unsureCount = Math.max(1, unsureCount-1);
+    document.getElementById('unsureVal').textContent = unsureCount;
+  });
+  document.getElementById('unsurePlus').addEventListener('click', ()=>{
+    unsureCount = Math.min(30, unsureCount+1);
+    document.getElementById('unsureVal').textContent = unsureCount;
+  });
+  document.getElementById('saveUnsureBtn').addEventListener('click', ()=>{
+    const last = entries.length ? entries[entries.length-1] : null;
+    const periodStart = last ? last.ts : Date.now()-DAY;
+    const periodEnd = Date.now();
+    addEntry('estimacion', null, {
+      ts: Date.now(), origin:'desconocida', estCount: unsureCount,
+      periodStart, periodEnd, periodLabel:'Desde el último registro'
+    });
+    unsurePanel.classList.remove('show');
+    confirmPop.textContent='Registrado ✓ ('+unsureCount+' aprox.)';
+    confirmPop.classList.add('show');
+    setTimeout(()=>{confirmPop.classList.remove('show'); confirmPop.textContent='Registrado ✓';}, 1100);
+    refreshHome();
   });
 
   document.querySelectorAll('.mood-btn').forEach(btn=>{
