@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Registro</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json" id="manifestLink">
 <meta name="theme-color" content="#141922">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" id="faviconLink">
 <style>
   :root{
     --ink:#141922;
@@ -40,12 +40,17 @@
     justify-content:space-between;
   }
   header h1{
-    font-size:15px;
-    letter-spacing:.08em;
-    text-transform:uppercase;
-    color:var(--bone-dim);
-    font-weight:600;
+    font-family:Georgia,'Iowan Old Style','Palatino Linotype',Palatino,serif;
+    font-size:26px;
+    font-weight:700;
+    font-style:italic;
+    letter-spacing:.01em;
     margin:0;
+    background:linear-gradient(120deg, var(--terra), var(--amber));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:var(--amber);
+    -webkit-text-fill-color:transparent;
   }
   header .date{font-size:13px;color:var(--bone-dim);}
 
@@ -56,6 +61,14 @@
   /* ---------- HOME ---------- */
   #home{display:none;flex-direction:column;align-items:center;padding-top:6px;}
   #home.active{display:flex;}
+
+  .brand-icon{
+    display:none;
+    font-size:56px;
+    line-height:1;
+    margin:2px 0 4px;
+  }
+  .brand-icon.show{display:block;}
 
   .banner{
     width:100%;
@@ -122,7 +135,7 @@
     transition:opacity .18s ease, transform .18s ease;
     z-index:50;
   }
-  .confirm-pop.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;}
+  .confirm-pop.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
 
   .mood-row{
     display:flex;gap:10px;margin-top:22px;
@@ -151,9 +164,17 @@
     border-radius:12px;
   }
 
+  .chip-row-label{
+    margin-top:18px;
+    font-size:16px;
+    font-weight:600;
+    color:var(--bone);
+    text-align:center;
+    width:100%;
+  }
   .chip-row{
     display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
-    margin-top:16px;width:100%;
+    margin-top:8px;width:100%;
   }
   .chip{
     background:var(--ink-2);
@@ -187,11 +208,12 @@
 
   .period-toggle{
     margin-top:14px;
-    background:none;border:none;
+    background:var(--ink-2);
+    border:1px solid var(--line);
     color:var(--bone-dim);
-    font-size:12.5px;
-    text-decoration:underline;
-    text-underline-offset:3px;
+    font-size:13.5px;
+    padding:9px 14px;
+    border-radius:12px;
   }
   .period-panel{
     display:none;
@@ -223,13 +245,28 @@
   }
   .period-panel label{font-size:11px;color:var(--bone-dim);display:block;margin-bottom:4px;}
 
-  .milestone-msg{
-    position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);
-    background:var(--ink-3);border:1px solid var(--sage);color:var(--sage);
-    padding:10px 18px;border-radius:14px;font-size:13px;font-weight:600;
-    opacity:0;transition:opacity .3s ease, transform .3s ease;pointer-events:none;z-index:40;
+  .clean-emphasis{
+    display:none;
+    width:100%;
+    background:linear-gradient(135deg, var(--ink-3), var(--ink-2));
+    border:1.5px solid var(--sage);
+    border-radius:18px;
+    padding:16px 18px;
+    margin-bottom:14px;
+    text-align:center;
   }
-  .milestone-msg.show{opacity:1;transform:translate(-50%,0);}
+  .clean-emphasis.show{display:block;}
+  .clean-emphasis .big{color:var(--sage);font-size:17px;font-weight:700;}
+  .clean-emphasis .small{color:var(--bone-dim);font-size:12px;margin-top:4px;}
+
+  .trend-cards{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:14px;min-height:85px;}
+  .trend-card{
+    flex:1;background:var(--ink-2);border-radius:14px;padding:10px 6px;text-align:center;
+  }
+  .trend-card .tc-label{font-size:9px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:.02em;line-height:1.2;}
+  .trend-card .tc-arrow{font-size:19px;margin:4px 0 2px;}
+  .trend-card .tc-delta{font-size:10.5px;color:var(--bone-dim);line-height:1.25;}
+  .trend-note{width:100%;color:var(--bone-dim);font-size:11px;text-align:center;}
 
   .streak{margin-top:20px;text-align:center;color:var(--bone-dim);font-size:13px;line-height:1.5;}
   .streak b{color:var(--sage);font-size:15px;}
@@ -280,7 +317,42 @@
   .set-row button.danger{border-color:var(--terra);color:var(--terra);}
   select{background:var(--ink-3);color:var(--bone);border:1px solid var(--line);border-radius:8px;padding:6px 8px;}
 
+  .brand-name-input{
+    width:100%;background:var(--ink-3);border:1px solid var(--line);color:var(--bone);
+    border-radius:8px;padding:9px 10px;font-size:14px;margin-bottom:12px;
+  }
+  .emoji-picker{display:flex;flex-wrap:wrap;gap:8px;}
+  .emoji-btn{
+    width:42px;height:42px;border-radius:12px;
+    border:1px solid var(--line);background:var(--ink-3);
+    font-size:20px;display:flex;align-items:center;justify-content:center;
+  }
+  .emoji-btn.picked{border-color:var(--sage);background:var(--ink);}
+  .brand-note{font-size:12px;color:var(--bone-dim);margin-top:12px;line-height:1.4;}
+
   h2.section-title{font-size:18px;margin:16px 0 14px;}
+
+  /* ---------- ABOUT ---------- */
+  .about-back{
+    background:none;border:none;color:var(--bone-dim);font-size:13px;
+    padding:0 0 14px;display:flex;align-items:center;gap:6px;
+  }
+  .about-lead{font-size:14.5px;line-height:1.55;margin-bottom:18px;}
+  .about-lead b{color:var(--sage);}
+  .about-block{margin-bottom:22px;}
+  .about-block h3{font-size:13px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px;}
+  .about-block p{font-size:14px;line-height:1.55;margin:0;}
+  .faq-item{margin-bottom:16px;}
+  .faq-item h4{font-size:14px;margin:0 0 5px;color:var(--bone);}
+  .faq-item p{font-size:13.5px;line-height:1.5;color:var(--bone-dim);margin:0;}
+  .about-closing{
+    font-size:14px;line-height:1.55;font-style:italic;color:var(--amber);
+    border-top:1px solid var(--line);padding-top:16px;margin-top:6px;
+  }
+  .about-start-btn{
+    width:100%;background:var(--terra);color:var(--ink);border:none;
+    padding:13px;border-radius:12px;font-weight:700;font-size:14px;margin-top:20px;
+  }
 
   nav{
     position:fixed;bottom:0;left:0;right:0;
@@ -306,7 +378,10 @@
 
 <main>
   <section id="home" class="screen active">
+    <div class="brand-icon" id="brandIcon"></div>
     <div class="banner" id="reminderBanner"></div>
+    <div class="clean-emphasis" id="cleanEmphasis"></div>
+    <div class="trend-cards" id="trendCards"></div>
 
     <div class="ring-wrap">
       <canvas id="ringCanvas" width="260" height="260"></canvas>
@@ -324,6 +399,7 @@
       <button class="mood-btn" data-mood="4">😄</button>
     </div>
 
+    <div class="chip-row-label">¿No fue justo ahora? Indica hace cuánto:</div>
     <div class="chip-row">
       <button class="chip" data-offset="30">30 min</button>
       <button class="chip" data-offset="60">1 hora</button>
@@ -429,6 +505,16 @@
   <section id="settings" class="screen">
     <h2 class="section-title">Ajustes</h2>
 
+    <div class="set-row" style="display:block;">
+      <div style="margin-bottom:10px;">
+        <div>Personalizar app</div>
+        <div class="desc">Cambia el nombre y el ícono para adaptarla a lo que estés registrando (tabaco, juego, compras, etc.)</div>
+      </div>
+      <input type="text" class="brand-name-input" id="brandNameInput" placeholder="Nombre, ej. Tabaco, Juego, Compras..." maxlength="20">
+      <div class="emoji-picker" id="emojiPicker"></div>
+      <div class="brand-note">El nombre y el ícono dentro de la app se actualizan al instante. Para que el ícono de la pantalla de inicio también cambie, vuelve a instalar el acceso directo: en Chrome, menú ⋮ → "Instalar app" (o borra el icono actual del escritorio y créalo de nuevo).</div>
+    </div>
+
     <div class="set-row">
       <div>
         <div>Sensibilidad del recordatorio</div>
@@ -441,12 +527,16 @@
       </select>
     </div>
 
-    <div class="set-row">
-      <div>
-        <div>Exportar datos</div>
-        <div class="desc">Descarga tu historial en CSV</div>
+    <div class="set-row" style="display:block;">
+      <div style="margin-bottom:10px;">
+        <div>Copia de seguridad</div>
+        <div class="desc">Guarda un archivo con todos tus registros para restaurarlos en otro dispositivo o si cambia la dirección web de la app. Hazlo de vez en cuando, sobre todo antes de tocar nada en Netlify.</div>
       </div>
-      <button id="exportBtn">Exportar</button>
+      <div style="display:flex;gap:10px;">
+        <button id="backupExportBtn" style="flex:1;">Guardar copia</button>
+        <button id="backupImportBtn" style="flex:1;">Restaurar copia</button>
+      </div>
+      <input type="file" id="backupFileInput" accept="application/json" style="display:none;">
     </div>
 
     <div class="set-row">
@@ -463,11 +553,62 @@
         <div class="desc">Todo se guarda solo en este dispositivo. Nada sale de aquí.</div>
       </div>
     </div>
+
+    <div class="set-row">
+      <div>
+        <div>Acerca de / FAQ</div>
+        <div class="desc">Qué es esto y para qué sirve</div>
+      </div>
+      <button id="aboutOpenBtn">Ver</button>
+    </div>
+  </section>
+
+  <section id="about" class="screen">
+    <button class="about-back" id="aboutBackBtn">← Volver</button>
+    <h2 class="section-title">Acerca de esta app</h2>
+
+    <p class="about-lead">Esto no es un contador para avergonzarte. Es una herramienta de <b>autocontrol para cuando el control cuesta</b>: no juzga, no sermonea, no felicita ni castiga. Solo registra, con la mayor honestidad posible, lo que de verdad pasa — para que puedas verlo con claridad.</p>
+
+    <div class="about-block">
+      <h3>¿Para qué sirve?</h3>
+      <p>Te ayuda a visualizar tu nivel real de consumo o hábito, y tu compromiso a lo largo del tiempo, llevando un registro estadístico simple. La diferencia entre lo que crees que haces y lo que de verdad haces es donde vive el autoengaño — y verla con datos, no con memoria, es el primer paso para coger el control.</p>
+    </div>
+
+    <div class="about-block">
+      <h3>Preguntas frecuentes</h3>
+      <div class="faq-item">
+        <h4>¿Esto sustituye ayuda profesional?</h4>
+        <p>No. Es un apoyo de seguimiento personal, no un tratamiento ni una terapia. Si sientes que necesitas ayuda, hablar con un profesional sigue siendo el paso más importante.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Me va a juzgar si registro mucho?</h4>
+        <p>No. No hay mensajes de culpa ni rachas que "se rompen". El único objetivo es que lo que quede registrado sea real, no lo que te gustaría que fuera.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Qué es el "Índice de autoengaño" de Estadísticas?</h4>
+        <p>Compara lo que estimas de memoria sobre un periodo pasado con lo que quedó registrado en el momento. Cuanto mayor la diferencia, más claro queda que sin datos tendemos a mentirnos.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Qué significa "Día limpio"?</h4>
+        <p>Un día que el sistema marca solo, tras 42h sin ninguna entrada — nunca lo declaras tú. Así ni la pereza ni la evitación pueden hacerse pasar por un logro real.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Dónde se guardan mis datos?</h4>
+        <p>Solo en este dispositivo (memoria local del navegador). Nada se envía a ningún servidor ni se comparte con nadie.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Sirve para algo que no sea alcohol?</h4>
+        <p>Sí. En Ajustes → Personalizar app puedes cambiar el nombre y el icono. Funciona igual para tabaco, juego, compras compulsivas, redes sociales o cualquier otro hábito — lo único que cambia es cómo lo llames.</p>
+      </div>
+    </div>
+
+    <p class="about-closing">Llevar la cuenta no es fallar. Es la única forma de saber, de verdad, dónde estás — y decidir desde ahí.</p>
+
+    <button class="about-start-btn" id="aboutStartBtn" style="display:none;">Entendido, empezar</button>
   </section>
 </main>
 
 <div class="confirm-pop" id="confirmPop">Registrado ✓</div>
-<div class="milestone-msg" id="milestoneMsg">Superado tu ritmo habitual</div>
 
 <nav>
   <button class="nav-btn active" data-screen="home"><span class="icon">●</span>Inicio</button>
@@ -485,7 +626,7 @@
 
   function load(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ return []; } }
   function save(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
-  function loadSettings(){ try{ return Object.assign({sensitivity:1.6}, JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}); }catch(e){ return {sensitivity:1.6}; } }
+  function loadSettings(){ try{ return Object.assign({sensitivity:1.6, brand:{name:'',emoji:''}}, JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}); }catch(e){ return {sensitivity:1.6, brand:{name:'',emoji:''}}; } }
   function saveSettings(s){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
 
   let entries = load();
@@ -514,14 +655,40 @@
     return e;
   }
 
+  // ---------- Auto clean-day (grace period, never self-declared) ----------
+  // Declared here, right after addEntry, so it's fully initialized before ANY code path —
+  // including the ?log=1 shortcut, which runs synchronously during page load — can reach it.
+  const GRACE_HOURS = 42;
+  function dayHasCoverage(dayStart, dayEnd){
+    return entries.some(e=>{
+      if(e.type==='drink') return e.ts>=dayStart && e.ts<dayEnd;
+      if(e.type==='clean') return e.ts>=dayStart && e.ts<dayEnd;
+      if(e.type==='estimacion') return e.periodStart<dayEnd && e.periodEnd>dayStart;
+      return false;
+    });
+  }
+  function applyGraceClean(){
+    if(!entries.length) return;
+    const oldest = entries.reduce((m,e)=>Math.min(m,e.ts),Date.now());
+    let day = new Date(oldest); day.setHours(0,0,0,0);
+    const graceCutoff = Date.now() - GRACE_HOURS*3600000;
+    let changed = false;
+    while(day.getTime()+DAY <= graceCutoff){
+      const ds = day.getTime(), de = ds+DAY;
+      if(!dayHasCoverage(ds,de)){
+        entries.push({id:uid(), ts:de-1, type:'clean', mood:null, note:'', adjusted:false, origin:'auto'});
+        changed = true;
+      }
+      day.setDate(day.getDate()+1);
+    }
+    if(changed){ entries.sort((a,b)=>a.ts-b.ts); save(entries); }
+  }
+
   // ---------- URL quick actions ----------
   const params = new URLSearchParams(location.search);
   let justLoggedEntry = null;
   if(params.get('log')==='1'){
     justLoggedEntry = addEntry('drink', null);
-    history.replaceState(null,'','index.html');
-  } else if(params.get('clean')==='1'){
-    addEntry('clean', null);
     history.replaceState(null,'','index.html');
   }
 
@@ -544,19 +711,76 @@
   const ctx = ringCanvas.getContext('2d');
   const elapsedVal = document.getElementById('elapsedVal');
 
+  // ---------- Session detection (self-adjusting sleep window) ----------
+  function computeSleepWindow(drinks){
+    const candidates=[];
+    for(let i=1;i<drinks.length;i++){
+      const gapH = (drinks[i].ts-drinks[i-1].ts)/3600000;
+      const startHour = new Date(drinks[i-1].ts).getHours() + new Date(drinks[i-1].ts).getMinutes()/60;
+      if(gapH>=4 && gapH<=14 && (startHour>=20 || startHour<=4)) candidates.push({startHour, gapH});
+    }
+    if(candidates.length<5) return {startHour:23, durationH:8, learned:false};
+    const med = arr=>{ const s=arr.slice().sort((a,b)=>a-b); return s[Math.floor(s.length/2)]; };
+    return {
+      startHour: med(candidates.map(c=>c.startHour)),
+      durationH: Math.max(5, Math.min(10, med(candidates.map(c=>c.gapH)))),
+      learned: true
+    };
+  }
+  function isSleepGap(prevTs, nextTs, sleepModel){
+    const gapH = (nextTs-prevTs)/3600000;
+    if(gapH<4) return false;
+    if(!sleepModel.learned) return gapH>=10; // cold start: no personal pattern yet, so don't require a specific clock hour
+    const startHour = new Date(prevTs).getHours() + new Date(prevTs).getMinutes()/60;
+    let diff = Math.abs(startHour - sleepModel.startHour);
+    diff = Math.min(diff, 24-diff);
+    return diff<=5;
+  }
+  function buildSessions(){
+    const drinks = entries.filter(e=>e.type==='drink' && e.origin!=='desconocida').sort((a,b)=>a.ts-b.ts);
+    if(!drinks.length) return [];
+    const sleepModel = computeSleepWindow(drinks);
+    const sessions=[]; let current=[drinks[0]];
+    for(let i=1;i<drinks.length;i++){
+      if(isSleepGap(drinks[i-1].ts, drinks[i].ts, sleepModel)){ sessions.push(current); current=[drinks[i]]; }
+      else current.push(drinks[i]);
+    }
+    sessions.push(current);
+    return sessions;
+  }
+
   function lastDrinkEntry(){
     for(let i=entries.length-1;i>=0;i--){ if(entries[i].type==='drink') return entries[i]; }
     return null;
   }
   function medianInterval(){
-    const drinks = entries.filter(e=>e.type==='drink').sort((a,b)=>a.ts-b.ts);
-    if(drinks.length<3) return null;
+    // time between the END of one session and the START of the next — not between individual doses,
+    // so a normal night's sleep doesn't get compared against your drink-to-drink pace within a session.
+    const sessions = buildSessions();
+    if(sessions.length<3) return null;
     const gaps=[];
-    for(let i=1;i<drinks.length;i++) gaps.push(drinks[i].ts-drinks[i-1].ts);
+    for(let i=1;i<sessions.length;i++){
+      gaps.push(sessions[i][0].ts - sessions[i-1][sessions[i-1].length-1].ts);
+    }
     gaps.sort((a,b)=>a-b);
     return gaps[Math.floor(gaps.length/2)];
   }
 
+  // Recomputed every time it's shown, never trusted as a frozen label —
+  // an estimation saved as "Ayer" a week ago should not still say "Ayer" today.
+  function freshPeriodLabel(est){
+    const spanDays = Math.max(1, Math.round((est.periodEnd-est.periodStart)/DAY));
+    const startStr = new Date(est.periodStart).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+    if(spanDays<=1){
+      const daysAgo = Math.round((Date.now()-est.periodStart)/DAY);
+      if(daysAgo<=0) return 'Hoy';
+      if(daysAgo===1) return 'Ayer';
+      if(daysAgo<7) return 'Hace '+daysAgo+' días';
+      return startStr;
+    }
+    const endStr = new Date(est.periodEnd-1).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+    return startStr+' al '+endStr;
+  }
   function fmtElapsed(ms){
     if(ms==null) return 'Sin registros';
     const h = Math.floor(ms/3600000);
@@ -592,18 +816,10 @@
     ctx.stroke();
   }
 
-  let milestoneShownFor = null; // id of last-drink entry for which we already celebrated
-  function maybeShowMilestone(entryId, ratio){
-    if(ratio>=1 && milestoneShownFor!==entryId){
-      milestoneShownFor = entryId;
-      const msg = document.getElementById('milestoneMsg');
-      msg.classList.add('show');
-      setTimeout(()=>msg.classList.remove('show'), 2600);
-    }
-  }
-
   function refreshHome(){
+    const cleanCountBefore = entries.filter(e=>e.type==='clean').length;
     applyGraceClean();
+    if(entries.filter(e=>e.type==='clean').length > cleanCountBefore){ entries = load(); }
     const last = lastDrinkEntry();
     const now = Date.now();
     const elapsed = last ? now-last.ts : null;
@@ -611,23 +827,110 @@
     const med = medianInterval();
     const ratio = (elapsed!=null && med) ? elapsed/med : (elapsed!=null ? Math.min(elapsed/(6*3600000),0.9) : 0);
     drawRing(ratio);
-    if(last) maybeShowMilestone(last.id, ratio);
     renderReminder(elapsed, med);
     renderStreak();
+    renderCleanEmphasis();
+    renderTrendCards();
   }
 
   function renderReminder(elapsed, med){
     const banner = document.getElementById('reminderBanner');
     if(elapsed==null || !med || elapsed < 3*3600000){ banner.classList.remove('show'); return; }
     if(elapsed > med*settings.sensitivity){
-      banner.innerHTML = 'Llevas más tiempo del habitual sin registrar. Si ha sido una noche sin alcohol, márcalo — si no, regístralo ahora antes de que se pierda.'+
-        '<div class="row"><button id="bannerLog">Registrar ahora</button><button class="primary" id="bannerClean">Día limpio ✓</button></div>';
+      banner.innerHTML = 'Llevas más tiempo del habitual sin registrar. Si ha sido una racha real sin consumo, no hace falta que hagas nada — se confirmará sola. Si se te ha pasado registrar algo, hazlo ahora antes de que se pierda.'+
+        '<div class="row"><button id="bannerLog">Registrar ahora</button></div>';
       banner.classList.add('show');
       document.getElementById('bannerLog').onclick = ()=>{ logNow(); banner.classList.remove('show'); };
-      document.getElementById('bannerClean').onclick = ()=>{ addEntry('clean',null); refreshHome(); banner.classList.remove('show'); };
     } else {
       banner.classList.remove('show');
     }
+  }
+
+  function renderCleanEmphasis(){
+    const box = document.getElementById('cleanEmphasis');
+    if(!entries.length){ box.classList.remove('show'); return; }
+    const last = entries[entries.length-1];
+    if(last.type==='clean'){
+      let streak=0, day=new Date(); day.setHours(0,0,0,0);
+      while(dayHasCoverage(day.getTime(), day.getTime()+DAY) && entries.some(e=>e.type==='clean' && e.ts>=day.getTime() && e.ts<day.getTime()+DAY)){
+        streak++; day.setDate(day.getDate()-1);
+        if(streak>3650) break;
+      }
+      box.innerHTML = '<div class="big">✓ Día limpio confirmado</div><div class="small">'+(streak>1? streak+' días seguidos · ':'')+'esto lo ha confirmado el propio registro, no tú.</div>';
+      box.classList.add('show');
+    } else {
+      box.classList.remove('show');
+    }
+  }
+
+  function renderTrendCards(){
+    const box = document.getElementById('trendCards');
+    const allDrinks = entries.filter(e=>e.type==='drink' && e.origin!=='desconocida').sort((a,b)=>a.ts-b.ts);
+    const sessions = buildSessions();
+    if(sessions.length<1){ box.innerHTML = '<div class="trend-note">Reuniendo datos de varias sesiones para poder comparar tendencias.</div>'; return; }
+
+    // A session only counts as "today" if you haven't already slept since its last entry —
+    // otherwise these cards would keep showing yesterday's numbers under a "hoy" label.
+    const sleepModel = computeSleepWindow(allDrinks);
+    const lastSession = sessions[sessions.length-1];
+    const lastEntryTs = lastSession[lastSession.length-1].ts;
+    const staleForToday = isSleepGap(lastEntryTs, Date.now(), sleepModel);
+
+    const current = staleForToday ? [] : lastSession;
+    const prior = (staleForToday ? sessions.slice(-7) : sessions.slice(0,-1).slice(-7));
+    if(prior.length<1){ box.innerHTML = '<div class="trend-note">Reuniendo datos de varias sesiones para poder comparar tendencias.</div>'; return; }
+
+    const med = arr=>{ const s=arr.slice().sort((a,b)=>a-b); return s[Math.floor(s.length/2)]; };
+
+    let startCard;
+    if(current.length===0){
+      startCard = {label:'Cuándo empezaste', favorable:null, arrow:'·', text:'sin registros hoy todavía'};
+    } else {
+      const hourOf = ts=> new Date(ts).getHours()+new Date(ts).getMinutes()/60;
+      const medStartHour = med(prior.map(s=>hourOf(s[0].ts)));
+      const todayStartHour = hourOf(current[0].ts);
+      let startDelta = todayStartHour - medStartHour;
+      if(startDelta>12) startDelta-=24; if(startDelta<-12) startDelta+=24;
+      startCard = {
+        label:'Cuándo empezaste', favorable: startDelta>=0,
+        arrow: startDelta>=0?'▲':'▼',
+        text: Math.abs(startDelta)<0.15 ? 'igual que de costumbre' : (startDelta>0? (Math.abs(startDelta).toFixed(1)+'h más tarde') : (Math.abs(startDelta).toFixed(1)+'h más pronto'))
+      };
+    }
+
+    let rateCard;
+    if(current.length>=2){
+      const curDur = Math.max(0.25,(current[current.length-1].ts-current[0].ts)/3600000);
+      const curRate = current.length/curDur;
+      const priorRates = prior.filter(s=>s.length>=2).map(s=>{
+        const d=Math.max(0.25,(s[s.length-1].ts-s[0].ts)/3600000); return s.length/d;
+      });
+      if(priorRates.length){
+        const medRate = med(priorRates);
+        const pct = medRate>0 ? ((curRate-medRate)/medRate)*100 : 0;
+        rateCard = {
+          label:'A qué ritmo vas', favorable: curRate<=medRate,
+          arrow: curRate<=medRate?'▲':'▼',
+          text: Math.abs(pct)<8 ? 'similar a tu media' : (curRate<medRate? 'más lento (' + Math.round(Math.abs(pct)) + '%)' : 'más rápido (' + Math.round(pct) + '%)')
+        };
+      }
+    }
+    if(!rateCard) rateCard = {label:'A qué ritmo vas', favorable:null, arrow:'·', text: current.length===0 ? 'sin registros hoy' : current.length+' en esta sesión · aún pocos datos'};
+
+    const medCount = med(prior.map(s=>s.length));
+    const countDelta = current.length - medCount;
+    const countCard = {
+      label:'Cantidad hoy', favorable: countDelta<=0,
+      arrow: countDelta<=0?'▲':'▼',
+      text: current.length+' · '+(countDelta===0 ? 'igual que tu media' : (countDelta<0? Math.abs(countDelta)+' menos que tu media' : countDelta+' más que tu media'))
+    };
+
+    const colorFor = (fav)=> fav===null ? 'var(--bone-dim)' : (fav? 'var(--sage)' : 'var(--terra)');
+    const cardHtml = c => '<div class="trend-card"><div class="tc-label">'+c.label+'</div>'+
+      '<div class="tc-arrow" style="color:'+colorFor(c.favorable)+';">'+c.arrow+'</div>'+
+      '<div class="tc-delta">'+c.text+'</div></div>';
+
+    box.innerHTML = cardHtml(startCard) + cardHtml(rateCard) + cardHtml(countCard);
   }
 
   function renderStreak(){
@@ -665,7 +968,7 @@
     refreshHome();
     moodRow.classList.add('show');
     clearTimeout(moodTimer);
-    moodTimer = setTimeout(()=>{ moodRow.classList.remove('show'); pendingEntry=null; }, 7000);
+    moodTimer = setTimeout(()=>{ moodRow.classList.remove('show'); pendingEntry=null; }, 14000);
   }
 
   document.getElementById('ringTapBtn').addEventListener('click', logNow);
@@ -828,32 +1131,7 @@
     refreshHome();
   });
 
-  // ---------- Auto clean-day (grace period, never self-declared) ----------
-  const GRACE_HOURS = 42;
-  function dayHasCoverage(dayStart, dayEnd){
-    return entries.some(e=>{
-      if(e.type==='drink') return e.ts>=dayStart && e.ts<dayEnd;
-      if(e.type==='clean') return e.ts>=dayStart && e.ts<dayEnd;
-      if(e.type==='estimacion') return e.periodStart<dayEnd && e.periodEnd>dayStart;
-      return false;
-    });
-  }
-  function applyGraceClean(){
-    if(!entries.length) return;
-    const oldest = entries.reduce((m,e)=>Math.min(m,e.ts),Date.now());
-    let day = new Date(oldest); day.setHours(0,0,0,0);
-    const graceCutoff = Date.now() - GRACE_HOURS*3600000;
-    let changed = false;
-    while(day.getTime()+DAY <= graceCutoff){
-      const ds = day.getTime(), de = ds+DAY;
-      if(!dayHasCoverage(ds,de)){
-        entries.push({id:uid(), ts:de-1, type:'clean', mood:null, note:'', adjusted:false, origin:'auto'});
-        changed = true;
-      }
-      day.setDate(day.getDate()+1);
-    }
-    if(changed){ entries.sort((a,b)=>a.ts-b.ts); save(entries); }
-  }
+  // (moved earlier — see right after addEntry — so it's initialized before any code path that can call it during load)
 
   // ---------- Honesty streak + reliability ----------
   function renderReliability(){
@@ -887,7 +1165,7 @@
         const moodEmoji = {1:'😣',2:'😐',3:'🙂',4:'😄'}[e.mood]||'';
         let label='';
         if(e.type==='clean') label = e.origin==='auto' ? 'Día limpio (auto)' : 'Día limpio';
-        else if(e.type==='estimacion') label = 'Estimación · '+e.periodLabel+' · ~'+e.estCount;
+        else if(e.type==='estimacion') label = 'Estimación · '+freshPeriodLabel(e)+' · ~'+e.estCount;
         else if(e.origin==='desconocida') label = 'No recuerdo';
         else if(e.origin==='aproximada') label = 'Hora aproximada';
         html += '<div class="entry '+(e.type==='clean'?'clean':'')+'" data-id="'+e.id+'">'+
@@ -928,13 +1206,19 @@
     const x = i => padL + (n===1?0:(i/(n-1))*plotW);
     const y = v => padTop + plotH - (v/max)*plotH;
 
-    // bands (estimation reference) drawn first, behind lines
+    // bands (estimation reference) drawn first, behind lines.
+    // A single-day estimation has startIdx===endIdx, which would draw at zero width —
+    // give every band a minimum visible span so it never silently disappears.
+    const slotW = n>1 ? plotW/(n-1) : plotW;
     (bands||[]).forEach(b=>{
+      const x1raw = x(b.startIdx), x2raw = x(b.endIdx);
+      const x1 = Math.min(x1raw, x2raw);
+      const x2 = Math.max(x1raw, x2raw, x1 + slotW*0.7);
       c.fillStyle = b.color; c.globalAlpha = 0.12;
-      c.fillRect(x(b.startIdx), padTop, x(b.endIdx)-x(b.startIdx), plotH);
+      c.fillRect(x1, padTop, x2-x1, plotH);
       c.globalAlpha = 1;
       c.strokeStyle = b.color; c.setLineDash([3,3]); c.lineWidth=1.5;
-      c.beginPath(); c.moveTo(x(b.startIdx), y(b.avg)); c.lineTo(x(b.endIdx), y(b.avg)); c.stroke();
+      c.beginPath(); c.moveTo(x1, y(b.avg)); c.lineTo(x2, y(b.avg)); c.stroke();
       c.setLineDash([]);
     });
 
@@ -1096,7 +1380,7 @@
         const real = drinks.filter(e=>e.ts>=est.periodStart && e.ts<est.periodEnd && e.origin!=='desconocida').length;
         const diff = est.estCount - real;
         const sign = diff>0 ? 'subestimaste' : (diff<0 ? 'sobreestimaste' : 'acertaste');
-        html += '<div style="margin-bottom:8px;">'+est.periodLabel+': estimaste <b>'+est.estCount+'</b>, había <b>'+real+'</b> registradas en caliente → '+(diff===0?'coincide':Math.abs(diff)+' de diferencia ('+sign+')')+'</div>';
+        html += '<div style="margin-bottom:8px;">'+freshPeriodLabel(est)+': estimaste <b>'+est.estCount+'</b>, había <b>'+real+'</b> registradas en caliente → '+(diff===0?'coincide':Math.abs(diff)+' de diferencia ('+sign+')')+'</div>';
       });
       gapText.innerHTML = html;
     }
@@ -1109,18 +1393,44 @@
     saveSettings(settings);
   });
 
-  document.getElementById('exportBtn').addEventListener('click', ()=>{
-    let csv = 'fecha,hora,tipo,origen,animo,periodo,est_cantidad\n';
-    entries.forEach(e=>{
-      const d = new Date(e.ts);
-      csv += d.toLocaleDateString('es-ES')+','+d.toLocaleTimeString('es-ES')+','+e.type+','+(e.origin||'')+','+(e.mood||'')+','+(e.periodLabel||'')+','+(e.estCount!=null?e.estCount:'')+'\n';
-    });
-    const blob = new Blob([csv], {type:'text/csv'});
+  document.getElementById('backupExportBtn').addEventListener('click', ()=>{
+    const payload = {app:'registro-backup', version:1, exportedAt:new Date().toISOString(), entries, settings};
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'registro_export.csv';
+    const d = new Date().toISOString().slice(0,10);
+    a.href = url; a.download = 'registro_backup_'+d+'.json';
     a.click();
     URL.revokeObjectURL(url);
+  });
+
+  const backupFileInput = document.getElementById('backupFileInput');
+  document.getElementById('backupImportBtn').addEventListener('click', ()=> backupFileInput.click());
+  backupFileInput.addEventListener('change', ()=>{
+    const file = backupFileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try{ data = JSON.parse(reader.result); }
+      catch(e){ alert('El archivo no es una copia de seguridad válida.'); backupFileInput.value=''; return; }
+      if(!data || !Array.isArray(data.entries)){ alert('El archivo no es una copia de seguridad válida.'); backupFileInput.value=''; return; }
+      const existingIds = new Set(entries.map(e=>e.id));
+      const incoming = data.entries.filter(e=> e && e.id && !existingIds.has(e.id));
+      const msg = entries.length
+        ? 'Se añadirán '+incoming.length+' registro(s) nuevos de la copia a los '+entries.length+' que ya tienes aquí (no se duplican, no se borra nada). ¿Continuar?'
+        : 'Se restaurarán '+incoming.length+' registro(s) desde la copia. ¿Continuar?';
+      if(confirm(msg)){
+        entries = entries.concat(incoming);
+        entries.sort((a,b)=>a.ts-b.ts);
+        save(entries);
+        refreshHome();
+        renderHistory();
+        alert('Restaurado ✓ ('+incoming.length+' registro(s) añadidos)');
+      }
+      backupFileInput.value='';
+    };
+    reader.readAsText(file);
   });
 
   document.getElementById('clearBtn').addEventListener('click', ()=>{
@@ -1133,6 +1443,126 @@
       }
     }
   });
+
+  // ---------- About / onboarding ----------
+  const ONBOARD_KEY = 'registro_onboarded_v1';
+  const aboutBackBtn = document.getElementById('aboutBackBtn');
+  const aboutStartBtn = document.getElementById('aboutStartBtn');
+
+  document.getElementById('aboutOpenBtn').addEventListener('click', ()=>{
+    aboutBackBtn.style.display='';
+    aboutStartBtn.style.display='none';
+    showScreen('about');
+  });
+  aboutBackBtn.addEventListener('click', ()=> showScreen('settings'));
+  aboutStartBtn.addEventListener('click', ()=>{
+    localStorage.setItem(ONBOARD_KEY, '1');
+    aboutBackBtn.style.display='';
+    aboutStartBtn.style.display='none';
+    showScreen('home');
+  });
+
+  if(!localStorage.getItem(ONBOARD_KEY) && !entries.length){
+    aboutBackBtn.style.display='none';
+    aboutStartBtn.style.display='block';
+    showScreen('about');
+  }
+
+  // ---------- Branding (name + icon) ----------
+  const EMOJI_OPTIONS = ['⭘','🍺','🚬','🎲','🛍️','📱','🎮','🍬','☕','❤️‍🩹'];
+  let brandIconCache = {};
+  let prevManifestUrl = null;
+
+  function makeIconDataURL(emoji, size){
+    const key = emoji+'_'+size;
+    if(brandIconCache[key]) return brandIconCache[key];
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const cx = c.getContext('2d');
+    const r = size*0.22;
+    cx.fillStyle = '#141922';
+    cx.beginPath();
+    cx.moveTo(r,0); cx.arcTo(size,0,size,size,r); cx.arcTo(size,size,0,size,r);
+    cx.arcTo(0,size,0,0,r); cx.arcTo(0,0,size,0,r); cx.closePath(); cx.fill();
+    cx.strokeStyle = '#D9A441'; cx.lineWidth = size*0.03; cx.stroke();
+    cx.font = (size*0.55)+'px sans-serif';
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(emoji, size/2, size*0.56);
+    const url = c.toDataURL('image/png');
+    brandIconCache[key] = url;
+    return url;
+  }
+
+  function applyBranding(){
+    const brand = settings.brand || {name:'',emoji:''};
+    const name = (brand.name||'').trim() || 'Registro';
+    document.title = name;
+    document.querySelector('header h1').textContent = name;
+
+    const brandIconEl = document.getElementById('brandIcon');
+    if(brand.emoji){
+      brandIconEl.textContent = brand.emoji;
+      brandIconEl.classList.add('show');
+    } else {
+      brandIconEl.textContent = '';
+      brandIconEl.classList.remove('show');
+    }
+
+    const faviconLink = document.getElementById('faviconLink');
+    const manifestLink = document.getElementById('manifestLink');
+    if(!brand.emoji){
+      faviconLink.href = 'icon-192.png';
+      manifestLink.href = 'manifest.json';
+      return;
+    }
+    faviconLink.href = makeIconDataURL(brand.emoji, 192);
+    const manifestObj = {
+      name: name,
+      short_name: name.slice(0,12),
+      start_url: './index.html',
+      display: 'standalone',
+      background_color: '#141922',
+      theme_color: '#141922',
+      orientation: 'portrait',
+      icons: [
+        {src: makeIconDataURL(brand.emoji,192), sizes:'192x192', type:'image/png'},
+        {src: makeIconDataURL(brand.emoji,512), sizes:'512x512', type:'image/png'}
+      ]
+    };
+    if(prevManifestUrl) URL.revokeObjectURL(prevManifestUrl);
+    const blob = new Blob([JSON.stringify(manifestObj)], {type:'application/json'});
+    prevManifestUrl = URL.createObjectURL(blob);
+    manifestLink.href = prevManifestUrl;
+  }
+
+  const brandNameInput = document.getElementById('brandNameInput');
+  brandNameInput.value = (settings.brand && settings.brand.name) || '';
+  brandNameInput.addEventListener('input', ()=>{
+    settings.brand = settings.brand || {name:'',emoji:''};
+    settings.brand.name = brandNameInput.value;
+    saveSettings(settings);
+    applyBranding();
+  });
+
+  const emojiPicker = document.getElementById('emojiPicker');
+  EMOJI_OPTIONS.forEach(em=>{
+    const btn = document.createElement('button');
+    btn.className = 'emoji-btn';
+    btn.type = 'button';
+    btn.textContent = em;
+    if((settings.brand && settings.brand.emoji) === em) btn.classList.add('picked');
+    btn.addEventListener('click', ()=>{
+      settings.brand = settings.brand || {name:'',emoji:''};
+      settings.brand.emoji = (settings.brand.emoji === em) ? '' : em;
+      saveSettings(settings);
+      emojiPicker.querySelectorAll('.emoji-btn').forEach(b=>b.classList.remove('picked'));
+      if(settings.brand.emoji===em) btn.classList.add('picked');
+      applyBranding();
+    });
+    emojiPicker.appendChild(btn);
+  });
+
+  applyBranding();
 
   // ---------- Service worker ----------
   if('serviceWorker' in navigator){

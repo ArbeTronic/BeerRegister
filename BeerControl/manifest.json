@@ -16,12 +16,6 @@
       "short_name": "Registrar",
       "url": "./index.html?log=1",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Día limpio",
-      "short_name": "Día limpio",
-      "url": "./index.html?clean=1",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
