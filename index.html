@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Registro</title>
+<link rel="manifest" href="manifest.json" id="manifestLink">
+<meta name="theme-color" content="#141922">
+<link rel="icon" href="icon-192.png" id="faviconLink">
+<style>
+  :root{
+    --ink:#141922;
+    --ink-2:#1c232e;
+    --ink-3:#242c39;
+    --bone:#EDEAE3;
+    --bone-dim:#a7a49c;
+    --sage:#8FB39D;
+    --terra:#BD6B4F;
+    --terra-dim:#8f5240;
+    --amber:#D9A441;
+    --line:#2c3542;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--bone);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overscroll-behavior:none;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+    min-height:100dvh;
+  }
+  header{
+    padding:18px 20px 8px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+  }
+  header h1{
+    font-family:Georgia,'Iowan Old Style','Palatino Linotype',Palatino,serif;
+    font-size:26px;
+    font-weight:700;
+    font-style:italic;
+    letter-spacing:.01em;
+    margin:0;
+    background:linear-gradient(120deg, var(--terra), var(--amber));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:var(--amber);
+    -webkit-text-fill-color:transparent;
+  }
+  header .date{font-size:13px;color:var(--bone-dim);}
+
+  main{flex:1;overflow-y:auto;padding-bottom:90px;}
+  .screen{display:none;padding:0 20px;}
+  .screen.active{display:block;}
+
+  /* ---------- HOME ---------- */
+  #home{display:none;flex-direction:column;align-items:center;padding-top:6px;}
+  #home.active{display:flex;}
+
+  .brand-icon{
+    display:none;
+    font-size:56px;
+    line-height:1;
+    margin:2px 0 4px;
+  }
+  .brand-icon.show{display:block;}
+
+  .banner{
+    width:100%;
+    background:var(--ink-3);
+    border:1px solid var(--amber);
+    border-radius:16px;
+    padding:14px 16px;
+    margin-bottom:18px;
+    font-size:14px;
+    line-height:1.4;
+    display:none;
+  }
+  .banner.show{display:block;}
+  .banner .row{display:flex;gap:10px;margin-top:10px;}
+  .banner button{
+    flex:1;
+    border:none;
+    border-radius:10px;
+    padding:10px 8px;
+    font-size:13px;
+    font-weight:600;
+    background:var(--ink);
+    color:var(--bone);
+  }
+  .banner button.primary{background:var(--amber);color:var(--ink);}
+
+  .ring-wrap{
+    position:relative;
+    width:min(72vw,260px);
+    height:min(72vw,260px);
+    margin:18px 0 10px;
+  }
+  #ringCanvas{width:100%;height:100%;}
+  .ring-center{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;
+    cursor:pointer;
+    border:none;background:transparent;color:inherit;
+  }
+  .ring-elapsed-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bone-dim);}
+  .ring-elapsed-val{font-size:26px;font-weight:700;margin-top:4px;}
+  .ring-tap{
+    margin-top:10px;
+    font-size:13px;
+    color:var(--terra);
+    font-weight:600;
+    letter-spacing:.03em;
+  }
+
+  .confirm-pop{
+    position:fixed;
+    left:50%;top:38%;
+    transform:translate(-50%,-50%) scale(.9);
+    background:var(--ink-3);
+    border:1px solid var(--sage);
+    color:var(--sage);
+    padding:18px 26px;
+    border-radius:18px;
+    font-size:16px;
+    font-weight:700;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease;
+    z-index:50;
+  }
+  .confirm-pop.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+
+  .mood-row{
+    display:flex;gap:10px;margin-top:22px;
+    opacity:0;transform:translateY(6px);
+    transition:opacity .2s ease, transform .2s ease;
+    pointer-events:none;
+  }
+  .mood-row.show{opacity:1;transform:translateY(0);pointer-events:auto;}
+  .mood-btn{
+    width:56px;height:56px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--ink-2);
+    font-size:24px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .mood-btn.picked{border-color:var(--sage);background:var(--ink-3);}
+
+  .quick-links{display:flex;gap:12px;margin-top:18px;width:100%;justify-content:center;}
+  .quick-links button{
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    color:var(--bone-dim);
+    font-size:13px;
+    padding:9px 14px;
+    border-radius:12px;
+  }
+
+  .chip-row-label{
+    margin-top:18px;
+    font-size:16px;
+    font-weight:600;
+    color:var(--bone);
+    text-align:center;
+    width:100%;
+  }
+  .chip-row{
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+    margin-top:8px;width:100%;
+  }
+  .chip{
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    color:var(--bone);
+    font-size:12.5px;
+    padding:8px 12px;
+    border-radius:20px;
+    position:relative;
+  }
+  .chip.unsure{color:var(--bone-dim);border-style:dashed;}
+  .tap-badge{
+    position:absolute;top:-9px;right:-6px;
+    background:var(--terra);color:var(--ink);
+    font-size:10px;font-weight:700;
+    min-width:18px;height:18px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    padding:0 4px;
+    opacity:0;transform:scale(.6);
+    transition:opacity .15s ease, transform .15s ease;
+  }
+  .tap-badge.show{opacity:1;transform:scale(1);}
+
+  .stepper-row{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 14px;}
+  .stepper-btn{
+    width:44px;height:44px;border-radius:50%;
+    background:var(--ink-3);border:1px solid var(--line);color:var(--bone);
+    font-size:22px;font-weight:700;line-height:1;
+  }
+  .stepper-val{font-size:20px;font-weight:700;min-width:70px;text-align:center;}
+
+  .period-toggle{
+    margin-top:14px;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    color:var(--bone-dim);
+    font-size:13.5px;
+    padding:9px 14px;
+    border-radius:12px;
+  }
+  .period-panel{
+    display:none;
+    width:100%;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px;
+    margin-top:12px;
+  }
+  .period-panel.show{display:block;}
+  .period-panel .opt-row{display:flex;gap:8px;margin-bottom:10px;}
+  .period-panel .opt-row button{
+    flex:1;background:var(--ink-3);border:1px solid var(--line);color:var(--bone-dim);
+    padding:8px 4px;border-radius:10px;font-size:12px;
+  }
+  .period-panel .opt-row button.picked{border-color:var(--sage);color:var(--sage);}
+  .period-panel input[type="date"],
+  .period-panel input[type="number"]{
+    width:100%;background:var(--ink-3);border:1px solid var(--line);color:var(--bone);
+    border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px;
+  }
+  .period-panel .custom-range{display:none;gap:8px;}
+  .period-panel .custom-range.show{display:flex;}
+  .period-panel .custom-range input{flex:1;}
+  .period-panel .save-btn{
+    width:100%;background:var(--terra);color:var(--ink);border:none;
+    padding:10px;border-radius:10px;font-weight:700;font-size:13px;
+  }
+  .period-panel label{font-size:11px;color:var(--bone-dim);display:block;margin-bottom:4px;}
+
+  .clean-emphasis{
+    display:none;
+    width:100%;
+    background:linear-gradient(135deg, var(--ink-3), var(--ink-2));
+    border:1.5px solid var(--sage);
+    border-radius:18px;
+    padding:16px 18px;
+    margin-bottom:14px;
+    text-align:center;
+  }
+  .clean-emphasis.show{display:block;}
+  .clean-emphasis .big{color:var(--sage);font-size:17px;font-weight:700;}
+  .clean-emphasis .small{color:var(--bone-dim);font-size:12px;margin-top:4px;}
+
+  .trend-cards{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:14px;min-height:85px;}
+  .trend-card{
+    flex:1;background:var(--ink-2);border-radius:14px;padding:10px 6px;text-align:center;
+  }
+  .trend-card .tc-label{font-size:9px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:.02em;line-height:1.2;}
+  .trend-card .tc-arrow{font-size:19px;margin:4px 0 2px;}
+  .trend-card .tc-delta{font-size:10.5px;color:var(--bone-dim);line-height:1.25;}
+  .trend-note{width:100%;color:var(--bone-dim);font-size:11px;text-align:center;}
+
+  .streak{margin-top:20px;text-align:center;color:var(--bone-dim);font-size:13px;line-height:1.5;}
+  .streak b{color:var(--sage);font-size:15px;}
+  .reliability{margin-top:6px;text-align:center;font-size:12px;color:var(--bone-dim);}
+  .reliability b{color:var(--bone);}
+
+  /* ---------- HISTORY ---------- */
+  .day-group{margin-bottom:22px;}
+  .day-group h3{font-size:13px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;}
+  .entry{
+    display:flex;align-items:center;gap:12px;
+    background:var(--ink-2);
+    border-radius:12px;
+    padding:11px 13px;
+    margin-bottom:8px;
+  }
+  .entry .dot{width:9px;height:9px;border-radius:50%;background:var(--terra);flex:none;}
+  .entry.clean .dot{background:var(--sage);}
+  .entry .time{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;}
+  .entry .mood{font-size:16px;}
+  .entry .note{font-size:12px;color:var(--bone-dim);flex:1;}
+  .entry .del{background:none;border:none;color:var(--bone-dim);font-size:16px;padding:4px 6px;}
+  .empty-state{color:var(--bone-dim);font-size:14px;text-align:center;padding:40px 20px;}
+
+  /* ---------- STATS ---------- */
+  .stat-card{
+    background:var(--ink-2);
+    border-radius:16px;
+    padding:16px;
+    margin-bottom:16px;
+  }
+  .stat-card h3{margin:0 0 4px;font-size:13px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:.05em;}
+  .stat-card .sub{font-size:11px;color:var(--bone-dim);margin-bottom:10px;}
+  canvas.chart{width:100%;display:block;}
+  .stat-summary{display:flex;gap:10px;margin-bottom:16px;}
+  .stat-summary .box{flex:1;background:var(--ink-2);border-radius:14px;padding:12px;text-align:center;}
+  .stat-summary .box b{display:block;font-size:22px;color:var(--terra);}
+  .stat-summary .box span{font-size:11px;color:var(--bone-dim);}
+
+  /* ---------- SETTINGS ---------- */
+  .set-row{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--ink-2);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  }
+  .set-row div{font-size:14px;}
+  .set-row .desc{font-size:12px;color:var(--bone-dim);margin-top:2px;}
+  .set-row button{background:var(--ink-3);border:1px solid var(--line);color:var(--bone);padding:8px 14px;border-radius:10px;font-size:13px;}
+  .set-row button.danger{border-color:var(--terra);color:var(--terra);}
+  select{background:var(--ink-3);color:var(--bone);border:1px solid var(--line);border-radius:8px;padding:6px 8px;}
+
+  .brand-name-input{
+    width:100%;background:var(--ink-3);border:1px solid var(--line);color:var(--bone);
+    border-radius:8px;padding:9px 10px;font-size:14px;margin-bottom:12px;
+  }
+  .emoji-picker{display:flex;flex-wrap:wrap;gap:8px;}
+  .emoji-btn{
+    width:42px;height:42px;border-radius:12px;
+    border:1px solid var(--line);background:var(--ink-3);
+    font-size:20px;display:flex;align-items:center;justify-content:center;
+  }
+  .emoji-btn.picked{border-color:var(--sage);background:var(--ink);}
+  .brand-note{font-size:12px;color:var(--bone-dim);margin-top:12px;line-height:1.4;}
+
+  h2.section-title{font-size:18px;margin:16px 0 14px;}
+
+  /* ---------- ABOUT ---------- */
+  .about-back{
+    background:none;border:none;color:var(--bone-dim);font-size:13px;
+    padding:0 0 14px;display:flex;align-items:center;gap:6px;
+  }
+  .about-lead{font-size:14.5px;line-height:1.55;margin-bottom:18px;}
+  .about-lead b{color:var(--sage);}
+  .about-block{margin-bottom:22px;}
+  .about-block h3{font-size:13px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px;}
+  .about-block p{font-size:14px;line-height:1.55;margin:0;}
+  .faq-item{margin-bottom:16px;}
+  .faq-item h4{font-size:14px;margin:0 0 5px;color:var(--bone);}
+  .faq-item p{font-size:13.5px;line-height:1.5;color:var(--bone-dim);margin:0;}
+  .about-closing{
+    font-size:14px;line-height:1.55;font-style:italic;color:var(--amber);
+    border-top:1px solid var(--line);padding-top:16px;margin-top:6px;
+  }
+  .about-start-btn{
+    width:100%;background:var(--terra);color:var(--ink);border:none;
+    padding:13px;border-radius:12px;font-weight:700;font-size:14px;margin-top:20px;
+  }
+
+  nav{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--ink-2);
+    border-top:1px solid var(--line);
+    display:flex;
+    padding-bottom:env(safe-area-inset-bottom,0);
+  }
+  nav button{
+    flex:1;background:none;border:none;color:var(--bone-dim);
+    padding:12px 0 10px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  nav button .icon{font-size:19px;}
+  nav button.active{color:var(--terra);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Registro</h1>
+  <span class="date" id="headerDate"></span>
+</header>
+
+<main>
+  <section id="home" class="screen active">
+    <div class="brand-icon" id="brandIcon"></div>
+    <div class="banner" id="reminderBanner"></div>
+    <div class="clean-emphasis" id="cleanEmphasis"></div>
+    <div class="trend-cards" id="trendCards"></div>
+
+    <div class="ring-wrap">
+      <canvas id="ringCanvas" width="260" height="260"></canvas>
+      <button class="ring-center" id="ringTapBtn">
+        <span class="ring-elapsed-label">Desde el último</span>
+        <span class="ring-elapsed-val" id="elapsedVal">—</span>
+        <span class="ring-tap">TOCA PARA REGISTRAR</span>
+      </button>
+    </div>
+
+    <div class="mood-row" id="moodRow">
+      <button class="mood-btn" data-mood="1">😣</button>
+      <button class="mood-btn" data-mood="2">😐</button>
+      <button class="mood-btn" data-mood="3">🙂</button>
+      <button class="mood-btn" data-mood="4">😄</button>
+    </div>
+
+    <div class="chip-row-label">¿No fue justo ahora? Indica hace cuánto:</div>
+    <div class="chip-row">
+      <button class="chip" data-offset="30">30 min</button>
+      <button class="chip" data-offset="60">1 hora</button>
+      <button class="chip" data-offset="90">1h 30</button>
+      <button class="chip" data-offset="120">2 horas</button>
+      <button class="chip" id="moreTimeChip">Más de 2h</button>
+      <button class="chip unsure" id="unsureChip">No recuerdo</button>
+    </div>
+
+    <div class="period-panel" id="moreTimePanel">
+      <label>¿Cuánto hace, aproximadamente?</label>
+      <div class="stepper-row">
+        <button class="stepper-btn" id="hoursMinus">−</button>
+        <div class="stepper-val"><span id="hoursVal">2</span> h</div>
+        <button class="stepper-btn" id="hoursPlus">+</button>
+      </div>
+      <button class="save-btn" id="saveMoreTimeBtn">Registrar</button>
+    </div>
+
+    <div class="period-panel" id="unsurePanel">
+      <label id="unsureLabel">¿Cuántas, aprox., desde tu último registro?</label>
+      <div class="stepper-row">
+        <button class="stepper-btn" id="unsureMinus">−</button>
+        <div class="stepper-val" id="unsureVal">1</div>
+        <button class="stepper-btn" id="unsurePlus">+</button>
+      </div>
+      <button class="save-btn" id="saveUnsureBtn">Guardar</button>
+    </div>
+
+    <div class="quick-links">
+      <button id="undoBtn">Deshacer último</button>
+    </div>
+
+    <button class="period-toggle" id="periodToggleBtn">+ Añadir estimación de un periodo pasado</button>
+    <div class="period-panel" id="periodPanel">
+      <label>Periodo</label>
+      <div class="opt-row">
+        <button data-period="yesterday">Ayer</button>
+        <button data-period="week">Esta semana</button>
+        <button data-period="custom">Rango</button>
+      </div>
+      <div class="custom-range" id="customRange">
+        <input type="date" id="rangeStart">
+        <input type="date" id="rangeEnd">
+      </div>
+      <label>Más o menos, ¿cuántas dosis?</label>
+      <input type="number" min="0" id="estimateCount" placeholder="ej. 6">
+      <button class="save-btn" id="saveEstimateBtn">Guardar estimación</button>
+    </div>
+
+    <div class="streak" id="streakBox"></div>
+    <div class="reliability" id="reliabilityBox"></div>
+  </section>
+
+  <section id="history" class="screen">
+    <h2 class="section-title">Historial</h2>
+    <div id="historyList"></div>
+  </section>
+
+  <section id="stats" class="screen">
+    <h2 class="section-title">Estadísticas</h2>
+    <div class="stat-summary" id="statSummary"></div>
+
+    <div class="stat-card">
+      <h3>Últimos 14 días</h3>
+      <div class="sub">Real vs. no recuerdo vs. estimaciones superpuestas</div>
+      <canvas class="chart" id="chartDaily" height="130"></canvas>
+      <div id="legendDaily" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="stat-card">
+      <h3>Últimas 8 semanas</h3>
+      <div class="sub">Total semanal, misma lógica de capas</div>
+      <canvas class="chart" id="chartWeekly" height="130"></canvas>
+      <div id="legendWeekly" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="stat-card">
+      <h3>Por día de la semana</h3>
+      <div class="sub">Media histórica</div>
+      <canvas class="chart" id="chartWeekday" height="120"></canvas>
+    </div>
+
+    <div class="stat-card">
+      <h3>Por hora del día</h3>
+      <div class="sub">Cuándo sueles registrar</div>
+      <canvas class="chart" id="chartHour" height="120"></canvas>
+    </div>
+
+    <div class="stat-card">
+      <h3>Estado de ánimo</h3>
+      <div class="sub">Al momento de la dosis</div>
+      <canvas class="chart" id="chartMood" height="120"></canvas>
+    </div>
+
+    <div class="stat-card">
+      <h3>Índice de autoengaño</h3>
+      <div class="sub">Compara lo que estimaste a posteriori de un periodo con lo que realmente registraste entonces</div>
+      <div id="gapText" style="font-size:14px;"></div>
+    </div>
+  </section>
+
+  <section id="settings" class="screen">
+    <h2 class="section-title">Ajustes</h2>
+
+    <div class="set-row" style="display:block;">
+      <div style="margin-bottom:10px;">
+        <div>Personalizar app</div>
+        <div class="desc">Cambia el nombre y el ícono para adaptarla a lo que estés registrando (tabaco, juego, compras, etc.)</div>
+      </div>
+      <input type="text" class="brand-name-input" id="brandNameInput" placeholder="Nombre, ej. Tabaco, Juego, Compras..." maxlength="20">
+      <div class="emoji-picker" id="emojiPicker"></div>
+      <div class="brand-note">El nombre y el ícono dentro de la app se actualizan al instante. Para que el ícono de la pantalla de inicio también cambie, vuelve a instalar el acceso directo: en Chrome, menú ⋮ → "Instalar app" (o borra el icono actual del escritorio y créalo de nuevo).</div>
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div>Sensibilidad del recordatorio</div>
+        <div class="desc">Cuándo avisar si llevas mucho sin registrar</div>
+      </div>
+      <select id="sensitivitySelect">
+        <option value="1.3">Alta</option>
+        <option value="1.6">Media</option>
+        <option value="2.2">Baja</option>
+      </select>
+    </div>
+
+    <div class="set-row" style="display:block;">
+      <div style="margin-bottom:10px;">
+        <div>Copia de seguridad</div>
+        <div class="desc">Guarda un archivo con todos tus registros para restaurarlos en otro dispositivo o si cambia la dirección web de la app. Hazlo de vez en cuando, sobre todo antes de tocar nada en Netlify.</div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button id="backupExportBtn" style="flex:1;">Guardar copia</button>
+        <button id="backupImportBtn" style="flex:1;">Restaurar copia</button>
+      </div>
+      <input type="file" id="backupFileInput" accept="application/json" style="display:none;">
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div>Borrar todos los datos</div>
+        <div class="desc">Acción irreversible</div>
+      </div>
+      <button class="danger" id="clearBtn">Borrar</button>
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div>Privacidad</div>
+        <div class="desc">Todo se guarda solo en este dispositivo. Nada sale de aquí.</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div>Acerca de / FAQ</div>
+        <div class="desc">Qué es esto y para qué sirve</div>
+      </div>
+      <button id="aboutOpenBtn">Ver</button>
+    </div>
+  </section>
+
+  <section id="about" class="screen">
+    <button class="about-back" id="aboutBackBtn">← Volver</button>
+    <h2 class="section-title">Acerca de esta app</h2>
+
+    <p class="about-lead">Esto no es un contador para avergonzarte. Es una herramienta de <b>autocontrol para cuando el control cuesta</b>: no juzga, no sermonea, no felicita ni castiga. Solo registra, con la mayor honestidad posible, lo que de verdad pasa — para que puedas verlo con claridad.</p>
+
+    <div class="about-block">
+      <h3>¿Para qué sirve?</h3>
+      <p>Te ayuda a visualizar tu nivel real de consumo o hábito, y tu compromiso a lo largo del tiempo, llevando un registro estadístico simple. La diferencia entre lo que crees que haces y lo que de verdad haces es donde vive el autoengaño — y verla con datos, no con memoria, es el primer paso para coger el control.</p>
+    </div>
+
+    <div class="about-block">
+      <h3>Preguntas frecuentes</h3>
+      <div class="faq-item">
+        <h4>¿Esto sustituye ayuda profesional?</h4>
+        <p>No. Es un apoyo de seguimiento personal, no un tratamiento ni una terapia. Si sientes que necesitas ayuda, hablar con un profesional sigue siendo el paso más importante.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Me va a juzgar si registro mucho?</h4>
+        <p>No. No hay mensajes de culpa ni rachas que "se rompen". El único objetivo es que lo que quede registrado sea real, no lo que te gustaría que fuera.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Qué es el "Índice de autoengaño" de Estadísticas?</h4>
+        <p>Compara lo que estimas de memoria sobre un periodo pasado con lo que quedó registrado en el momento. Cuanto mayor la diferencia, más claro queda que sin datos tendemos a mentirnos.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Qué significa "Día limpio"?</h4>
+        <p>Un día que el sistema marca solo, tras 42h sin ninguna entrada — nunca lo declaras tú. Así ni la pereza ni la evitación pueden hacerse pasar por un logro real.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Dónde se guardan mis datos?</h4>
+        <p>Solo en este dispositivo (memoria local del navegador). Nada se envía a ningún servidor ni se comparte con nadie.</p>
+      </div>
+      <div class="faq-item">
+        <h4>¿Sirve para algo que no sea alcohol?</h4>
+        <p>Sí. En Ajustes → Personalizar app puedes cambiar el nombre y el icono. Funciona igual para tabaco, juego, compras compulsivas, redes sociales o cualquier otro hábito — lo único que cambia es cómo lo llames.</p>
+      </div>
+    </div>
+
+    <p class="about-closing">Llevar la cuenta no es fallar. Es la única forma de saber, de verdad, dónde estás — y decidir desde ahí.</p>
+
+    <button class="about-start-btn" id="aboutStartBtn" style="display:none;">Entendido, empezar</button>
+  </section>
+</main>
+
+<div class="confirm-pop" id="confirmPop">Registrado ✓</div>
+
+<nav>
+  <button class="nav-btn active" data-screen="home"><span class="icon">●</span>Inicio</button>
+  <button class="nav-btn" data-screen="history"><span class="icon">≡</span>Historial</button>
+  <button class="nav-btn" data-screen="stats"><span class="icon">▤</span>Estadísticas</button>
+  <button class="nav-btn" data-screen="settings"><span class="icon">⚙</span>Ajustes</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  const STORAGE_KEY = 'registro_entries_v1';
+  const SETTINGS_KEY = 'registro_settings_v1';
+  const DAY = 86400000;
+
+  function load(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ return []; } }
+  function save(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+  function loadSettings(){ try{ return Object.assign({sensitivity:1.6, brand:{name:'',emoji:''}}, JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}); }catch(e){ return {sensitivity:1.6, brand:{name:'',emoji:''}}; } }
+  function saveSettings(s){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
+
+  let entries = load();
+  let settings = loadSettings();
+
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+  function addEntry(type, mood, opts){
+    opts = opts || {};
+    const e = {
+      id: uid(),
+      ts: opts.ts!=null ? opts.ts : Date.now(),
+      type: type,
+      mood: mood||null,
+      note:'',
+      adjusted:false,
+      origin: opts.origin || 'exacta',      // exacta | aproximada | desconocida | auto
+      estCount: opts.estCount,               // for type 'estimacion'
+      periodStart: opts.periodStart,
+      periodEnd: opts.periodEnd,
+      periodLabel: opts.periodLabel
+    };
+    entries.push(e);
+    entries.sort((a,b)=>a.ts-b.ts);
+    save(entries);
+    return e;
+  }
+
+  // ---------- Auto clean-day (grace period, never self-declared) ----------
+  // Declared here, right after addEntry, so it's fully initialized before ANY code path —
+  // including the ?log=1 shortcut, which runs synchronously during page load — can reach it.
+  const GRACE_HOURS = 42;
+  function dayHasCoverage(dayStart, dayEnd){
+    return entries.some(e=>{
+      if(e.type==='drink') return e.ts>=dayStart && e.ts<dayEnd;
+      if(e.type==='clean') return e.ts>=dayStart && e.ts<dayEnd;
+      if(e.type==='estimacion') return e.periodStart<dayEnd && e.periodEnd>dayStart;
+      return false;
+    });
+  }
+  function applyGraceClean(){
+    if(!entries.length) return;
+    const oldest = entries.reduce((m,e)=>Math.min(m,e.ts),Date.now());
+    let day = new Date(oldest); day.setHours(0,0,0,0);
+    const graceCutoff = Date.now() - GRACE_HOURS*3600000;
+    let changed = false;
+    while(day.getTime()+DAY <= graceCutoff){
+      const ds = day.getTime(), de = ds+DAY;
+      if(!dayHasCoverage(ds,de)){
+        entries.push({id:uid(), ts:de-1, type:'clean', mood:null, note:'', adjusted:false, origin:'auto'});
+        changed = true;
+      }
+      day.setDate(day.getDate()+1);
+    }
+    if(changed){ entries.sort((a,b)=>a.ts-b.ts); save(entries); }
+  }
+
+  // ---------- URL quick actions ----------
+  const params = new URLSearchParams(location.search);
+  let justLoggedEntry = null;
+  if(params.get('log')==='1'){
+    justLoggedEntry = addEntry('drink', null);
+    history.replaceState(null,'','index.html');
+  }
+
+  // ---------- Navigation ----------
+  const screens = document.querySelectorAll('.screen');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  function showScreen(name){
+    screens.forEach(s=>s.classList.toggle('active', s.id===name));
+    navBtns.forEach(b=>b.classList.toggle('active', b.dataset.screen===name));
+    if(name==='history') renderHistory();
+    if(name==='stats') renderStats();
+  }
+  navBtns.forEach(b=>b.addEventListener('click', ()=>showScreen(b.dataset.screen)));
+
+  // ---------- Header date ----------
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
+
+  // ---------- Ring / elapsed time ----------
+  const ringCanvas = document.getElementById('ringCanvas');
+  const ctx = ringCanvas.getContext('2d');
+  const elapsedVal = document.getElementById('elapsedVal');
+
+  // ---------- Session detection (self-adjusting sleep window) ----------
+  function computeSleepWindow(drinks){
+    const candidates=[];
+    for(let i=1;i<drinks.length;i++){
+      const gapH = (drinks[i].ts-drinks[i-1].ts)/3600000;
+      const startHour = new Date(drinks[i-1].ts).getHours() + new Date(drinks[i-1].ts).getMinutes()/60;
+      if(gapH>=4 && gapH<=14 && (startHour>=20 || startHour<=4)) candidates.push({startHour, gapH});
+    }
+    if(candidates.length<5) return {startHour:23, durationH:8, learned:false};
+    const med = arr=>{ const s=arr.slice().sort((a,b)=>a-b); return s[Math.floor(s.length/2)]; };
+    return {
+      startHour: med(candidates.map(c=>c.startHour)),
+      durationH: Math.max(5, Math.min(10, med(candidates.map(c=>c.gapH)))),
+      learned: true
+    };
+  }
+  function isSleepGap(prevTs, nextTs, sleepModel){
+    const gapH = (nextTs-prevTs)/3600000;
+    if(gapH<4) return false;
+    if(!sleepModel.learned) return gapH>=10; // cold start: no personal pattern yet, so don't require a specific clock hour
+    const startHour = new Date(prevTs).getHours() + new Date(prevTs).getMinutes()/60;
+    let diff = Math.abs(startHour - sleepModel.startHour);
+    diff = Math.min(diff, 24-diff);
+    return diff<=5;
+  }
+  function buildSessions(){
+    const drinks = entries.filter(e=>e.type==='drink' && e.origin!=='desconocida').sort((a,b)=>a.ts-b.ts);
+    if(!drinks.length) return [];
+    const sleepModel = computeSleepWindow(drinks);
+    const sessions=[]; let current=[drinks[0]];
+    for(let i=1;i<drinks.length;i++){
+      if(isSleepGap(drinks[i-1].ts, drinks[i].ts, sleepModel)){ sessions.push(current); current=[drinks[i]]; }
+      else current.push(drinks[i]);
+    }
+    sessions.push(current);
+    return sessions;
+  }
+
+  function lastDrinkEntry(){
+    for(let i=entries.length-1;i>=0;i--){ if(entries[i].type==='drink') return entries[i]; }
+    return null;
+  }
+  function medianInterval(){
+    // time between the END of one session and the START of the next — not between individual doses,
+    // so a normal night's sleep doesn't get compared against your drink-to-drink pace within a session.
+    const sessions = buildSessions();
+    if(sessions.length<3) return null;
+    const gaps=[];
+    for(let i=1;i<sessions.length;i++){
+      gaps.push(sessions[i][0].ts - sessions[i-1][sessions[i-1].length-1].ts);
+    }
+    gaps.sort((a,b)=>a-b);
+    return gaps[Math.floor(gaps.length/2)];
+  }
+
+  // Recomputed every time it's shown, never trusted as a frozen label —
+  // an estimation saved as "Ayer" a week ago should not still say "Ayer" today.
+  function freshPeriodLabel(est){
+    const spanDays = Math.max(1, Math.round((est.periodEnd-est.periodStart)/DAY));
+    const startStr = new Date(est.periodStart).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+    if(spanDays<=1){
+      const daysAgo = Math.round((Date.now()-est.periodStart)/DAY);
+      if(daysAgo<=0) return 'Hoy';
+      if(daysAgo===1) return 'Ayer';
+      if(daysAgo<7) return 'Hace '+daysAgo+' días';
+      return startStr;
+    }
+    const endStr = new Date(est.periodEnd-1).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+    return startStr+' al '+endStr;
+  }
+  function fmtElapsed(ms){
+    if(ms==null) return 'Sin registros';
+    const h = Math.floor(ms/3600000);
+    const m = Math.floor((ms%3600000)/60000);
+    if(h<1) return m+' min';
+    if(h<48) return h+'h '+m+'min';
+    return Math.floor(h/24)+' días';
+  }
+
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function lerpColor(c1,c2,t){
+    return 'rgb('+Math.round(lerp(c1[0],c2[0],t))+','+Math.round(lerp(c1[1],c2[1],t))+','+Math.round(lerp(c1[2],c2[2],t))+')';
+  }
+  // barometer: 0 -> terracota, 1 (=al llegar a tu media) -> ámbar suave, 1.6+ -> verde salvia (saturado)
+  const COL_TERRA=[189,107,79], COL_AMBER=[217,164,65], COL_SAGE=[143,179,157];
+  function barometerColor(ratio){
+    if(ratio<=1) return lerpColor(COL_TERRA, COL_AMBER, Math.max(0,ratio));
+    const t = Math.min(1, (ratio-1)/0.6);
+    return lerpColor(COL_AMBER, COL_SAGE, t);
+  }
+
+  function drawRing(ratio){
+    const size=260, cx=size/2, cy=size/2, r=110;
+    ctx.clearRect(0,0,size,size);
+    ctx.lineWidth=14;
+    ctx.strokeStyle='#242c39';
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+    const frac = Math.max(0.02,Math.min(1,ratio/1.6));
+    ctx.strokeStyle = barometerColor(ratio);
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,-Math.PI/2, -Math.PI/2 + frac*Math.PI*2);
+    ctx.stroke();
+  }
+
+  function refreshHome(){
+    const cleanCountBefore = entries.filter(e=>e.type==='clean').length;
+    applyGraceClean();
+    if(entries.filter(e=>e.type==='clean').length > cleanCountBefore){ entries = load(); }
+    const last = lastDrinkEntry();
+    const now = Date.now();
+    const elapsed = last ? now-last.ts : null;
+    elapsedVal.textContent = fmtElapsed(elapsed);
+    const med = medianInterval();
+    const ratio = (elapsed!=null && med) ? elapsed/med : (elapsed!=null ? Math.min(elapsed/(6*3600000),0.9) : 0);
+    drawRing(ratio);
+    renderReminder(elapsed, med);
+    renderStreak();
+    renderCleanEmphasis();
+    renderTrendCards();
+  }
+
+  function renderReminder(elapsed, med){
+    const banner = document.getElementById('reminderBanner');
+    if(elapsed==null || !med || elapsed < 3*3600000){ banner.classList.remove('show'); return; }
+    if(elapsed > med*settings.sensitivity){
+      banner.innerHTML = 'Llevas más tiempo del habitual sin registrar. Si ha sido una racha real sin consumo, no hace falta que hagas nada — se confirmará sola. Si se te ha pasado registrar algo, hazlo ahora antes de que se pierda.'+
+        '<div class="row"><button id="bannerLog">Registrar ahora</button></div>';
+      banner.classList.add('show');
+      document.getElementById('bannerLog').onclick = ()=>{ logNow(); banner.classList.remove('show'); };
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+
+  function renderCleanEmphasis(){
+    const box = document.getElementById('cleanEmphasis');
+    if(!entries.length){ box.classList.remove('show'); return; }
+    const last = entries[entries.length-1];
+    if(last.type==='clean'){
+      let streak=0, day=new Date(); day.setHours(0,0,0,0);
+      while(dayHasCoverage(day.getTime(), day.getTime()+DAY) && entries.some(e=>e.type==='clean' && e.ts>=day.getTime() && e.ts<day.getTime()+DAY)){
+        streak++; day.setDate(day.getDate()-1);
+        if(streak>3650) break;
+      }
+      box.innerHTML = '<div class="big">✓ Día limpio confirmado</div><div class="small">'+(streak>1? streak+' días seguidos · ':'')+'esto lo ha confirmado el propio registro, no tú.</div>';
+      box.classList.add('show');
+    } else {
+      box.classList.remove('show');
+    }
+  }
+
+  function renderTrendCards(){
+    const box = document.getElementById('trendCards');
+    const allDrinks = entries.filter(e=>e.type==='drink' && e.origin!=='desconocida').sort((a,b)=>a.ts-b.ts);
+    const sessions = buildSessions();
+    if(sessions.length<1){ box.innerHTML = '<div class="trend-note">Reuniendo datos de varias sesiones para poder comparar tendencias.</div>'; return; }
+
+    // A session only counts as "today" if you haven't already slept since its last entry —
+    // otherwise these cards would keep showing yesterday's numbers under a "hoy" label.
+    const sleepModel = computeSleepWindow(allDrinks);
+    const lastSession = sessions[sessions.length-1];
+    const lastEntryTs = lastSession[lastSession.length-1].ts;
+    const staleForToday = isSleepGap(lastEntryTs, Date.now(), sleepModel);
+
+    const current = staleForToday ? [] : lastSession;
+    const prior = (staleForToday ? sessions.slice(-7) : sessions.slice(0,-1).slice(-7));
+    if(prior.length<1){ box.innerHTML = '<div class="trend-note">Reuniendo datos de varias sesiones para poder comparar tendencias.</div>'; return; }
+
+    const med = arr=>{ const s=arr.slice().sort((a,b)=>a-b); return s[Math.floor(s.length/2)]; };
+
+    let startCard;
+    if(current.length===0){
+      startCard = {label:'Cuándo empezaste', favorable:null, arrow:'·', text:'sin registros hoy todavía'};
+    } else {
+      const hourOf = ts=> new Date(ts).getHours()+new Date(ts).getMinutes()/60;
+      const medStartHour = med(prior.map(s=>hourOf(s[0].ts)));
+      const todayStartHour = hourOf(current[0].ts);
+      let startDelta = todayStartHour - medStartHour;
+      if(startDelta>12) startDelta-=24; if(startDelta<-12) startDelta+=24;
+      startCard = {
+        label:'Cuándo empezaste', favorable: startDelta>=0,
+        arrow: startDelta>=0?'▲':'▼',
+        text: Math.abs(startDelta)<0.15 ? 'igual que de costumbre' : (startDelta>0? (Math.abs(startDelta).toFixed(1)+'h más tarde') : (Math.abs(startDelta).toFixed(1)+'h más pronto'))
+      };
+    }
+
+    let rateCard;
+    if(current.length>=2){
+      const curDur = Math.max(0.25,(current[current.length-1].ts-current[0].ts)/3600000);
+      const curRate = current.length/curDur;
+      const priorRates = prior.filter(s=>s.length>=2).map(s=>{
+        const d=Math.max(0.25,(s[s.length-1].ts-s[0].ts)/3600000); return s.length/d;
+      });
+      if(priorRates.length){
+        const medRate = med(priorRates);
+        const pct = medRate>0 ? ((curRate-medRate)/medRate)*100 : 0;
+        rateCard = {
+          label:'A qué ritmo vas', favorable: curRate<=medRate,
+          arrow: curRate<=medRate?'▲':'▼',
+          text: Math.abs(pct)<8 ? 'similar a tu media' : (curRate<medRate? 'más lento (' + Math.round(Math.abs(pct)) + '%)' : 'más rápido (' + Math.round(pct) + '%)')
+        };
+      }
+    }
+    if(!rateCard) rateCard = {label:'A qué ritmo vas', favorable:null, arrow:'·', text: current.length===0 ? 'sin registros hoy' : current.length+' en esta sesión · aún pocos datos'};
+
+    const medCount = med(prior.map(s=>s.length));
+    const countDelta = current.length - medCount;
+    const countCard = {
+      label:'Cantidad hoy', favorable: countDelta<=0,
+      arrow: countDelta<=0?'▲':'▼',
+      text: current.length+' · '+(countDelta===0 ? 'igual que tu media' : (countDelta<0? Math.abs(countDelta)+' menos que tu media' : countDelta+' más que tu media'))
+    };
+
+    const colorFor = (fav)=> fav===null ? 'var(--bone-dim)' : (fav? 'var(--sage)' : 'var(--terra)');
+    const cardHtml = c => '<div class="trend-card"><div class="tc-label">'+c.label+'</div>'+
+      '<div class="tc-arrow" style="color:'+colorFor(c.favorable)+';">'+c.arrow+'</div>'+
+      '<div class="tc-delta">'+c.text+'</div></div>';
+
+    box.innerHTML = cardHtml(startCard) + cardHtml(rateCard) + cardHtml(countCard);
+  }
+
+  function renderStreak(){
+    const box = document.getElementById('streakBox');
+    if(!entries.length){ box.innerHTML=''; document.getElementById('reliabilityBox').innerHTML=''; return; }
+    // honesty streak: consecutive days back from yesterday with any coverage
+    let streak=0;
+    let day = new Date(); day.setHours(0,0,0,0); day.setDate(day.getDate()-1); // start counting from yesterday (today may be in progress)
+    while(true){
+      const ds=day.getTime(), de=ds+DAY;
+      if(dayHasCoverage(ds,de)){ streak++; day.setDate(day.getDate()-1); }
+      else break;
+      if(streak>3650) break;
+    }
+    const total = entries.filter(e=>e.type!=='estimacion').length;
+    box.innerHTML = '<b>'+streak+'</b> día(s) de racha de honestidad (registrando algo, sea lo que sea) · '+total+' registros en total';
+    renderReliability();
+  }
+
+  // ---------- Log flow (tap + confirm + mood) ----------
+  const confirmPop = document.getElementById('confirmPop');
+  const moodRow = document.getElementById('moodRow');
+  let pendingEntry = null;
+  let moodTimer = null;
+
+  function logNow(){
+    const e = addEntry('drink', null);
+    showConfirmAndMood(e);
+  }
+
+  function showConfirmAndMood(entry){
+    pendingEntry = entry;
+    confirmPop.classList.add('show');
+    setTimeout(()=>confirmPop.classList.remove('show'), 900);
+    refreshHome();
+    moodRow.classList.add('show');
+    clearTimeout(moodTimer);
+    moodTimer = setTimeout(()=>{ moodRow.classList.remove('show'); pendingEntry=null; }, 14000);
+  }
+
+  document.getElementById('ringTapBtn').addEventListener('click', logNow);
+
+  // Fixed-offset chips (30min/1h/1h30/2h) with tap-counter badge for repeated presses
+  const tapState = {}; // chipKey -> {count, timer}
+  function bumpTapBadge(chip, key){
+    let badge = chip.querySelector('.tap-badge');
+    if(!badge){
+      badge = document.createElement('span');
+      badge.className='tap-badge';
+      chip.appendChild(badge);
+    }
+    if(!tapState[key]) tapState[key] = {count:0};
+    tapState[key].count++;
+    badge.textContent = '×'+tapState[key].count;
+    badge.classList.add('show');
+    clearTimeout(tapState[key].timer);
+    tapState[key].timer = setTimeout(()=>{
+      badge.classList.remove('show');
+      tapState[key].count = 0;
+    }, 4000);
+  }
+  document.querySelectorAll('.chip[data-offset]').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const mins = parseInt(chip.dataset.offset,10);
+      const ts = Date.now() - mins*60000;
+      const e = addEntry('drink', null, {ts, origin:'aproximada'});
+      bumpTapBadge(chip, 'offset'+mins);
+      showConfirmAndMood(e);
+    });
+  });
+
+  // Custom "más de 2h" stepper panel
+  const moreTimePanel = document.getElementById('moreTimePanel');
+  const unsurePanel = document.getElementById('unsurePanel');
+  let hoursBack = 2;
+  document.getElementById('moreTimeChip').addEventListener('click', ()=>{
+    unsurePanel.classList.remove('show');
+    moreTimePanel.classList.toggle('show');
+  });
+  document.getElementById('hoursMinus').addEventListener('click', ()=>{
+    hoursBack = Math.max(2, hoursBack-1);
+    document.getElementById('hoursVal').textContent = hoursBack;
+  });
+  document.getElementById('hoursPlus').addEventListener('click', ()=>{
+    hoursBack = Math.min(72, hoursBack+1);
+    document.getElementById('hoursVal').textContent = hoursBack;
+  });
+  document.getElementById('saveMoreTimeBtn').addEventListener('click', ()=>{
+    const ts = Date.now() - hoursBack*3600000;
+    const e = addEntry('drink', null, {ts, origin:'aproximada'});
+    moreTimePanel.classList.remove('show');
+    showConfirmAndMood(e);
+  });
+
+  // "No recuerdo" — fills the gap since last entry with an approximate count
+  let unsureCount = 1;
+  document.getElementById('unsureChip').addEventListener('click', ()=>{
+    moreTimePanel.classList.remove('show');
+    const last = entries.length ? entries[entries.length-1] : null;
+    const since = last ? last.ts : Date.now()-DAY;
+    const lbl = document.getElementById('unsureLabel');
+    lbl.textContent = '¿Cuántas, aprox., desde tu último registro ('+fmtElapsed(Date.now()-since)+' atrás)?';
+    unsureCount = 1;
+    document.getElementById('unsureVal').textContent = unsureCount;
+    unsurePanel.classList.toggle('show');
+  });
+  document.getElementById('unsureMinus').addEventListener('click', ()=>{
+    unsureCount = Math.max(1, unsureCount-1);
+    document.getElementById('unsureVal').textContent = unsureCount;
+  });
+  document.getElementById('unsurePlus').addEventListener('click', ()=>{
+    unsureCount = Math.min(30, unsureCount+1);
+    document.getElementById('unsureVal').textContent = unsureCount;
+  });
+  document.getElementById('saveUnsureBtn').addEventListener('click', ()=>{
+    const last = entries.length ? entries[entries.length-1] : null;
+    const periodStart = last ? last.ts : Date.now()-DAY;
+    const periodEnd = Date.now();
+    addEntry('estimacion', null, {
+      ts: Date.now(), origin:'desconocida', estCount: unsureCount,
+      periodStart, periodEnd, periodLabel:'Desde el último registro'
+    });
+    unsurePanel.classList.remove('show');
+    confirmPop.textContent='Registrado ✓ ('+unsureCount+' aprox.)';
+    confirmPop.classList.add('show');
+    setTimeout(()=>{confirmPop.classList.remove('show'); confirmPop.textContent='Registrado ✓';}, 1100);
+    refreshHome();
+  });
+
+  document.querySelectorAll('.mood-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(!pendingEntry) return;
+      const mood = btn.dataset.mood;
+      pendingEntry.mood = mood;
+      save(entries);
+      document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('picked'));
+      btn.classList.add('picked');
+      clearTimeout(moodTimer);
+      moodTimer = setTimeout(()=>{ moodRow.classList.remove('show'); pendingEntry=null; document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('picked')); }, 500);
+    });
+  });
+
+  document.getElementById('undoBtn').addEventListener('click', ()=>{
+    if(!entries.length) return;
+    if(confirm('¿Eliminar el último registro?')){
+      entries.pop();
+      save(entries);
+      refreshHome();
+    }
+  });
+
+  if(justLoggedEntry){ showConfirmAndMood(justLoggedEntry); }
+
+  // ---------- Wide period estimation ----------
+  const periodPanel = document.getElementById('periodPanel');
+  const customRange = document.getElementById('customRange');
+  let chosenPeriod = null;
+  document.getElementById('periodToggleBtn').addEventListener('click', ()=>{
+    periodPanel.classList.toggle('show');
+  });
+  periodPanel.querySelectorAll('.opt-row button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      periodPanel.querySelectorAll('.opt-row button').forEach(b=>b.classList.remove('picked'));
+      btn.classList.add('picked');
+      chosenPeriod = btn.dataset.period;
+      customRange.classList.toggle('show', chosenPeriod==='custom');
+    });
+  });
+  document.getElementById('saveEstimateBtn').addEventListener('click', ()=>{
+    const count = parseInt(document.getElementById('estimateCount').value,10);
+    if(isNaN(count) || count<0){ alert('Indica un número aproximado de dosis.'); return; }
+    if(!chosenPeriod){ alert('Elige un periodo.'); return; }
+    let start, end, label;
+    const now = new Date();
+    if(chosenPeriod==='yesterday'){
+      const y = new Date(); y.setHours(0,0,0,0); y.setDate(y.getDate()-1);
+      start = y.getTime(); end = start+DAY; label='Ayer';
+    } else if(chosenPeriod==='week'){
+      end = Date.now();
+      start = end - 7*DAY; label='Esta semana';
+    } else {
+      const s = document.getElementById('rangeStart').value;
+      const e2 = document.getElementById('rangeEnd').value;
+      if(!s || !e2){ alert('Elige las dos fechas del rango.'); return; }
+      start = new Date(s).getTime();
+      end = new Date(e2).getTime()+DAY;
+      label = 'Rango '+s+' a '+e2;
+    }
+    addEntry('estimacion', null, {ts: Date.now(), origin:'aproximada', estCount:count, periodStart:start, periodEnd:end, periodLabel:label});
+    document.getElementById('estimateCount').value='';
+    periodPanel.classList.remove('show');
+    chosenPeriod=null;
+    periodPanel.querySelectorAll('.opt-row button').forEach(b=>b.classList.remove('picked'));
+    customRange.classList.remove('show');
+    confirmPop.textContent='Estimación guardada ✓';
+    confirmPop.classList.add('show');
+    setTimeout(()=>{confirmPop.classList.remove('show'); confirmPop.textContent='Registrado ✓';}, 1000);
+    refreshHome();
+  });
+
+  // (moved earlier — see right after addEntry — so it's initialized before any code path that can call it during load)
+
+  // ---------- Honesty streak + reliability ----------
+  function renderReliability(){
+    const box = document.getElementById('reliabilityBox');
+    const since = Date.now() - 30*DAY;
+    let daysWithData=0, totalDays=30;
+    for(let i=0;i<30;i++){
+      const ds = new Date(since + i*DAY); ds.setHours(0,0,0,0);
+      const de = ds.getTime()+DAY;
+      if(dayHasCoverage(ds.getTime(), de)) daysWithData++;
+    }
+    const pct = Math.round((daysWithData/totalDays)*100);
+    box.innerHTML = 'Fiabilidad de tus últimos 30 días: <b>'+pct+'%</b> de días con algún registro (incluye "no recuerdo")';
+  }
+
+  // ---------- History ----------
+  function renderHistory(){
+    const list = document.getElementById('historyList');
+    if(!entries.length){ list.innerHTML='<div class="empty-state">Aún no hay registros.</div>'; return; }
+    const byDay = {};
+    entries.slice().reverse().forEach(e=>{
+      const d = new Date(e.ts);
+      const key = d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'});
+      (byDay[key] = byDay[key]||[]).push(e);
+    });
+    let html='';
+    Object.keys(byDay).forEach(day=>{
+      html += '<div class="day-group"><h3>'+day+'</h3>';
+      byDay[day].forEach(e=>{
+        const t = new Date(e.ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+        const moodEmoji = {1:'😣',2:'😐',3:'🙂',4:'😄'}[e.mood]||'';
+        let label='';
+        if(e.type==='clean') label = e.origin==='auto' ? 'Día limpio (auto)' : 'Día limpio';
+        else if(e.type==='estimacion') label = 'Estimación · '+freshPeriodLabel(e)+' · ~'+e.estCount;
+        else if(e.origin==='desconocida') label = 'No recuerdo';
+        else if(e.origin==='aproximada') label = 'Hora aproximada';
+        html += '<div class="entry '+(e.type==='clean'?'clean':'')+'" data-id="'+e.id+'">'+
+          '<span class="dot"></span>'+
+          '<span class="time">'+t+'</span>'+
+          '<span class="mood">'+moodEmoji+'</span>'+
+          '<span class="note">'+label+'</span>'+
+          '<button class="del" data-id="'+e.id+'">✕</button>'+
+        '</div>';
+      });
+      html += '</div>';
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.del').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        entries = entries.filter(e=>e.id!==btn.dataset.id);
+        save(entries);
+        renderHistory();
+        refreshHome();
+      });
+    });
+  }
+
+  // ---------- Stats ----------
+  function lineChart(canvas, labels, seriesList, bands){
+    const dpr = window.devicePixelRatio||1;
+    const w = canvas.clientWidth || 300;
+    const h = 130;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    const c = canvas.getContext('2d');
+    c.scale(dpr,dpr);
+    c.clearRect(0,0,w,h);
+    const n = labels.length;
+    const padL=6, padR=6, padTop=10, padBottom=20;
+    const plotW = w-padL-padR, plotH = h-padTop-padBottom;
+    const allVals = seriesList.flatMap(s=>s.values).concat((bands||[]).map(b=>b.avg));
+    const max = Math.max(1, ...allVals);
+    const x = i => padL + (n===1?0:(i/(n-1))*plotW);
+    const y = v => padTop + plotH - (v/max)*plotH;
+
+    // bands (estimation reference) drawn first, behind lines.
+    // A single-day estimation has startIdx===endIdx, which would draw at zero width —
+    // give every band a minimum visible span so it never silently disappears.
+    const slotW = n>1 ? plotW/(n-1) : plotW;
+    (bands||[]).forEach(b=>{
+      const x1raw = x(b.startIdx), x2raw = x(b.endIdx);
+      const x1 = Math.min(x1raw, x2raw);
+      const x2 = Math.max(x1raw, x2raw, x1 + slotW*0.7);
+      c.fillStyle = b.color; c.globalAlpha = 0.12;
+      c.fillRect(x1, padTop, x2-x1, plotH);
+      c.globalAlpha = 1;
+      c.strokeStyle = b.color; c.setLineDash([3,3]); c.lineWidth=1.5;
+      c.beginPath(); c.moveTo(x1, y(b.avg)); c.lineTo(x2, y(b.avg)); c.stroke();
+      c.setLineDash([]);
+    });
+
+    // series lines
+    seriesList.forEach(s=>{
+      c.strokeStyle = s.color; c.lineWidth = 2;
+      c.setLineDash(s.dashed ? [5,4] : []);
+      c.beginPath();
+      s.values.forEach((v,i)=>{ i===0 ? c.moveTo(x(i),y(v)) : c.lineTo(x(i),y(v)); });
+      c.stroke();
+      c.setLineDash([]);
+      if(!s.dashed){
+        s.values.forEach((v,i)=>{
+          if(v>0){ c.fillStyle=s.color; c.beginPath(); c.arc(x(i),y(v),2.5,0,Math.PI*2); c.fill(); }
+        });
+      }
+    });
+
+    // x labels (sparse)
+    c.fillStyle = '#a7a49c'; c.font='9px sans-serif'; c.textAlign='center';
+    const step = Math.ceil(n/7);
+    labels.forEach((lb,i)=>{ if(i%step===0) c.fillText(lb, x(i), h-6); });
+  }
+
+  function legend(containerId, items){
+    const el = document.getElementById(containerId);
+    if(!el) return;
+    el.innerHTML = items.map(it=>
+      '<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:11px;color:var(--bone-dim);">'+
+      '<span style="width:10px;height:10px;border-radius:50%;background:'+it.color+';display:inline-block;"></span>'+it.label+'</span>'
+    ).join('');
+  }
+
+  function barChart(canvas, labels, values, color){
+    const dpr = window.devicePixelRatio||1;
+    const w = canvas.clientWidth || 300;
+    const h = 120;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    const c = canvas.getContext('2d');
+    c.scale(dpr,dpr);
+    c.clearRect(0,0,w,h);
+    const max = Math.max(1, ...values);
+    const n = values.length;
+    const gap = 4;
+    const bw = (w-gap*(n-1))/n;
+    values.forEach((v,i)=>{
+      const bh = (v/max) * (h-24);
+      const x = i*(bw+gap);
+      const y = h-20-bh;
+      c.fillStyle = color;
+      c.globalAlpha = v===0 ? 0.15 : 1;
+      c.fillRect(x, y, bw, bh);
+      c.globalAlpha = 1;
+      c.fillStyle = '#a7a49c';
+      c.font = '9px sans-serif';
+      c.textAlign='center';
+      c.fillText(labels[i], x+bw/2, h-6);
+    });
+  }
+
+  function renderStats(){
+    const drinks = entries.filter(e=>e.type==='drink');
+    // summary
+    const now = new Date();
+    const startWeek = now.getTime() - 7*DAY;
+    const weekCount = drinks.filter(e=>e.ts>=startWeek).length;
+    const cleanDays = entries.filter(e=>e.type==='clean').length;
+    document.getElementById('statSummary').innerHTML =
+      '<div class="box"><b>'+drinks.length+'</b><span>Total registradas</span></div>'+
+      '<div class="box"><b>'+weekCount+'</b><span>Últimos 7 días</span></div>'+
+      '<div class="box"><b>'+cleanDays+'</b><span>Días limpios</span></div>';
+
+    // daily last 14 — layered line chart
+    const dLabels=[], dReal=[], dUnsure=[];
+    const dayStarts=[];
+    for(let i=13;i>=0;i--){
+      const day = new Date(); day.setHours(0,0,0,0); day.setDate(day.getDate()-i);
+      const next = day.getTime()+DAY;
+      dayStarts.push(day.getTime());
+      dLabels.push(day.getDate().toString());
+      dReal.push(drinks.filter(e=>e.ts>=day.getTime() && e.ts<next && e.origin!=='desconocida').length);
+      dUnsure.push(drinks.filter(e=>e.ts>=day.getTime() && e.ts<next && e.origin==='desconocida').length);
+    }
+    const dailyBands = entries.filter(e=>e.type==='estimacion').map(est=>{
+      const days = Math.max(1, Math.round((est.periodEnd-est.periodStart)/DAY));
+      const avg = est.estCount/days;
+      let s=null, e2=null;
+      dayStarts.forEach((ds,i)=>{ if(ds>=est.periodStart && ds<est.periodEnd){ if(s===null)s=i; e2=i; } });
+      if(s===null) return null;
+      return {startIdx:s, endIdx:e2, avg, color:'#D9A441'};
+    }).filter(Boolean);
+    lineChart(document.getElementById('chartDaily'), dLabels, [
+      {values:dReal, color:'#BD6B4F', dashed:false},
+      {values:dUnsure, color:'#a7a49c', dashed:true}
+    ], dailyBands);
+    legend('legendDaily', [
+      {color:'#BD6B4F', label:'Registrado en el momento'},
+      {color:'#a7a49c', label:'"No recuerdo"'},
+      {color:'#D9A441', label:'Estimación de periodo (media/día)'}
+    ]);
+
+    // weekly last 8 — layered line chart
+    const wLabels=[], wReal=[], wUnsure=[], weekStarts=[], weekEnds=[];
+    for(let i=7;i>=0;i--){
+      const end = new Date(); end.setHours(0,0,0,0); end.setDate(end.getDate()-(i*7));
+      const start = end.getTime()-7*DAY;
+      weekStarts.push(start); weekEnds.push(end.getTime());
+      wLabels.push('S-'+i);
+      wReal.push(drinks.filter(e=>e.ts>=start && e.ts<end.getTime() && e.origin!=='desconocida').length);
+      wUnsure.push(drinks.filter(e=>e.ts>=start && e.ts<end.getTime() && e.origin==='desconocida').length);
+    }
+    const weeklyBands = entries.filter(e=>e.type==='estimacion').map(est=>{
+      const days = Math.max(1, Math.round((est.periodEnd-est.periodStart)/DAY));
+      const weeklyAvg = (est.estCount/days)*7;
+      let s=null, e2=null;
+      weekStarts.forEach((ws,i)=>{ if(ws<est.periodEnd && weekEnds[i]>est.periodStart){ if(s===null)s=i; e2=i; } });
+      if(s===null) return null;
+      return {startIdx:s, endIdx:e2, avg:weeklyAvg, color:'#D9A441'};
+    }).filter(Boolean);
+    lineChart(document.getElementById('chartWeekly'), wLabels, [
+      {values:wReal, color:'#BD6B4F', dashed:false},
+      {values:wUnsure, color:'#a7a49c', dashed:true}
+    ], weeklyBands);
+    legend('legendWeekly', [
+      {color:'#BD6B4F', label:'Registrado en el momento'},
+      {color:'#a7a49c', label:'"No recuerdo"'},
+      {color:'#D9A441', label:'Estimación de periodo (media/semana)'}
+    ]);
+
+    // by weekday
+    const wd = ['D','L','M','X','J','V','S'];
+    const wdCounts = [0,0,0,0,0,0,0], wdDays = new Set();
+    drinks.forEach(e=>{
+      const d = new Date(e.ts);
+      wdCounts[d.getDay()]++;
+    });
+    barChart(document.getElementById('chartWeekday'), wd, wdCounts, '#8FB39D');
+
+    // by hour
+    const hLabels=[], hValues=new Array(24).fill(0);
+    drinks.forEach(e=>{ hValues[new Date(e.ts).getHours()]++; });
+    for(let i=0;i<24;i+=3) hLabels[i]=i; // sparse label fill below
+    const hourLabels = Array.from({length:24},(_,i)=> (i%3===0? i.toString():''));
+    barChart(document.getElementById('chartHour'), hourLabels, hValues, '#D9A441');
+
+    // mood
+    const moodLabels=['😣','😐','🙂','😄'];
+    const moodValues=[1,2,3,4].map(m=>drinks.filter(e=>String(e.mood)===String(m)).length);
+    barChart(document.getElementById('chartMood'), moodLabels, moodValues, '#BD6B4F');
+
+    // self-deception index: estimations vs entries actually logged within that period
+    const estimations = entries.filter(e=>e.type==='estimacion');
+    const gapText = document.getElementById('gapText');
+    if(!estimations.length){
+      gapText.textContent = 'Aún no has añadido ninguna estimación de un periodo pasado. Cuando la primera vez te falle la memoria y uses "Añadir estimación", aquí verás cuánto te alejaste de lo que sí quedó registrado en su momento.';
+    } else {
+      let html='';
+      estimations.slice(-5).reverse().forEach(est=>{
+        const real = drinks.filter(e=>e.ts>=est.periodStart && e.ts<est.periodEnd && e.origin!=='desconocida').length;
+        const diff = est.estCount - real;
+        const sign = diff>0 ? 'subestimaste' : (diff<0 ? 'sobreestimaste' : 'acertaste');
+        html += '<div style="margin-bottom:8px;">'+freshPeriodLabel(est)+': estimaste <b>'+est.estCount+'</b>, había <b>'+real+'</b> registradas en caliente → '+(diff===0?'coincide':Math.abs(diff)+' de diferencia ('+sign+')')+'</div>';
+      });
+      gapText.innerHTML = html;
+    }
+  }
+
+  // ---------- Settings ----------
+  document.getElementById('sensitivitySelect').value = settings.sensitivity;
+  document.getElementById('sensitivitySelect').addEventListener('change', (e)=>{
+    settings.sensitivity = parseFloat(e.target.value);
+    saveSettings(settings);
+  });
+
+  document.getElementById('backupExportBtn').addEventListener('click', ()=>{
+    const payload = {app:'registro-backup', version:1, exportedAt:new Date().toISOString(), entries, settings};
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date().toISOString().slice(0,10);
+    a.href = url; a.download = 'registro_backup_'+d+'.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  const backupFileInput = document.getElementById('backupFileInput');
+  document.getElementById('backupImportBtn').addEventListener('click', ()=> backupFileInput.click());
+  backupFileInput.addEventListener('change', ()=>{
+    const file = backupFileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try{ data = JSON.parse(reader.result); }
+      catch(e){ alert('El archivo no es una copia de seguridad válida.'); backupFileInput.value=''; return; }
+      if(!data || !Array.isArray(data.entries)){ alert('El archivo no es una copia de seguridad válida.'); backupFileInput.value=''; return; }
+      const existingIds = new Set(entries.map(e=>e.id));
+      const incoming = data.entries.filter(e=> e && e.id && !existingIds.has(e.id));
+      const msg = entries.length
+        ? 'Se añadirán '+incoming.length+' registro(s) nuevos de la copia a los '+entries.length+' que ya tienes aquí (no se duplican, no se borra nada). ¿Continuar?'
+        : 'Se restaurarán '+incoming.length+' registro(s) desde la copia. ¿Continuar?';
+      if(confirm(msg)){
+        entries = entries.concat(incoming);
+        entries.sort((a,b)=>a.ts-b.ts);
+        save(entries);
+        refreshHome();
+        renderHistory();
+        alert('Restaurado ✓ ('+incoming.length+' registro(s) añadidos)');
+      }
+      backupFileInput.value='';
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    if(confirm('Esto borrará TODOS los registros de este dispositivo. ¿Continuar?')){
+      if(confirm('Confirma otra vez: esta acción no se puede deshacer.')){
+        entries = [];
+        save(entries);
+        refreshHome();
+        renderHistory();
+      }
+    }
+  });
+
+  // ---------- About / onboarding ----------
+  const ONBOARD_KEY = 'registro_onboarded_v1';
+  const aboutBackBtn = document.getElementById('aboutBackBtn');
+  const aboutStartBtn = document.getElementById('aboutStartBtn');
+
+  document.getElementById('aboutOpenBtn').addEventListener('click', ()=>{
+    aboutBackBtn.style.display='';
+    aboutStartBtn.style.display='none';
+    showScreen('about');
+  });
+  aboutBackBtn.addEventListener('click', ()=> showScreen('settings'));
+  aboutStartBtn.addEventListener('click', ()=>{
+    localStorage.setItem(ONBOARD_KEY, '1');
+    aboutBackBtn.style.display='';
+    aboutStartBtn.style.display='none';
+    showScreen('home');
+  });
+
+  if(!localStorage.getItem(ONBOARD_KEY) && !entries.length){
+    aboutBackBtn.style.display='none';
+    aboutStartBtn.style.display='block';
+    showScreen('about');
+  }
+
+  // ---------- Branding (name + icon) ----------
+  const EMOJI_OPTIONS = ['⭘','🍺','🚬','🎲','🛍️','📱','🎮','🍬','☕','❤️‍🩹'];
+  let brandIconCache = {};
+  let prevManifestUrl = null;
+
+  function makeIconDataURL(emoji, size){
+    const key = emoji+'_'+size;
+    if(brandIconCache[key]) return brandIconCache[key];
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const cx = c.getContext('2d');
+    const r = size*0.22;
+    cx.fillStyle = '#141922';
+    cx.beginPath();
+    cx.moveTo(r,0); cx.arcTo(size,0,size,size,r); cx.arcTo(size,size,0,size,r);
+    cx.arcTo(0,size,0,0,r); cx.arcTo(0,0,size,0,r); cx.closePath(); cx.fill();
+    cx.strokeStyle = '#D9A441'; cx.lineWidth = size*0.03; cx.stroke();
+    cx.font = (size*0.55)+'px sans-serif';
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(emoji, size/2, size*0.56);
+    const url = c.toDataURL('image/png');
+    brandIconCache[key] = url;
+    return url;
+  }
+
+  function applyBranding(){
+    const brand = settings.brand || {name:'',emoji:''};
+    const name = (brand.name||'').trim() || 'Registro';
+    document.title = name;
+    document.querySelector('header h1').textContent = name;
+
+    const brandIconEl = document.getElementById('brandIcon');
+    if(brand.emoji){
+      brandIconEl.textContent = brand.emoji;
+      brandIconEl.classList.add('show');
+    } else {
+      brandIconEl.textContent = '';
+      brandIconEl.classList.remove('show');
+    }
+
+    const faviconLink = document.getElementById('faviconLink');
+    const manifestLink = document.getElementById('manifestLink');
+    if(!brand.emoji){
+      faviconLink.href = 'icon-192.png';
+      manifestLink.href = 'manifest.json';
+      return;
+    }
+    faviconLink.href = makeIconDataURL(brand.emoji, 192);
+    const manifestObj = {
+      name: name,
+      short_name: name.slice(0,12),
+      start_url: './index.html',
+      display: 'standalone',
+      background_color: '#141922',
+      theme_color: '#141922',
+      orientation: 'portrait',
+      icons: [
+        {src: makeIconDataURL(brand.emoji,192), sizes:'192x192', type:'image/png'},
+        {src: makeIconDataURL(brand.emoji,512), sizes:'512x512', type:'image/png'}
+      ]
+    };
+    if(prevManifestUrl) URL.revokeObjectURL(prevManifestUrl);
+    const blob = new Blob([JSON.stringify(manifestObj)], {type:'application/json'});
+    prevManifestUrl = URL.createObjectURL(blob);
+    manifestLink.href = prevManifestUrl;
+  }
+
+  const brandNameInput = document.getElementById('brandNameInput');
+  brandNameInput.value = (settings.brand && settings.brand.name) || '';
+  brandNameInput.addEventListener('input', ()=>{
+    settings.brand = settings.brand || {name:'',emoji:''};
+    settings.brand.name = brandNameInput.value;
+    saveSettings(settings);
+    applyBranding();
+  });
+
+  const emojiPicker = document.getElementById('emojiPicker');
+  EMOJI_OPTIONS.forEach(em=>{
+    const btn = document.createElement('button');
+    btn.className = 'emoji-btn';
+    btn.type = 'button';
+    btn.textContent = em;
+    if((settings.brand && settings.brand.emoji) === em) btn.classList.add('picked');
+    btn.addEventListener('click', ()=>{
+      settings.brand = settings.brand || {name:'',emoji:''};
+      settings.brand.emoji = (settings.brand.emoji === em) ? '' : em;
+      saveSettings(settings);
+      emojiPicker.querySelectorAll('.emoji-btn').forEach(b=>b.classList.remove('picked'));
+      if(settings.brand.emoji===em) btn.classList.add('picked');
+      applyBranding();
+    });
+    emojiPicker.appendChild(btn);
+  });
+
+  applyBranding();
+
+  // ---------- Service worker ----------
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+
+  // ---------- init ----------
+  refreshHome();
+  setInterval(refreshHome, 60000);
+})();
+</script>
+</body>
+</html>
