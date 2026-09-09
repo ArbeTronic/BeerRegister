@@ -2,7 +2,7 @@
 
 Una app de autocontrol para cuando el control cuesta.
 
-**Pruébala ahora, sin instalar nada:** https://arbetronic.github.io/BeerRegister/
+**Pruébala ahora, sin instalar nada:** https://registro-autocontrol-consumos.netlify.app
 
 ## Qué es
 

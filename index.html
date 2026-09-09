@@ -1199,13 +1199,30 @@
     c.scale(dpr,dpr);
     c.clearRect(0,0,w,h);
     const n = labels.length;
-    const padL=6, padR=6, padTop=10, padBottom=20;
+    const padL=20, padR=6, padTop=10, padBottom=20;
     const plotW = w-padL-padR, plotH = h-padTop-padBottom;
     const allVals = seriesList.flatMap(s=>s.values).concat((bands||[]).map(b=>b.avg));
     const max = Math.max(1, ...allVals);
     const x = i => padL + (n===1?0:(i/(n-1))*plotW);
     const y = v => padTop + plotH - (v/max)*plotH;
 
+    // Y-axis: round, human-friendly ticks (0, 2, 4… not raw fractions of max)
+    function niceStep(rawMax, targetTicks){
+      const rough = rawMax/targetTicks;
+      const mag = Math.pow(10, Math.floor(Math.log10(rough||1)));
+      const norm = rough/mag;
+      const step = norm<1.5 ? 1 : (norm<3 ? 2 : (norm<7 ? 5 : 10));
+      return step*mag;
+    }
+    const yStep = niceStep(max, 3);
+    c.textAlign='left'; c.font='9px sans-serif';
+    for(let v=0; v<=max; v+=yStep){
+      const yy = y(v);
+      c.strokeStyle='rgba(167,164,156,0.15)'; c.lineWidth=1;
+      c.beginPath(); c.moveTo(padL, yy); c.lineTo(padL+plotW, yy); c.stroke();
+      c.fillStyle='#a7a49c';
+      c.fillText(Math.round(v), 2, yy+3);
+    }
     // bands (estimation reference) drawn first, behind lines.
     // A single-day estimation has startIdx===endIdx, which would draw at zero width —
     // give every band a minimum visible span so it never silently disappears.
@@ -1379,7 +1396,7 @@
       estimations.slice(-5).reverse().forEach(est=>{
         const real = drinks.filter(e=>e.ts>=est.periodStart && e.ts<est.periodEnd && e.origin!=='desconocida').length;
         const diff = est.estCount - real;
-        const sign = diff>0 ? 'subestimaste' : (diff<0 ? 'sobreestimaste' : 'acertaste');
+        const sign = diff>0 ? 'subregistraste' : (diff<0 ? 'subestimaste' : 'acertaste');
         html += '<div style="margin-bottom:8px;">'+freshPeriodLabel(est)+': estimaste <b>'+est.estCount+'</b>, había <b>'+real+'</b> registradas en caliente → '+(diff===0?'coincide':Math.abs(diff)+' de diferencia ('+sign+')')+'</div>';
       });
       gapText.innerHTML = html;
