@@ -150,6 +150,19 @@ test('sesiones: con patrón propio, un hueco largo de mediodía no parte la sesi
   assert.deepEqual(sin.map((x) => x.length), [1, 2]);
 });
 
+test('sesiones: con patrón propio importa a qué hora empieza el hueco y no cuánto dura (heredado de «Registro»)', () => {
+  // Un silencio de tres días que empieza a las 14:00 NO parte la sesión; uno que empieza a las 22:00, sí.
+  // Se deja fijado para que cambiarlo sea una decisión y no un accidente.
+  const lista = noches(6, 23, 0, 4 * 60);
+  assert.equal(ventanaDeSueno(lista).aprendida, true);
+  const [deDia, luego] = regs(local(2026, 10, 8, 14, 0), local(2026, 10, 11, 23, 0));
+  const juntas = sesiones([...lista, deDia, luego]).find((ses) => ses.includes(deDia));
+  assert.ok(juntas.includes(luego), 'tres días sin registros tras uno de las 14:00 siguen en la misma sesión');
+  const [deNoche, despues] = regs(local(2026, 10, 8, 22, 0), local(2026, 10, 11, 23, 0));
+  const separadas = sesiones([...lista, deNoche, despues]).find((ses) => ses.includes(deNoche));
+  assert.ok(!separadas.includes(despues), 'el mismo silencio empezando a las 22:00 sí parte la sesión');
+});
+
 test('sesiones: no depende del orden de entrada y no cambia la lista original', () => {
   const lista = noches(6, 23, 0, 12 * 60);
   const copia = lista.slice();
