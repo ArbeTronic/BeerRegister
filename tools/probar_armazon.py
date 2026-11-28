@@ -25,7 +25,10 @@ with servidor() as base, navegador(base) as s:
     for nombre in NOMBRES:
         pestana(nombre).click()
         bien &= comprobar(p.locator('#pestanas button[aria-current="page"]').inner_text().strip() == nombre, f'al tocar «{nombre}» queda activa')
-        bien &= comprobar(p.locator('#pantalla h1').inner_text() == nombre, f'«{nombre}» enseña su título')
+        if nombre == 'Hoy':
+            bien &= comprobar(p.locator('#pantalla .hoy').count() == 1, '«Hoy» enseña su pantalla')
+        else:
+            bien &= comprobar(p.locator('#pantalla h1').inner_text() == nombre, f'«{nombre}» enseña su título (pendiente de construir)')
         bien &= comprobar(p.evaluate('location.hash') == '#' + nombre.lower(), f'la dirección pasa a #{nombre.lower()}')
     estado = p.locator('#estado').inner_text()
     bien &= comprobar(estado.startswith('Marea 0.'), f'Yo enseña la versión: «{estado}»')

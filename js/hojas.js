@@ -1,0 +1,23 @@
+// Marea · hojas que suben desde abajo (hoja de ánimo, «Más…», etc.). Usan <dialog>: el navegador se encarga de
+// bloquear lo de detrás, de cerrar con Escape y de devolver el foco a donde estaba.
+import { el } from './dom.js';
+
+// etiqueta: nombre de la hoja para lectores de pantalla. contenido: nodo o lista de nodos. alCerrar: se llama al cerrarse, de cualquier modo.
+export function abrirHoja({ etiqueta, contenido, alCerrar }) {
+  const cuerpo = el('div', { class: 'hoja-cuerpo' }, el('div', { class: 'hoja-asa', 'aria-hidden': 'true' }), contenido);
+  const dialogo = el('dialog', { class: 'hoja', 'aria-label': etiqueta }, cuerpo);
+  const cerrar = () => {
+    if (dialogo.open) dialogo.close();
+  };
+  // Un toque en el fondo oscuro cierra la hoja (el fondo cuenta como parte del <dialog>; el cuerpo, no).
+  dialogo.addEventListener('click', (evento) => {
+    if (evento.target === dialogo) cerrar();
+  });
+  dialogo.addEventListener('close', () => {
+    dialogo.remove();
+    if (alCerrar) alCerrar();
+  });
+  document.body.append(dialogo);
+  dialogo.showModal();
+  return { cerrar, dialogo };
+}

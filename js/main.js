@@ -2,6 +2,7 @@
 import { VERSION } from './version.js';
 import { el } from './dom.js';
 import { iconoPestana } from './iconos.js';
+import { montarHoy } from './hoy.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -21,6 +22,7 @@ function pendiente(nombre, ...extra) {
 // Pantallas ya construidas: cada una rellena el contenedor y puede devolver una función que limpia lo suyo al salir.
 // Las que no están aquí enseñan «pendiente de construir».
 const PANTALLAS = {
+  hoy: montarHoy,
   yo(contenedor) {
     contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));
     pintarEstado();

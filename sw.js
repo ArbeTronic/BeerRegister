@@ -6,11 +6,18 @@ const FILES = [
   './icon-192.png',
   './icon-512.png',
   './css/app.css',
+  './css/hoy.css',
   './js/main.js',
   './js/version.js',
   './js/dom.js',
   './js/iconos.js',
   './js/datos.js',
+  './js/tiempo.js',
+  './js/catalogo.js',
+  './js/aviso.js',
+  './js/hojas.js',
+  './js/indicador.js',
+  './js/hoy.js',
 ];
 
 self.addEventListener('install', (e) => {

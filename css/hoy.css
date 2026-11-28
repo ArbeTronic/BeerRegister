@@ -1,0 +1,107 @@
+/* Marea · pantalla Hoy y hoja de ánimo (maqueta, bloque 1). Medidas de la maqueta; el texto va en rem. */
+.hoy{
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  --col:#8E887A;                  /* color de la aguja: lo pone js/hoy.js */
+  --col-texto:#1E2A32;
+}
+.hoy-cabecera{
+  flex:none;
+  min-height:64px;
+  padding:20px 24px 0;
+  display:flex;
+  flex-wrap:wrap;                 /* con texto grande, la fecha baja a otra línea en vez de cortar la etiqueta */
+  align-items:center;
+  justify-content:space-between;
+  gap:4px 8px;
+}
+.chip-habito{
+  min-width:0;
+  max-width:100%;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:0 14px 0 12px;
+  border:1px solid var(--linea);
+  border-radius:999px;
+  background:var(--blanco);
+  font-size:1rem;
+  font-weight:700;
+}
+.chip-habito .punto{flex:none;width:10px;height:10px;border-radius:50%;background:var(--col);}
+.chip-habito .texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hoy-fecha{flex:none;margin-left:auto;font-size:.9375rem;color:var(--tinta-suave);}
+
+.hoy-cuerpo{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:12px 24px 20px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.hoy-cuerpo > *{flex:none;}
+
+/* Indicador */
+.indicador{position:relative;width:min(300px,100%);aspect-ratio:300 / 178;margin:0 auto;}
+.indicador svg{position:absolute;left:0;top:0;width:100%;height:auto;overflow:visible;}
+.indicador-pista{fill:none;stroke:var(--pista);stroke-width:14;stroke-linecap:round;}
+.indicador-arco{fill:none;stroke:var(--col);stroke-width:14;stroke-linecap:round;}
+.indicador-marca{stroke:var(--tinta);stroke-width:3;stroke-linecap:round;}
+.indicador-flecha{fill:var(--col);stroke:var(--blanco);stroke-width:2.5;stroke-linejoin:round;}
+.indicador-nudo{fill:var(--col);stroke:var(--blanco);stroke-width:3;}
+.indicador-texto{
+  position:absolute;
+  left:0;
+  right:0;
+  top:53.9%;                      /* 96 de 178, como en la maqueta */
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  text-align:center;
+}
+.indicador-cifra{font-size:30px;font-weight:800;line-height:1.1;color:var(--col-texto);}
+.indicador-cifra-pequena{font-size:26px;}
+.indicador-sub{font-size:.875rem;line-height:1.3;color:var(--tinta-suave);}
+
+.registrar{
+  min-height:64px;
+  border:0;
+  border-radius:999px;
+  background:var(--marino);
+  color:var(--blanco);
+  font-size:1.1875rem;
+  font-weight:800;
+  cursor:pointer;
+}
+.registrar:focus-visible{outline-color:var(--tinta);outline-offset:3px;}
+
+/* Hoja de ánimo */
+.hoja-cabecera{display:flex;flex-direction:column;gap:2px;}
+.hoja-titulo{font-size:1.375rem;font-weight:800;line-height:1.2;}
+.hoja-sub{font-size:1rem;color:var(--tinta-suave);}
+.hoja-pregunta{font-size:1rem;font-weight:700;}
+.hoja-pregunta span{font-weight:600;color:var(--tinta-suave);}
+.animos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.animo{
+  min-height:84px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:8px 4px;
+  border:1px solid var(--control);
+  border-radius:16px;
+  background:var(--blanco);
+  font-size:.9375rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.animo svg{width:34px;height:34px;flex:none;}
+.hoja-acciones{display:flex;align-items:center;justify-content:space-between;gap:8px;}

@@ -9,6 +9,24 @@ const PESTANAS = {
   yo: [['circle', { cx: 12, cy: 8, r: 3.5 }], ['path', { d: 'M5 20c0-3.6 3-6 7-6s7 2.4 7 6' }]],
 };
 
+// Caras de la hoja de ánimo: la misma cara con una boca (y cejas) distinta.
+const CARA = [['circle', { cx: 12, cy: 12, r: 9.5 }], ['circle', { cx: 9, cy: 10.4, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 15, cy: 10.4, r: 0.7, fill: 'currentColor' }]];
+const ANIMOS = {
+  bien: [...CARA, ['path', { d: 'M8 14 Q12 18 16 14' }]],
+  normal: [...CARA, ['path', { d: 'M8.5 15 L15.5 15' }]],
+  tenso: [...CARA, ['path', { d: 'M7.5 7.8 L10.5 8.8' }], ['path', { d: 'M16.5 7.8 L13.5 8.8' }], ['path', { d: 'M8 15.6 Q10 13.8 12 15.6 T16 15.6' }]],
+  mal: [...CARA, ['path', { d: 'M7.5 8.9 L10.5 7.7' }], ['path', { d: 'M16.5 8.9 L13.5 7.7' }], ['path', { d: 'M8 16.4 Q12 12.6 16 16.4' }]],
+};
+
+const dibujo = (partes, trazo) =>
+  svg(
+    'svg',
+    { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': trazo, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
+    partes.map(([etiqueta, atributos]) => svg(etiqueta, atributos))
+  );
+
+export const iconoAnimo = (id) => dibujo(ANIMOS[id], 1.7);
+
 export function iconoPestana(id) {
   return svg(
     'svg',
