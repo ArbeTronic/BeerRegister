@@ -26,3 +26,16 @@ export function fechaCorta(ts) {
   const d = new Date(ts);
   return DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
 }
+
+// «21:05» si es de hoy, «ayer 21:05» si es de ayer y «jue 26 nov 21:05» si es más antiguo (por días del calendario, en hora local).
+export function horaConDia(ts, ahora = Date.now()) {
+  const d = new Date(ahora);
+  const inicioHoy = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const inicioAyer = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).getTime();
+  if (ts >= inicioHoy) return hora(ts);
+  if (ts >= inicioAyer) return 'ayer ' + hora(ts);
+  return fechaCorta(ts) + ' ' + hora(ts);
+}
+
+// Pone espacios duros para que un tiempo no se parta entre líneas: «hace 1 h 30 min», no «hace 1» y «h 30 min».
+export const sinSaltos = (texto) => texto.replace(/ /g, '\u00A0');

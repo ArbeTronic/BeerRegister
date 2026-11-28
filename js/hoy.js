@@ -1,6 +1,6 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
-// Por ahora: cabecera, indicador sin ritmo, «Registrar ahora», hoja de ánimo y deshacer.
-// Faltan, en pasos siguientes: registro con retraso, ritmo y tarjetas, primer día y atajo del icono.
+// Por ahora: cabecera, indicador sin ritmo, «Registrar ahora», registro con retraso, hoja de ánimo y deshacer.
+// Faltan, en pasos siguientes: «Un periodo…», ritmo y tarjetas, primer día y atajo del icono.
 import { el } from './dom.js';
 import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
 import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
@@ -8,11 +8,24 @@ import { crearIndicador } from './indicador.js';
 import { abrirHoja } from './hojas.js';
 import { avisar } from './aviso.js';
 import { iconoAnimo } from './iconos.js';
-import { duracion, fechaCorta, hora } from './tiempo.js';
+import { duracion, fechaCorta, hora, horaConDia, sinSaltos } from './tiempo.js';
 
 const GRIS = '#8E887A';
 const TINTA = '#1E2A32';
 const REFRESCO_MS = 30000;
+const MENSAJE_NO_GUARDADO = 'No se ha podido guardar el registro. Revisa que el navegador deje a la app guardar datos.';
+
+// Registro con retraso (maqueta): atajos en minutos y límites de «Más…» (desde 2 h, de 15 en 15 minutos, hasta 24 h).
+const ATAJOS_RETRASO = [
+  [30, '30 min'],
+  [60, '1 h'],
+  [90, '1 h 30'],
+  [120, '2 h'],
+];
+const MAS_INICIAL = 150;
+const MAS_MIN = 120;
+const MAS_MAX = 1440;
+const MAS_PASO = 15;
 
 export function montarHoy(contenedor) {
   const raiz = el('div', { class: 'hoy' });
@@ -20,10 +33,23 @@ export function montarHoy(contenedor) {
   const fecha = el('span', { class: 'hoy-fecha' });
   const indicador = crearIndicador();
   const botonRegistrar = el('button', { type: 'button', class: 'registrar', onclick: () => anotar() }, 'Registrar ahora');
+  const retraso = el(
+    'div',
+    { class: 'retraso' },
+    el('div', { class: 'retraso-etiqueta' }, '¿Se te pasó anotar? Registra con retraso: hace…'),
+    el(
+      'div',
+      { class: 'retraso-atajos' },
+      ATAJOS_RETRASO.map(([minutos, texto]) =>
+        el('button', { type: 'button', class: 'atajo', 'aria-label': `Registrar con retraso: hace ${duracion(minutos)}`, onclick: () => anotar(minutos) }, texto)
+      ),
+      el('button', { type: 'button', class: 'atajo', 'aria-label': 'Más…, elegir cuánto hace', onclick: () => hojaMas() }, 'Más…')
+    )
+  );
 
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, el('span', { class: 'chip-habito' }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip), fecha),
-    el('div', { class: 'hoy-cuerpo' }, indicador.nodo, botonRegistrar)
+    el('div', { class: 'hoy-cuerpo' }, indicador.nodo, botonRegistrar, retraso)
   );
   contenedor.replaceChildren(raiz);
 
@@ -56,15 +82,76 @@ export function montarHoy(contenedor) {
     );
   }
 
+  // Guarda un registro de hace `minutosAtras` minutos (0: ahora; con retraso es «aproximada»).
+  // Devuelve la entrada, o null si el navegador no ha dejado guardarla.
+  function guardar(minutosAtras, ahora = Date.now()) {
+    const resultado = guardarRegistro({ ts: ahora - minutosAtras * 60000, origen: minutosAtras === 0 ? 'exacta' : 'aproximada' });
+    return resultado.ok ? resultado.entrada : null;
+  }
+
   // Un toque: guarda el registro y abre la hoja de ánimo. Si no se puede guardar, lo dice y no finge que sí.
   function anotar(minutosAtras = 0) {
-    const resultado = guardarRegistro({ ts: Date.now() - minutosAtras * 60000, origen: minutosAtras === 0 ? 'exacta' : 'aproximada' });
-    if (!resultado.ok) {
-      avisar('No se ha podido guardar el registro. Revisa que el navegador deje a la app guardar datos.');
+    const entrada = guardar(minutosAtras);
+    if (!entrada) {
+      avisar(MENSAJE_NO_GUARDADO);
       return;
     }
     actualizar();
-    hojaDeAnimo(resultado.entrada, minutosAtras);
+    hojaDeAnimo(entrada, minutosAtras);
+  }
+
+  // «Más…»: de 2 h a 24 h, de 15 en 15 minutos. La hora que se enseña es la que se guarda, así que se fija al abrir la hoja.
+  function hojaMas() {
+    const base = Date.now();
+    let minutos = MAS_INICIAL;
+    let hoja = null;
+    const valor = el('div', { class: 'mas-valor', 'aria-live': 'polite' });
+    const horaAnotada = el('div', { class: 'mas-hora' });
+    // Vacío hasta que falla algo: el aviso de abajo quedaría tapado por la hoja, así que el error se dice dentro de ella.
+    const error = el('p', { class: 'hoja-error', role: 'alert' });
+    const menos = el('button', { type: 'button', class: 'mas-paso', 'aria-label': 'Menos tiempo', onclick: () => mover(-MAS_PASO) }, '−');
+    const mas = el('button', { type: 'button', class: 'mas-paso', 'aria-label': 'Más tiempo', onclick: () => mover(MAS_PASO) }, '+');
+
+    function pintar() {
+      valor.textContent = duracion(minutos);
+      horaAnotada.textContent = `Hora anotada: ${horaConDia(base - minutos * 60000, base)}`;
+      menos.setAttribute('aria-disabled', String(minutos <= MAS_MIN));
+      mas.setAttribute('aria-disabled', String(minutos >= MAS_MAX));
+    }
+    function mover(delta) {
+      minutos = Math.min(MAS_MAX, Math.max(MAS_MIN, minutos + delta));
+      error.textContent = '';
+      pintar();
+    }
+    function registrar() {
+      const entrada = guardar(minutos, base);
+      if (!entrada) {
+        error.textContent = MENSAJE_NO_GUARDADO;
+        return;
+      }
+      hoja.cerrar();
+      actualizar();
+      hojaDeAnimo(entrada, minutos);
+    }
+
+    pintar();
+    const contenido = [
+      el(
+        'div',
+        { class: 'hoja-cabecera' },
+        el('div', { class: 'hoja-titulo' }, '¿Hace cuánto?'),
+        el('div', { class: 'hoja-sub' }, 'Desde 2\u00A0h, en pasos de 15\u00A0minutos. Hasta 24\u00A0h.')
+      ),
+      el('div', { class: 'mas-fila' }, menos, el('div', { class: 'mas-centro' }, valor, horaAnotada), mas),
+      error,
+      el(
+        'div',
+        { class: 'hoja-botones' },
+        el('button', { type: 'button', class: 'principal', onclick: registrar }, 'Registrar'),
+        el('button', { type: 'button', class: 'pildora', onclick: () => hoja.cerrar() }, 'Cancelar')
+      ),
+    ];
+    hoja = abrirHoja({ etiqueta: '¿Hace cuánto?', contenido });
   }
 
   function hojaDeAnimo(entrada, minutosAtras) {
@@ -85,8 +172,8 @@ export function montarHoy(contenedor) {
       el(
         'div',
         { class: 'hoja-cabecera' },
-        el('div', { class: 'hoja-titulo' }, conRetraso ? `Registrado con retraso · hace ${duracion(minutosAtras)}` : `Registrado · ${hora(entrada.ts)}`),
-        el('div', { class: 'hoja-sub' }, conRetraso ? `Hora anotada: ${hora(entrada.ts)}.` : 'Anotado ahora.')
+        el('div', { class: 'hoja-titulo' }, conRetraso ? `Registrado con retraso · hace ${sinSaltos(duracion(minutosAtras))}` : `Registrado · ${hora(entrada.ts)}`),
+        el('div', { class: 'hoja-sub' }, conRetraso ? `Hora anotada: ${horaConDia(entrada.ts)}.` : 'Anotado ahora.')
       ),
       el('div', { class: 'hoja-pregunta' }, '¿Cómo te sientes? ', el('span', {}, '(opcional)')),
       el(

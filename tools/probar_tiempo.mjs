@@ -1,0 +1,74 @@
+// Pruebas de js/tiempo.js (formato de horas, duraciones y fechas) con hora de Madrid fijada. Uso: node --test tools/probar_tiempo.mjs
+process.env.TZ = 'Europe/Madrid';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { duracion, fechaCorta, hora, horaConDia, sinSaltos } from '../js/tiempo.js';
+
+// Hora local de Madrid (mes 1-12).
+const local = (a, m, d, h = 0, min = 0, s = 0, ms = 0) => new Date(a, m - 1, d, h, min, s, ms).getTime();
+
+test('la prueba corre en hora de Madrid', () => {
+  assert.equal(new Date(local(2026, 11, 28, 12)).getTimezoneOffset(), -60);
+  assert.equal(new Date(local(2026, 7, 1, 12)).getTimezoneOffset(), -120);
+});
+
+test('hora y fecha corta', () => {
+  assert.equal(hora(local(2026, 11, 28, 9, 5)), '09:05');
+  assert.equal(fechaCorta(local(2026, 11, 28, 9, 5)), 'sáb 28 nov');
+});
+
+test('duracion: minutos, horas, horas y minutos, y días desde 48 h', () => {
+  assert.equal(duracion(0), '0 min');
+  assert.equal(duracion(30), '30 min');
+  assert.equal(duracion(60), '1 h');
+  assert.equal(duracion(65), '1 h 05 min');
+  assert.equal(duracion(90), '1 h 30 min');
+  assert.equal(duracion(150), '2 h 30 min');
+  assert.equal(duracion(1440), '24 h');
+  assert.equal(duracion(47 * 60 + 59), '47 h 59 min');
+  assert.equal(duracion(48 * 60), '2 días');
+  assert.equal(duracion(-5), '0 min');
+});
+
+test('horaConDia: hoy, ayer y más antiguo', () => {
+  const ahora = local(2026, 11, 28, 21, 45);
+  assert.equal(horaConDia(local(2026, 11, 28, 19, 15), ahora), '19:15');
+  assert.equal(horaConDia(ahora, ahora), '21:45');
+  assert.equal(horaConDia(local(2026, 11, 27, 22, 0), ahora), 'ayer 22:00');
+  assert.equal(horaConDia(local(2026, 11, 26, 10, 0), ahora), 'jue 26 nov 10:00');
+});
+
+test('horaConDia: la frontera es la medianoche local', () => {
+  const ahora = local(2026, 11, 28, 21, 45);
+  assert.equal(horaConDia(local(2026, 11, 28, 0, 0, 0, 0), ahora), '00:00');
+  assert.equal(horaConDia(local(2026, 11, 27, 23, 59, 59, 999), ahora), 'ayer 23:59');
+  assert.equal(horaConDia(local(2026, 11, 27, 0, 0, 0, 0), ahora), 'ayer 00:00');
+  assert.equal(horaConDia(local(2026, 11, 26, 23, 59, 59, 999), ahora), 'jue 26 nov 23:59');
+});
+
+test('horaConDia: cambios de hora (marzo y octubre) y cambio de mes/año', () => {
+  // 29 de marzo de 2026: el día empieza con 23 h; 25 de octubre de 2026: dura 25 h.
+  assert.equal(horaConDia(local(2026, 3, 28, 12, 0), local(2026, 3, 29, 10, 0)), 'ayer 12:00');
+  assert.equal(horaConDia(local(2026, 10, 24, 23, 30), local(2026, 10, 25, 10, 0)), 'ayer 23:30');
+  assert.equal(horaConDia(local(2026, 10, 25, 0, 30), local(2026, 10, 25, 10, 0)), '00:30');
+  // El día siguiente al cambio es el que delata contar «ayer» como «hoy menos 24 h».
+  assert.equal(horaConDia(local(2026, 3, 29, 12, 0), local(2026, 3, 30, 10, 0)), 'ayer 12:00');
+  assert.equal(horaConDia(local(2026, 3, 28, 23, 30), local(2026, 3, 30, 10, 0)), 'sáb 28 mar 23:30');
+  assert.equal(horaConDia(local(2026, 10, 25, 0, 30), local(2026, 10, 26, 10, 0)), 'ayer 00:30');
+  assert.equal(horaConDia(local(2026, 10, 24, 23, 30), local(2026, 10, 26, 10, 0)), 'sáb 24 oct 23:30');
+  assert.equal(horaConDia(local(2026, 11, 30, 22, 0), local(2026, 12, 1, 8, 0)), 'ayer 22:00');
+  assert.equal(horaConDia(local(2026, 12, 31, 23, 0), local(2027, 1, 1, 0, 30)), 'ayer 23:00');
+});
+
+test('horaConDia: una hora «futura» no se llama ayer', () => {
+  const ahora = local(2026, 11, 28, 21, 45);
+  assert.equal(horaConDia(local(2026, 11, 28, 22, 10), ahora), '22:10');
+});
+
+test('sinSaltos: cambia los espacios por espacios duros y no toca nada más', () => {
+  assert.equal(sinSaltos('1 h 30 min'), '1\u00A0h\u00A030\u00A0min');
+  assert.equal(sinSaltos('2 h'), '2\u00A0h');
+  assert.equal(sinSaltos('sin espacios'.replace(/ /g, '')), 'sinespacios');
+  assert.ok(!sinSaltos(duracion(150)).includes(' '));
+  assert.equal(sinSaltos(duracion(150)).replace(/\u00A0/g, ' '), duracion(150));
+});

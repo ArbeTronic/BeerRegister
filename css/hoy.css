@@ -105,3 +105,67 @@
 }
 .animo svg{width:34px;height:34px;flex:none;}
 .hoja-acciones{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+
+/* Registro con retraso */
+.retraso{display:flex;flex-direction:column;gap:8px;}
+.retraso-etiqueta{font-size:.90625rem;color:var(--tinta-suave);}
+.retraso-atajos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.atajo{
+  min-height:44px;
+  padding:0 6px;
+  border:1px solid var(--control);
+  border-radius:999px;
+  background:var(--blanco);
+  font-size:1rem;
+  font-weight:600;
+  cursor:pointer;
+}
+
+/* Hoja «¿Hace cuánto?» */
+.mas-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.mas-paso{
+  flex:none;
+  width:56px;
+  height:56px;
+  padding:0;
+  border:1px solid var(--control);
+  border-radius:50%;
+  background:var(--blanco);
+  font-size:1.75rem;
+  font-weight:700;
+  line-height:1;
+  cursor:pointer;
+}
+.mas-paso[aria-disabled="true"]{opacity:.4;cursor:default;}
+.mas-centro{
+  flex:1;
+  min-width:0;
+  container-type:inline-size;     /* el tamaño de la cifra sigue al ancho que le queda entre los dos botones */
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  text-align:center;
+}
+.mas-valor{
+  font-size:2.125rem;
+  font-size:min(2.125rem,17cqi);  /* 17cqi: «23 h 45 min», lo más largo, cabe siempre en una línea */
+  font-weight:800;
+  line-height:1.1;
+}
+.mas-hora{font-size:.9375rem;color:var(--tinta-suave);}
+.hoja-error{margin:0;padding:10px 12px;border:1px solid var(--linea);border-radius:12px;background:var(--fondo);font-size:1rem;line-height:1.4;font-weight:600;}
+.hoja-error:empty{display:none;}
+.hoja-botones{display:flex;gap:8px;}
+.hoja-botones .pildora{min-height:52px;}
+.principal{
+  flex:1;
+  min-height:52px;
+  border:0;
+  border-radius:999px;
+  background:var(--marino);
+  color:var(--blanco);
+  font-size:1.0625rem;
+  font-weight:800;
+  cursor:pointer;
+}
