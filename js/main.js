@@ -1,5 +1,7 @@
-// Marea · esqueleto: estructura y navegación. Sin datos, sin red y sin leer las claves de «Registro».
+// Marea · armazón: pestañas y arranque. Sin red (solo los archivos de su propio origen) y sin leer las claves de «Registro».
 import { VERSION } from './version.js';
+import { el } from './dom.js';
+import { iconoPestana } from './iconos.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -11,15 +13,31 @@ const PESTANAS = [
 
 const pantalla = document.getElementById('pantalla');
 const barra = document.getElementById('pestanas');
-const estado = document.getElementById('estado');
 
-function mostrar(id) {
+function pendiente(nombre, ...extra) {
+  return el('div', { class: 'pendiente' }, el('h1', {}, nombre), el('p', {}, 'Esta pantalla está pendiente de construir.'), ...extra);
+}
+
+// Pantallas ya construidas: cada una rellena el contenedor y puede devolver una función que limpia lo suyo al salir.
+// Las que no están aquí enseñan «pendiente de construir».
+const PANTALLAS = {
+  yo(contenedor) {
+    contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));
+    pintarEstado();
+  },
+};
+
+let desmontar = null;
+
+function mostrar(id, { enfocar = false } = {}) {
   const pestana = PESTANAS.find((p) => p.id === id) || PESTANAS[0];
-  const titulo = document.createElement('h1');
-  titulo.textContent = pestana.nombre;
-  const aviso = document.createElement('p');
-  aviso.textContent = 'Esta pantalla está pendiente de construir.';
-  pantalla.replaceChildren(titulo, aviso);
+  if (desmontar) desmontar();
+  desmontar = null;
+  const montar = PANTALLAS[pestana.id];
+  if (montar) desmontar = montar(pantalla) || null;
+  else pantalla.replaceChildren(pendiente(pestana.nombre));
+  pantalla.scrollTop = 0;
+  if (enfocar) pantalla.focus({ preventScroll: true });
   for (const boton of barra.children) {
     boton.setAttribute('aria-current', boton.dataset.id === pestana.id ? 'page' : 'false');
   }
@@ -27,17 +45,16 @@ function mostrar(id) {
 }
 
 for (const p of PESTANAS) {
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.dataset.id = p.id;
-  boton.textContent = p.nombre;
-  boton.addEventListener('click', () => mostrar(p.id));
-  barra.append(boton);
+  barra.append(
+    el('button', { type: 'button', 'data-id': p.id, onclick: () => mostrar(p.id, { enfocar: true }) }, iconoPestana(p.id), el('span', {}, p.nombre))
+  );
 }
 mostrar(location.hash.slice(1));
 
-// Línea de estado, solo para comprobar actualizaciones durante el porte. Se quita antes de publicar la versión final.
+// Línea de estado (de momento en Yo) para comprobar versión y caché durante el porte. Se quita o pasa a «Acerca de» antes de publicar la versión final.
 async function pintarEstado() {
+  const estado = document.getElementById('estado');
+  if (!estado) return;
   let sw = 'sin service worker';
   if ('serviceWorker' in navigator) {
     sw = navigator.serviceWorker.controller ? 'service worker con control' : 'service worker sin control todavía';

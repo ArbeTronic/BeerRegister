@@ -1,11 +1,26 @@
-/* Marea · esqueleto. Colores y tipografía provisionales: el diseño real llega en el armazón. */
+/* Marea · variables de diseño y armazón. Dirección «Amanecer» de la maqueta (versión 21 del tablero).
+   El texto va en rem: respeta el tamaño de letra del dispositivo y la escala de la propia app (--ts). */
 :root{
-  --fondo:#F5F2EA;
-  --tinta:#1B2330;
-  --tinta-suave:#5B6472;
-  --linea:#D9D3C4;
-  --fuente:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --ts:1;                         /* escala de texto: Normal 1 · Grande 1,15 · Muy grande 1,3 */
+  --fondo:#F7F2E9;
+  --blanco:#FFFFFF;
+  --tinta:#1E2A32;
+  --tinta-suave:#55626A;
+  --marino:#24485A;               /* registrado en el momento y acción principal */
+  --marino-suave:#E3EDF1;
+  --marino-borde:#C5D8DF;
+  --linea:#E3DCCD;                /* borde de tarjetas */
+  --control:#8E887A;              /* borde de botones secundarios */
+  --pista:#DDD5C6;
+  --terracota:#C0583B;
+  --terracota-texto:#A8452B;
+  --ambar:#B7791F;
+  --ambar-texto:#8A5A00;
+  --salvia:#3F7F63;
+  --salvia-texto:#2F6B4F;
+  --fuente:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
+html{font-size:calc(100% * var(--ts));}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;}
 body{
@@ -17,26 +32,44 @@ body{
   line-height:1.5;
   display:flex;
   flex-direction:column;
-  min-height:100vh;
-  min-height:100dvh;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
 }
-header{padding:18px 20px 0;}
-.marca{margin:0;font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-suave);}
-main{flex:1;padding:12px 20px 24px;outline:none;}
-h1{font-size:1.75rem;line-height:1.2;margin:.25em 0 .5em;}
-p{margin:0 0 .75em;}
-footer{border-top:1px solid var(--linea);background:var(--fondo);padding-bottom:env(safe-area-inset-bottom);}
-#estado{margin:0;padding:8px 20px 0;font-size:.75rem;color:var(--tinta-suave);}
-#pestanas{display:flex;}
+button{font:inherit;color:inherit;}
+:focus-visible{outline:3px solid var(--marino);outline-offset:2px;}
+
+#pantalla{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;outline:none;}
+.pendiente{padding:24px;}
+.pendiente h1{font-size:1.75rem;line-height:1.2;margin:.25em 0 .5em;}
+.pendiente p{margin:0 0 .75em;}
+.estado{font-size:.8125rem;color:var(--tinta-suave);overflow-wrap:anywhere;}
+
+#pestanas{
+  flex:none;
+  display:flex;
+  padding:6px 8px calc(10px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--linea);
+  background:var(--blanco);
+}
 #pestanas button{
   flex:1;
+  min-width:0;
   min-height:56px;
-  padding:8px 4px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  padding:0;
   border:0;
+  border-radius:12px;
   background:none;
-  font:inherit;
-  font-size:.875rem;
+  font-size:.8125rem;
+  line-height:1.2;
+  font-weight:600;
   color:var(--tinta-suave);
+  cursor:pointer;
 }
-#pestanas button[aria-current="page"]{color:var(--tinta);font-weight:600;box-shadow:inset 0 3px 0 var(--tinta);}
-#pestanas button:focus-visible{outline:2px solid var(--tinta);outline-offset:-4px;}
+#pestanas button[aria-current="page"]{color:var(--marino);font-weight:800;}
+#pestanas svg{width:22px;height:22px;flex:none;}

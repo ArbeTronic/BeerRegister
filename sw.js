@@ -8,6 +8,9 @@ const FILES = [
   './css/app.css',
   './js/main.js',
   './js/version.js',
+  './js/dom.js',
+  './js/iconos.js',
+  './js/datos.js',
 ];
 
 self.addEventListener('install', (e) => {
