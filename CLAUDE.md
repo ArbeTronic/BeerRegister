@@ -28,9 +28,8 @@ Neutro y técnico, pero cercano. Frases cortas, datos y acciones, sin sermón, e
 - Para probar en local, sirve la carpeta con cualquier servidor estático (por ejemplo, `python3 -m http.server`): el service worker funciona en localhost.
 
 ## Datos y compatibilidad
-- Claves actuales de localStorage: `registro_entries_v1`, `registro_settings_v1` y `registro_onboarded_v1`. No se rompen ni se borran: si el formato cambia, se versiona y se migra leyendo lo viejo sin tocarlo.
-- Copia de seguridad actual: JSON `{app: 'registro-backup', version: 1, exportedAt, entries, settings}`. La nueva tiene que poder leerla.
-- Los datos son por origen (la URL): se publica en la misma dirección. En cada publicación se sube la versión de la caché del service worker (hoy `registro-v5`).
+- Marea empieza con los registros vacíos: no migra los datos de «Registro» ni lee sus copias de seguridad (JSON `registro-backup`, versión 1). Decisión del usuario: eran incompletos y no hay usuarios antiguos a quienes dar soporte. Marea usa claves propias de localStorage. Las de «Registro» (`registro_entries_v1`, `registro_settings_v1` y `registro_onboarded_v1`) no se leen ni se borran por su cuenta (principio 3); las elimina el usuario con «Borrar todos mis datos», que también las borra. Desde Marea en adelante, si el formato cambia, se versiona y se migra leyendo lo viejo sin tocarlo.
+- Los datos son por origen (la URL): se publica en la misma dirección, para que la app instalada se actualice en su sitio. En cada publicación se sube la versión de la caché del service worker (hoy `registro-v5`).
 - `GRACE_HOURS = 42`: pasadas 42 h desde el final de un día sin registros, ese día se confirma solo.
 
 ## Dónde está el diseño
