@@ -1,8 +1,17 @@
-const CACHE = 'registro-v5';
-const FILES = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'marea-v1';
+const FILES = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './css/app.css',
+  './js/main.js',
+  './js/version.js',
+];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -19,9 +28,12 @@ self.addEventListener('activate', (e) => {
 // (status 2xx). Un 404/500 (p.ej. porque el sitio cambió de dirección) no
 // cuenta como "versión nueva": se ignora y se mantiene la última copia
 // buena guardada, en vez de sobrescribirla con una página de error.
+// Además se pide siempre al servidor que confirme que su copia sigue vigente
+// (cache: 'no-cache'), para que la caché HTTP de GitHub Pages (unos 10 minutos)
+// no mezcle archivos de dos versiones ni retrase una actualización.
 self.addEventListener('fetch', (e) => {
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
