@@ -5,7 +5,7 @@ import { el } from './dom.js';
 // etiqueta: nombre de la hoja para lectores de pantalla. contenido: nodo o lista de nodos. alCerrar: se llama al cerrarse, de cualquier modo.
 export function abrirHoja({ etiqueta, contenido, alCerrar }) {
   const cuerpo = el('div', { class: 'hoja-cuerpo' }, el('div', { class: 'hoja-asa', 'aria-hidden': 'true' }), contenido);
-  const dialogo = el('dialog', { class: 'hoja', 'aria-label': etiqueta }, cuerpo);
+  const dialogo = el('dialog', { class: 'hoja', 'aria-label': etiqueta, tabindex: '-1' }, cuerpo);
   const cerrar = () => {
     if (dialogo.open) dialogo.close();
   };
@@ -19,5 +19,8 @@ export function abrirHoja({ etiqueta, contenido, alCerrar }) {
   });
   document.body.append(dialogo);
   dialogo.showModal();
+  // El foco empieza en la hoja, no en su primer botón: con un aro sobre «Bien», ese ánimo parecería elegido de antemano.
+  // Los lectores de pantalla leen el nombre de la hoja y el Tabulador va al primer botón.
+  dialogo.focus({ preventScroll: true });
   return { cerrar, dialogo };
 }

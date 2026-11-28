@@ -15,6 +15,11 @@ const PESTANAS = [
 const pantalla = document.getElementById('pantalla');
 const barra = document.getElementById('pestanas');
 
+// Atajo del icono («Registrar ahora»): el manifiesto abre index.html?log=1 y Hoy registra al abrir.
+// La dirección se limpia antes de nada, para que recargar la página no registre otra vez.
+let registrarAlAbrir = new URLSearchParams(location.search).get('log') === '1';
+if (registrarAlAbrir) history.replaceState(null, '', location.pathname);
+
 function pendiente(nombre, ...extra) {
   return el('div', { class: 'pendiente' }, el('h1', {}, nombre), el('p', {}, 'Esta pantalla está pendiente de construir.'), ...extra);
 }
@@ -22,7 +27,11 @@ function pendiente(nombre, ...extra) {
 // Pantallas ya construidas: cada una rellena el contenedor y puede devolver una función que limpia lo suyo al salir.
 // Las que no están aquí enseñan «pendiente de construir».
 const PANTALLAS = {
-  hoy: montarHoy,
+  hoy(contenedor) {
+    const registrar = registrarAlAbrir;
+    registrarAlAbrir = false; // solo la primera vez que se monta Hoy
+    return montarHoy(contenedor, { registrarAlAbrir: registrar });
+  },
   yo(contenedor) {
     contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));
     pintarEstado();
@@ -51,7 +60,7 @@ for (const p of PESTANAS) {
     el('button', { type: 'button', 'data-id': p.id, onclick: () => mostrar(p.id, { enfocar: true }) }, iconoPestana(p.id), el('span', {}, p.nombre))
   );
 }
-mostrar(location.hash.slice(1));
+mostrar(registrarAlAbrir ? 'hoy' : location.hash.slice(1));
 
 // Línea de estado (de momento en Yo) para comprobar versión y caché durante el porte. Se quita o pasa a «Acerca de» antes de publicar la versión final.
 async function pintarEstado() {

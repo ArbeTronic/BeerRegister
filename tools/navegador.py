@@ -8,6 +8,7 @@ import functools
 import http.server
 import os
 import pathlib
+import socket
 import threading
 
 from playwright.sync_api import sync_playwright
@@ -27,11 +28,18 @@ class _Manejador(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def puerto_libre():
+    """Un puerto libre de 127.0.0.1 (para poder parar y volver a levantar el servidor en la misma dirección)."""
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
 @contextlib.contextmanager
-def servidor(directorio=RAIZ, cache='no-store'):
-    """Sirve una carpeta en 127.0.0.1 con un puerto libre y devuelve su dirección."""
+def servidor(directorio=RAIZ, cache='no-store', puerto=0):
+    """Sirve una carpeta en 127.0.0.1 (en `puerto`, o en uno libre) y devuelve su dirección."""
     manejador = type('Manejador', (_Manejador,), {'cache': cache})
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(manejador, directory=str(directorio)))
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', puerto), functools.partial(manejador, directory=str(directorio)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         yield f'http://127.0.0.1:{srv.server_address[1]}'

@@ -112,6 +112,7 @@ dialog.hoja{
   overflow-y:auto;
   overscroll-behavior:contain;
 }
+dialog.hoja:focus{outline:none;}   /* el foco empieza en la hoja (ver js/hojas.js); no es un botón y no lleva aro */
 dialog.hoja::backdrop{background:rgba(30,42,50,.45);}
 /* Un doble toque en el botón que abre la hoja no debe caer sobre lo que aparece bajo el dedo (por ejemplo, «Deshacer registro»):
    durante los primeros 400 ms la hoja no recibe toques. Solo toques: el teclado y los lectores de pantalla no se retrasan. */

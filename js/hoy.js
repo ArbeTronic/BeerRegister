@@ -1,6 +1,6 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
-// Por ahora: cabecera, indicador sin ritmo, «Registrar ahora», registro con retraso, hoja de ánimo y deshacer.
-// Faltan, en pasos siguientes: «Un periodo…», ritmo y tarjetas, primer día y atajo del icono.
+// Por ahora: cabecera, indicador sin ritmo, «Registrar ahora», registro con retraso, hoja de ánimo, deshacer y atajo del icono.
+// Faltan, en pasos siguientes: «Un periodo…», ritmo y tarjetas, y primer día.
 import { el } from './dom.js';
 import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
 import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
@@ -27,7 +27,8 @@ const MAS_MIN = 120;
 const MAS_MAX = 1440;
 const MAS_PASO = 15;
 
-export function montarHoy(contenedor) {
+// registrarAlAbrir: el atajo del icono («Registrar ahora») abre la app y registra en ese momento, como un toque en el botón.
+export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   const raiz = el('div', { class: 'hoy' });
   const textoChip = el('span', { class: 'texto' });
   const fecha = el('span', { class: 'hoy-fecha' });
@@ -197,6 +198,7 @@ export function montarHoy(contenedor) {
     if (document.visibilityState === 'visible') actualizar();
   };
   document.addEventListener('visibilitychange', alVolver);
+  if (registrarAlAbrir) anotar();
   return () => {
     clearInterval(reloj);
     document.removeEventListener('visibilitychange', alVolver);

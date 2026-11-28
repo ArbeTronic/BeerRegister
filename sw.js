@@ -34,6 +34,16 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Las copias se guardan y se buscan por su dirección «limpia», sin «?…» ni «#…»: el atajo del
+// icono abre index.html?log=1 y tiene que usar (y poner al día) la misma copia que index.html,
+// también sin conexión.
+const clave = (peticion) => {
+  const url = new URL(peticion.url);
+  url.search = '';
+  url.hash = '';
+  return url.href;
+};
+
 // Network-first, pero solo se fía de una respuesta de red REALMENTE buena
 // (status 2xx). Un 404/500 (p.ej. porque el sitio cambió de dirección) no
 // cuenta como "versión nueva": se ignora y se mantiene la última copia
@@ -42,16 +52,17 @@ self.addEventListener('activate', (e) => {
 // (cache: 'no-cache'), para que la caché HTTP de GitHub Pages (unos 10 minutos)
 // no mezcle archivos de dos versiones ni retrase una actualización.
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          caches.open(CACHE).then((c) => c.put(clave(e.request), copy));
           return res;
         }
-        return caches.match(e.request).then((cached) => cached || res);
+        return caches.match(clave(e.request)).then((cached) => cached || res);
       })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(clave(e.request)))
   );
 });
