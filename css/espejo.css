@@ -1,0 +1,112 @@
+/* Marea · pantalla Espejo (maqueta, bloque 2). Medidas de la maqueta; el texto va en rem. */
+.espejo{
+  padding:20px 24px 24px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  --ambar-claro:#D9A441;
+  --col:#8E887A;                  /* color del punto de la lectura y del último punto de la gráfica: lo pone js/espejo-pantalla.js */
+  --col-texto:#1E2A32;
+}
+.espejo [hidden]{display:none;}
+.espejo-cab{display:flex;flex-direction:column;gap:6px;}
+.espejo-cab h1{margin:0;font-size:2rem;line-height:1.15;font-weight:800;letter-spacing:-.01em;}
+.espejo-sub{margin:0;font-size:1.0625rem;line-height:1.5;color:var(--tinta-suave);}
+
+.espejo-tarjeta,
+.reuniendo{
+  padding:16px 14px;
+  border:1px solid var(--linea);
+  border-radius:18px;
+  background:var(--blanco);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.espejo-titulo{margin:0;font-size:1.125rem;font-weight:800;line-height:1.2;}
+
+/* Selector de periodo: si con texto grande no caben los cuatro en una fila, bajan a otra en vez de cortarse. */
+.periodos{display:flex;flex-wrap:wrap;gap:6px;}
+.periodos button{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:44px;
+  padding:0 6px;
+  border:1px solid var(--control);
+  border-radius:999px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.periodos button[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:#FFFFFF;}
+
+/* Lectura */
+.lectura{display:flex;flex-direction:column;gap:4px;}
+.lectura-etiqueta{font-size:.875rem;font-weight:600;color:var(--tinta-suave);}
+.lectura-cifra{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.lectura-grande{font-size:2.25rem;font-weight:800;line-height:1.1;}
+.lectura-unidad{font-size:1.0625rem;}
+.lectura-delta{display:flex;align-items:center;gap:8px;}
+.lectura-delta .punto{flex:none;width:10px;height:10px;border-radius:50%;background:var(--col);}
+.lectura-delta .texto{font-size:1rem;font-weight:700;line-height:1.3;color:var(--col-texto);}
+.lectura-partes,
+.lectura-sin-estimar{font-size:1rem;line-height:1.4;}
+.lectura-partes .app{font-weight:700;color:var(--violeta-texto);}
+.lectura-sub{font-size:1rem;line-height:1.4;color:var(--tinta-suave);}
+
+/* Gráfica: el SVG se escala al ancho de la tarjeta (314 px en un móvil de 390) y los números de los ejes van encima, como texto. */
+.grafica{position:relative;flex:none;width:100%;aspect-ratio:314 / 188;}
+.g-svg{position:absolute;left:0;top:0;width:100%;height:calc(100% * 164 / 188);display:block;}
+.g-yl{
+  position:absolute;
+  left:0;
+  width:calc(100% * 24 / 314);
+  transform:translateY(-50%);
+  text-align:right;
+  font-size:.8125rem;
+  line-height:1.1;
+  color:var(--tinta-suave);
+}
+.g-x{position:absolute;left:calc(100% * 30 / 314);top:calc(100% * 166 / 188);width:calc(100% * 274 / 314);height:calc(100% * 20 / 188);}
+.g-xl{
+  position:absolute;
+  top:0;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  font-size:.8125rem;
+  line-height:1.25;
+  color:var(--tinta-suave);
+}
+.g-rejilla{fill:none;stroke:var(--linea);stroke-width:1;}
+.g-zona{fill:var(--marino);fill-opacity:.09;stroke:none;}
+.g-banda{fill:var(--ambar-claro);fill-opacity:.22;stroke:none;}
+.g-banda-linea{fill:none;stroke:var(--ambar);stroke-width:2;stroke-dasharray:5 3;}
+.g-media{fill:none;stroke:var(--tinta-suave);stroke-width:2;stroke-linecap:round;stroke-dasharray:.1 5;}
+.g-ahora{fill:none;stroke:var(--tinta-suave);stroke-width:1.5;stroke-dasharray:3 3;}
+.g-app-rango{fill:none;stroke:var(--violeta);stroke-width:4;stroke-linecap:round;}
+.g-app-tallo{fill:none;stroke:var(--violeta);stroke-width:2;stroke-linecap:round;stroke-dasharray:.1 4.5;}
+.g-linea{fill:none;stroke:var(--marino);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;}
+.g-puntos{fill:none;stroke:var(--marino);stroke-width:6;stroke-linecap:round;}
+.g-app-circulo{fill:var(--blanco);stroke:var(--violeta);stroke-width:2.2;}
+.g-ultimo{fill:var(--col);stroke:var(--blanco);stroke-width:2.5;}
+
+/* Leyenda: solo las capas que hay en la gráfica. Cada muestra tiene su forma, no solo su color. */
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;}
+.leyenda-item{display:flex;align-items:center;gap:6px;font-size:.875rem;line-height:1.3;color:var(--tinta-suave);}
+.muestra{flex:none;}
+.m-registrado,.m-hoy{width:20px;height:0;border-top:3px solid var(--marino);}
+.m-media,.m-media-hora{width:20px;height:0;border-top:3px dotted var(--tinta-suave);}
+.m-ahora{width:20px;height:0;border-top:3px dashed var(--tinta-suave);}
+.m-rango{width:20px;height:12px;border-radius:2px;background:rgba(36,72,90,.16);}
+.m-tuyo{width:20px;height:12px;border-radius:2px;background:rgba(217,164,65,.4);border:1px dashed var(--ambar);}
+.m-app{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--violeta);background:var(--blanco);margin:0 4px;}
+
+/* Mientras no hay nada */
+.reuniendo{border:1.5px dashed var(--control);padding:18px 16px;}
+.reuniendo p,.reuniendo ul{margin:0;font-size:1rem;line-height:1.45;}
+.reuniendo ul{padding-left:18px;}
+.reuniendo li + li{margin-top:6px;}
+.reuniendo-sobre{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
+.reuniendo p.reuniendo-titulo{font-size:1.125rem;line-height:1.35;font-weight:800;}

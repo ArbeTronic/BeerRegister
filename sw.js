@@ -8,6 +8,7 @@ const FILES = [
   './css/app.css',
   './css/hoy.css',
   './css/periodo.css',
+  './css/espejo.css',
   './js/main.js',
   './js/version.js',
   './js/dom.js',
@@ -23,6 +24,9 @@ const FILES = [
   './js/periodos.js',
   './js/hoja-periodo.js',
   './js/hoy.js',
+  './js/espejo.js',
+  './js/grafica.js',
+  './js/espejo-pantalla.js',
 ];
 
 self.addEventListener('install', (e) => {

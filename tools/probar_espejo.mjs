@@ -269,6 +269,8 @@ test('modeloDe(semana) con poco historial: enseña lo registrado, sin comparar',
   assert.equal(m.lectura.sub, 'Todavía no hay media para comparar: hacen falta 7 días con datos (llevas 2).');
   assert.equal(m.grafica.media, null);
   assert.equal(m.grafica.rango, null);
+  // Los días anteriores al primer registro no tienen dato (null): no son días sin consumo, son días que la app no conoce.
+  assert.deepEqual(m.grafica.puntos.map((p) => p.v), [null, null, null, null, 1, 2, 0]);
   assert.deepEqual(m.leyenda.map((l) => l.clave), ['registrado']);
   const vacio = modeloDe('semana', entrada([]));
   assert.equal(vacio.lectura.cifra, '0');

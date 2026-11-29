@@ -132,12 +132,14 @@ export function estimacionesTuyas(periodos) {
 }
 
 // ---------- Series
-// Semana y Mes: un punto por día. bandas: estimaciones tuyas que tocan esos días (i0 e i1, ambos incluidos), a su nivel por día.
+// Semana y Mes: un punto por día (null si es anterior al primer registro). bandas: estimaciones tuyas que tocan esos días (i0 e i1, ambos incluidos), a su nivel por día.
 export function serieDiaria(registros, periodos, ahora, n) {
   const inicios = iniciosDeDias(ahora, n);
   const registrado = conteoDiario(registros, inicios);
   const aportes = aportesDeHuecos(periodos, registros);
-  const dias = inicios.map((inicio, i) => ({ inicio, registrado: registrado[i], ...parteDeHuecos(aportes, inicio, inicioDeDia(inicio, 1)) }));
+  const primero = primerDia(registros);
+  // Antes del primer registro no hay dato (null): no es un día sin consumo, es un día que la app no conoce (principio 3).
+  const dias = inicios.map((inicio, i) => ({ inicio, registrado: primero !== null && inicio >= primero ? registrado[i] : null, ...parteDeHuecos(aportes, inicio, inicioDeDia(inicio, 1)) }));
   const bandas = [];
   for (const e of estimacionesTuyas(periodos)) {
     let i0 = -1;
@@ -255,12 +257,12 @@ export function modeloDe(periodo, { registros, periodos, ahora, habito }) {
   if (periodo === 'todo') return modeloTodo({ registros, periodos, ahora, habito, plural });
   const n = periodo === 'semana' ? 7 : 30;
   const { dias, bandas } = serieDiaria(registros, periodos, ahora, n);
-  const registradas = suma(dias.map((d) => d.registrado));
+  const registradas = suma(dias.map((d) => d.registrado || 0));
   const estimado = { central: suma(dias.map((d) => d.central)), min: suma(dias.map((d) => d.min)), max: suma(dias.map((d) => d.max)) };
   const sinEstimar = contarHuecosSinEstimar(periodos, registros, dias[0].inicio, inicioDeDia(ahora, 1));
   const total = registradas + estimado.central;
   const hayRef = ref.ok;
-  const ymaxVal = Math.max(...dias.map((d) => d.registrado + d.max), hayRef ? ref.p75 : 0, hayRef ? ref.media : 0);
+  const ymaxVal = Math.max(...dias.map((d) => (d.registrado || 0) + d.max), ...bandas.map((b) => b.nivel), hayRef ? ref.p75 : 0, hayRef ? ref.media : 0);
   const escala = escalaY(ymaxVal);
   const hayEstimado = estimado.max > 0;
   const etiquetasX = dias.map((d, i) => {
@@ -313,8 +315,10 @@ function modeloTodo({ registros, periodos, ahora, habito, plural }) {
   const registradas = recientes.length ? suma(recientes.map((p) => p.registrado)) / recientes.length : 0;
   const estimado = recientes.length ? { central: suma(recientes.map((p) => p.central)) / recientes.length, min: suma(recientes.map((p) => p.min)) / recientes.length, max: suma(recientes.map((p) => p.max)) / recientes.length } : { central: 0, min: 0, max: 0 };
   const hayEstimado = puntos.some((p) => p.completa && p.hay);
-  const sinEstimar = contarHuecosSinEstimar(periodos, registros, puntos[0].desde, puntos[puntos.length - 1].hasta);
-  const escala = escalaY(Math.max(...puntos.filter((p) => p.completa).map((p) => p.registrado + p.max), mediaBase || 0, rango ? rango[1] : 0, 0));
+  // Los huecos sin estimar que caen en las semanas que se dibujan (las completas): no suman, y se dice.
+  const primeraCompleta = puntos.find((p) => p.completa);
+  const sinEstimar = primeraCompleta ? contarHuecosSinEstimar(periodos, registros, primeraCompleta.desde, puntos[puntos.length - 1].hasta) : 0;
+  const escala = escalaY(Math.max(...puntos.filter((p) => p.completa).map((p) => p.registrado + p.max), ...bandas.map((b) => b.nivel), mediaBase || 0, rango ? rango[1] : 0, 0));
   const etiquetasX = [1, 3, 5, 7, 9, 11].map((i) => ({ i, texto: i === 11 ? 'hoy' : etiquetaDia(puntos[i].hasta - 1, true) }));
   const total = registradas + estimado.central;
   const nRec = recientes.length;

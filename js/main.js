@@ -3,6 +3,7 @@ import { VERSION } from './version.js';
 import { el } from './dom.js';
 import { iconoPestana } from './iconos.js';
 import { montarHoy } from './hoy.js';
+import { montarEspejo } from './espejo-pantalla.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -31,6 +32,9 @@ const PANTALLAS = {
     const registrar = registrarAlAbrir;
     registrarAlAbrir = false; // solo la primera vez que se monta Hoy
     return montarHoy(contenedor, { registrarAlAbrir: registrar });
+  },
+  espejo(contenedor) {
+    return montarEspejo(contenedor);
   },
   yo(contenedor) {
     contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));
