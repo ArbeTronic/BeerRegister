@@ -113,7 +113,10 @@ export const REFERENCIAS = [
   {
     seccion: 'libros',
     cita: 'Michie, S., Whittington, C., Hamoudi, Z., Zarnani, F., Tober, G. y West, R. (2012). Identification of behaviour change techniques to reduce excessive alcohol consumption. Addiction, 107(8), 1431–1440.',
-    ids: [{ tipo: 'doi', valor: '10.1111/j.1360-0443.2012.03845.x' }],
+    ids: [
+      { tipo: 'doi', valor: '10.1111/j.1360-0443.2012.03845.x' },
+      { tipo: 'pmid', valor: '22340523' },
+    ],
     usos: ['metas'],
   },
   {
