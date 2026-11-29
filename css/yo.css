@@ -71,3 +71,14 @@
   line-height:1.25;
   cursor:pointer;
 }
+
+/* Acerca de → «Ciencia en la app» (la lista de fichas) y «Referencias y DOI». Cada identificador es un enlace que se abre solo si se pulsa. */
+.ciencia-lista{display:flex;flex-direction:column;}
+.refs-seccion{display:flex;flex-direction:column;gap:12px;}
+.ref{display:flex;flex-direction:column;gap:4px;padding-bottom:12px;border-bottom:1px solid #EFE9DC;}
+.refs-seccion > .ref:last-child{padding-bottom:0;border-bottom:0;}
+.ref p{margin:0;overflow-wrap:anywhere;}
+.ref-cita{font-size:.9375rem;line-height:1.45;}
+.ref-sin-id,.ref-usos{font-size:.875rem;line-height:1.4;color:var(--tinta-suave);}
+.ref-ids{display:flex;flex-wrap:wrap;gap:0 12px;}
+.ref-id{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:0 2px;color:var(--marino);font-size:.9375rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;}

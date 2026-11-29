@@ -183,6 +183,12 @@ def esperar_hoja(p):
     p.wait_for_timeout(500)  # durante los primeros 400 ms las hojas no admiten toques
 
 
+def esperar_hojas(p, cuantas):
+    """Espera a que haya `cuantas` hojas abiertas (las apiladas cuentan) y a que la de arriba admita toques."""
+    p.wait_for_function(f"document.querySelectorAll('dialog.hoja[open]').length === {cuantas}")
+    p.wait_for_timeout(500)
+
+
 def esperar_cierre(p):
     p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 0")
     p.wait_for_timeout(100)
@@ -505,6 +511,28 @@ with servidor() as base:
             cortados = h.evaluate("""e => [...e.querySelectorAll('.confirmar-texto, .confirmar-nota, .confirmar-ir, .hoja-titulo')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.slice(0, 20))""")
             bien &= comprobar(lateral and cortados == [] and caja['y'] >= 0 and caja['y'] + caja['height'] <= alto and caja['height'] >= 44, f'{etiqueta}: la hoja de «Borrar todos mis datos» cabe, no corta texto y sus botones se alcanzan ({caja}, {cortados})')
             p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_hoja_borrar.png'))
+            p.keyboard.press('Escape')
+            esperar_cierre(p)
+            fila(p, 'Ciencia en la app').scroll_into_view_if_needed()
+            fila(p, 'Ciencia en la app').click()
+            esperar_hojas(p, 1)
+            h = hoja(p)
+            lateral = h.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            bajas = h.evaluate("e => [...e.querySelectorAll('.ajuste-fila, .pildora, .hoja-enlace')].filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.textContent.slice(0, 20))")
+            cortados = h.evaluate("""e => [...e.querySelectorAll('.ajuste-nombre, .hoja-titulo, .hoja-sub, .insignia-verde, .pildora, .sec-texto')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.slice(0, 20))""")
+            bien &= comprobar(lateral and bajas == [] and cortados == [], f'{etiqueta}: la lista «Ciencia en la app» no se sale por los lados, no corta texto y todo se toca bien ({bajas}, {cortados})')
+            p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_ciencia.png'))
+            boton(p, 'Ver todas las referencias, con su DOI', h).scroll_into_view_if_needed()
+            boton(p, 'Ver todas las referencias, con su DOI', h).click()
+            esperar_hojas(p, 2)
+            r = hoja(p)
+            lateral = r.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            fuera = r.evaluate("e => [...e.querySelectorAll('a.ref-id, .ref p')].filter((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 1).map((x) => x.textContent.slice(0, 20))")
+            bajas = r.evaluate("e => [...e.querySelectorAll('a.ref-id, .hoja-enlace')].filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.textContent.slice(0, 20))")
+            bien &= comprobar(lateral and fuera == [] and bajas == [], f'{etiqueta}: «Referencias y DOI» no se sale por los lados (ni los DOI largos) y sus enlaces miden 44 px o más ({fuera}, {bajas})')
+            r.evaluate("e => { e.querySelector('a.ref-id[href*=\"10.1046\"]').scrollIntoView({block: 'center'}); }")
+            p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_referencias.png'))
+            p.keyboard.press('Escape')
             p.keyboard.press('Escape')
             esperar_cierre(p)
 
@@ -888,6 +916,150 @@ with servidor() as base:
         boton(p, 'Borrar todo', hoja(p)).click()
         texto = error_de_hoja(p)
         bien &= comprobar(texto == 'No se ha podido borrar todo: puede que quede algo guardado. Vuelve a intentarlo.' and p.locator('dialog.hoja[open]').count() == 1 and aviso(p) == (None, None), f'si falla el borrado: lo dice en la hoja y no avisa de nada hecho («{texto}»)')
+
+    # ======================================================================
+    # 12. Acerca de: «Ciencia en la app» (la lista de fichas) y «Referencias y DOI»
+    # ======================================================================
+    FECHA_REF = '26 nov 2026'
+    INSIGNIA_REF = f'Referencias comprobadas · {FECHA_REF}'
+    SUB_LISTA = 'Las ideas de las que sale lo que ves. Cada una dice de dónde viene y lo que no dice.'
+    SUB_REFS = 'Las fuentes de las fichas, con su identificador cuando se pudo comprobar. Tocar uno abre su página en el navegador, solo si tú lo pulsas.'
+    NOTA_REFS = 'Comprobadas el 26 nov 2026 contra una ficha, un resumen o el propio texto, en la revista, en una biblioteca o en una web oficial. No se han leído los artículos completos. Lo que no se pudo comprobar (algunos DOI y números) no se muestra. Los datos de «Ayuda profesional» llevan su fuente en su propia ventana.'
+    SALUD_PENDIENTE = 'Los textos de salud siguen pendientes de revisión profesional.'
+    FICHAS_ALCOHOL = [
+        'Reactividad a señales', 'Recuerdo frente a registro', 'Motivación propia (autodeterminación)', 'Intenciones «si pasa X, hago Y»',
+        'Recompensas y motivación propia', 'Metas propias y revisión', 'Surf del impulso', 'Entrenamiento para familiares (CRAFT)',
+        'Dejar el alcohol de golpe', 'Efecto de violación de la abstinencia', 'Ambivalencia (entrevista motivacional)',
+    ]
+    SOLO_ALCOHOL = ('Entrenamiento para familiares (CRAFT)', 'Dejar el alcohol de golpe')
+    FICHAS_OTROS = [t for t in FICHAS_ALCOHOL if t not in SOLO_ALCOHOL]
+
+    def abrir_ciencia(p):
+        fila(p, 'Ciencia en la app').click()
+        esperar_hojas(p, 1)
+        return hoja(p)
+
+    def nombres_de_fila(h):
+        return [limpio(x.text_content()) for x in h.locator('.ajuste-nombre').all()]
+
+    # ---- La fila en la tarjeta, la lista y las fichas
+    with navegador(base) as s:
+        p = abrir(s)
+        acerca = tarjeta(p, 'Acerca de')
+        bien &= comprobar(acerca.locator('.ajuste-fila').count() == 1 and valor_de(p, 'Ciencia en la app') == 'Las ideas de las que sale lo que ves, con su fuente', '«Acerca de» tiene la fila «Ciencia en la app» con su explicación')
+        y_fila = fila(p, 'Ciencia en la app').bounding_box()['y']
+        y_marea = acerca.locator('.sec-titulo', has_text=re.compile('^Marea$')).bounding_box()['y']
+        y_estado = acerca.locator('#estado').bounding_box()['y']
+        bien &= comprobar(y_fila < y_marea < y_estado, 'la fila va arriba; luego «Marea» y la línea de versión (que no se mueve)')
+        bien &= comprobar(limpio(acerca.locator('.sec-texto').nth(1).text_content()) == 'Es una herramienta de autoconocimiento: no diagnostica ni sustituye a un profesional.', 'y se conserva «no diagnostica ni sustituye a un profesional»')
+
+        h = abrir_ciencia(p)
+        bien &= comprobar(limpio(h.locator('.insignia-verde').inner_text()) == INSIGNIA_REF, f'la lista lleva la insignia «{INSIGNIA_REF}»')
+        bien &= comprobar(limpio(h.locator('.hoja-titulo').inner_text()) == 'Ciencia en la app' and limpio(h.locator('.hoja-sub').inner_text()) == SUB_LISTA, 'título «Ciencia en la app» y su subtítulo')
+        nombres = nombres_de_fila(h)
+        bien &= comprobar(nombres == FICHAS_ALCOHOL, f'con alcohol salen las 11 fichas, en su orden: {nombres}')
+        bien &= comprobar(boton(p, 'Ver todas las referencias, con su DOI', h).count() == 1 and limpio(h.locator('.sec-texto').last.text_content()) == SALUD_PENDIENTE, '«Ver todas las referencias, con su DOI» y «Los textos de salud siguen pendientes…»')
+        bien &= comprobar(boton(p, 'Cerrar', h).count() == 1, 'y «Cerrar»')
+        p.screenshot(path=str(CAPTURAS / '12_ciencia_lista.png'))
+        bien &= comprobar(guardado(p) is None and s.fuera_de_origen() == [], 'abrir la lista no guarda nada ni pide nada a la red')
+
+        # Cada ficha se abre encima de la lista y, al cerrarla, la lista sigue ahí.
+        datos = p.evaluate("import('/js/ciencia-datos.js').then((m) => ({ fichas: m.FICHAS, orden: m.ORDEN_FICHAS }))")
+        for clave in datos['orden']:
+            ficha = datos['fichas'][clave]
+            fila_ficha = hoja(p).locator('.ajuste-fila', has=p.locator('.ajuste-nombre', has_text=re.compile(f'^{re.escape(ficha["title"])}$')))
+            fila_ficha.click()
+            esperar_hojas(p, 2)
+            f = hoja(p)
+            rotulos = [limpio(x.text_content()) for x in f.locator('.mini-etiqueta').all()]
+            parrafos = [limpio(x.text_content()) for x in f.locator('.hoja-bloque p').all()]
+            esperado = [limpio(ficha['idea']), limpio(ficha['use']), limpio(ficha['source']), limpio(ficha['limit'])]
+            ok = (limpio(f.locator('.hoja-titulo').inner_text()) == '¿De qué ciencia sale esto?' and limpio(f.locator('.hoja-subtitulo-marino').inner_text()) == ficha['title']
+                  and rotulos == ['La idea', 'Cómo la usa la app', 'De dónde viene', 'Lo que no dice'] and parrafos == esperado and all(parrafos))
+            boton(p, 'Volver a la lista', f).click()
+            p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
+            volvio = limpio(hoja(p).locator('.hoja-titulo').inner_text()) == 'Ciencia en la app'
+            bien &= comprobar(ok and volvio, f'ficha «{ficha["title"]}»: se abre encima con sus cuatro bloques (idea, uso, de dónde viene y lo que no dice) y al cerrarla sigue la lista')
+        # Una ficha por dentro: lo que dice que NO dice (principio 7), tal cual, en una ficha concreta.
+        hoja(p).locator('.ajuste-fila', has=p.locator('.ajuste-nombre', has_text=re.compile('^Surf del impulso$'))).click()
+        esperar_hojas(p, 2)
+        bien &= comprobar(limpio(hoja(p).locator('.hoja-bloque').nth(3).locator('p').text_content()).startswith('No promete que el antojo desaparezca'), '«Surf del impulso» dice lo que no dice: «No promete que el antojo desaparezca…»')
+        p.keyboard.press('Escape')
+        p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
+        bien &= comprobar(limpio(hoja(p).locator('.hoja-titulo').inner_text()) == 'Ciencia en la app', 'Escape cierra solo la ficha de arriba; la lista sigue')
+        boton(p, 'Cerrar', hoja(p)).click()
+        esperar_cierre(p)
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+
+    # ---- Con otros hábitos no salen las dos fichas del alcohol; y la lista sigue al hábito de ese momento
+    for habito in ('tabaco', 'juego', 'otro'):
+        with navegador(base) as s:
+            s.contexto.add_init_script(sembrar(ajustes={'habito': habito}))
+            p = abrir(s)
+            h = abrir_ciencia(p)
+            nombres = nombres_de_fila(h)
+            bien &= comprobar(nombres == FICHAS_OTROS, f'hábito «{habito}»: 9 fichas, sin CRAFT ni «Dejar el alcohol de golpe» ({len(nombres)})')
+    with navegador(base) as s:
+        p = abrir(s)
+        fila(p, 'Hábito activo').click()
+        esperar_hoja(p)
+        hoja(p).locator('.fila-opcion', has_text='Tabaco o vapeo').click()
+        esperar_cierre(p)
+        bien &= comprobar(nombres_de_fila(abrir_ciencia(p)) == FICHAS_OTROS, 'si cambias de hábito en Yo, la lista ya es la del nuevo hábito')
+
+    # ---- «Referencias y DOI»
+    with navegador(base) as s:
+        p = abrir(s)
+        abrir_ciencia(p)
+        boton(p, 'Ver todas las referencias, con su DOI', hoja(p)).click()
+        esperar_hojas(p, 2)
+        r = hoja(p)
+        bien &= comprobar(limpio(r.locator('.insignia-verde').inner_text()) == INSIGNIA_REF and limpio(r.locator('.hoja-titulo').inner_text()) == 'Referencias y DOI' and limpio(r.locator('.hoja-sub').inner_text()) == SUB_REFS, 'título, insignia y subtítulo (el aviso de que solo se abre si tú lo pulsas)')
+        etiquetas = [limpio(x.text_content()) for x in r.locator('.refs-seccion > .mini-etiqueta').all()]
+        bien &= comprobar(etiquetas == ['Libros y artículos científicos', 'Páginas de revistas y organismos de salud'], f'dos secciones: {etiquetas}')
+        todas = p.evaluate("import('/js/referencias-datos.js').then((m) => m.REFERENCIAS)")
+        bien &= comprobar(r.locator('.ref').count() == len(todas) and len(todas) > 20, f'salen todas las fuentes: {r.locator(".ref").count()} de {len(todas)}')
+        bien &= comprobar('undefined' not in limpio(r.inner_text()) and 'null' not in limpio(r.inner_text()), 'no sale ningún «undefined» (todos los «Se usa en» tienen nombre)')
+        sin_id = r.locator('.ref', has=p.locator('.ref-sin-id')).count()
+        con_id = r.locator('.ref', has=p.locator('a.ref-id')).count()
+        bien &= comprobar(sin_id + con_id == len(todas) and sin_id == sum(1 for x in todas if not x['ids']) and sin_id > 0, f'cada fuente trae su identificador o dice «Sin identificador comprobado» ({con_id} con, {sin_id} sin)')
+        bien &= comprobar(all(limpio(x.text_content()) == 'Sin identificador comprobado' for x in r.locator('.ref-sin-id').all()) and all(limpio(x.text_content()).startswith('Se usa en: ') for x in r.locator('.ref-usos').all()), 'los textos fijos de cada fuente («Sin identificador comprobado», «Se usa en: …»)')
+        marlatt = r.locator('.ref', has_text='Marlatt, G. A. y Gordon, J. R. (eds.) (1985)')
+        bien &= comprobar(marlatt.locator('a').count() == 0 and limpio(marlatt.locator('.ref-sin-id').text_content()) == 'Sin identificador comprobado' and limpio(marlatt.locator('.ref-usos').text_content()) == 'Se usa en: Efecto de violación de la abstinencia; Surf del impulso', 'Marlatt y Gordon (1985): sin identificador comprobado, y dónde se usa')
+        carter = r.locator('.ref', has_text='Carter, B. L. y Tiffany, S. T. (1999)')
+        enlaces_carter = [(limpio(a.text_content()), a.get_attribute('href')) for a in carter.locator('a.ref-id').all()]
+        bien &= comprobar(enlaces_carter == [('DOI 10.1046/j.1360-0443.1999.9433273.x', 'https://doi.org/10.1046/j.1360-0443.1999.9433273.x'), ('PMID 10605857', 'https://pubmed.ncbi.nlm.nih.gov/10605857/')], f'Carter y Tiffany (1999): un enlace por identificador, DOI y PMID ({enlaces_carter})')
+        gollwitzer = r.locator('a.ref-id', has_text='DOI 10.1016/S0065-2601(06)38002-1')
+        bien &= comprobar(gollwitzer.get_attribute('href') == 'https://doi.org/10.1016/S0065-2601(06)38002-1', 'DOI con paréntesis y mayúsculas, tal cual')
+        medline = r.locator('a.ref-id', has_text='medlineplus.gov/ency/article/000766.htm')
+        bien &= comprobar(medline.get_attribute('href') == 'https://medlineplus.gov/ency/article/000766.htm', 'las páginas web: se enseña la dirección y se abre con https://')
+        enlaces = r.locator('a.ref-id')
+        malos = [a.get_attribute('href') for a in enlaces.all() if not (a.get_attribute('href') or '').startswith('https://') or a.get_attribute('target') != '_blank' or 'noopener' not in (a.get_attribute('rel') or '') or 'noreferrer' not in (a.get_attribute('rel') or '')]
+        bien &= comprobar(enlaces.count() > 20 and malos == [], f'todos los enlaces son https, se abren aparte y sin pasar la dirección de la app ({enlaces.count()} enlaces; mal: {malos})')
+        sin_descripcion = p.evaluate("""() => [...document.querySelectorAll('dialog.hoja[open] a.ref-id')].filter((a) => { const d = document.getElementById(a.getAttribute('aria-describedby')); return !d || !d.classList.contains('ref-cita') || d.closest('.ref') !== a.closest('.ref'); }).map((a) => a.textContent)""")
+        ids_repetidos = p.evaluate("(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return ids.length - new Set(ids).size; })()")
+        bien &= comprobar(sin_descripcion == [] and ids_repetidos == 0, f'cada enlace apunta (aria-describedby) a la cita de su propia fuente para los lectores de pantalla, sin ids repetidos ({sin_descripcion}, {ids_repetidos})')
+        pies = [limpio(x.text_content()) for x in r.locator('.hoja-cuerpo > .sec-texto').all()]
+        bien &= comprobar(pies == [NOTA_REFS, SALUD_PENDIENTE], f'el pie dice cuándo y cómo se comprobó, y que los textos de salud siguen pendientes ({[x[:30] for x in pies]})')
+        p.screenshot(path=str(CAPTURAS / '12_referencias.png'))
+        r.evaluate("e => { e.scrollTop = 99999; }")
+        p.screenshot(path=str(CAPTURAS / '12_referencias_abajo.png'))
+        bien &= comprobar(s.fuera_de_origen() == [] and s.errores == [], f'abrir las referencias no pide nada a la red ({s.fuera_de_origen()}, {s.errores})')
+        # Solo si se pulsa un identificador se sale a su página: una sola petición, la de esa página, sin la dirección de la app.
+        pedidas = []
+        def atajar(ruta):
+            pedidas.append((ruta.request.url, ruta.request.headers.get('referer')))
+            ruta.abort()
+        s.contexto.route(re.compile(r'^https://(?!127\.0\.0\.1)'), atajar)
+        with s.contexto.expect_page() as nueva:
+            r.locator('a.ref-id', has_text='PMID 10890810').click()
+        nueva.value.wait_for_timeout(300)
+        nueva.value.close()
+        bien &= comprobar(pedidas == [('https://pubmed.ncbi.nlm.nih.gov/10890810/', None)], f'al pulsar «PMID 10890810» se pide solo su página de PubMed, sin referente ({pedidas})')
+        bien &= comprobar(p.locator('dialog.hoja[open]').count() == 2 and guardado(p) is None, 'y la app queda como estaba: las dos hojas abiertas y nada guardado')
+        boton(p, 'Volver a la lista', r).click()
+        p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
+        bien &= comprobar(limpio(hoja(p).locator('.hoja-titulo').inner_text()) == 'Ciencia en la app', '«Volver a la lista» cierra las referencias y deja la lista')
 
 print('\nRESULTADO: ' + ('todo bien' if bien else 'HAY FALLOS'))
 sys.exit(0 if bien else 1)

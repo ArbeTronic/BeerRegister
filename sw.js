@@ -41,6 +41,7 @@ const FILES = [
   './js/ciencia-datos.js',
   './js/referencias-datos.js',
   './js/ciencia-hojas.js',
+  './js/ciencia-lista.js',
   './js/hojas-ajustes.js',
   './js/rumbo-hojas.js',
   './js/rumbo-pantalla.js',
