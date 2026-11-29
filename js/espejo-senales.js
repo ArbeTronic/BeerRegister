@@ -12,12 +12,12 @@ export const FILAS_INDICE = 3;
 export const DIAS_COBERTURA = 30;
 
 const PCT = ' %'; // espacio duro: el número y el % no se separan en dos líneas
-const DIAS_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+export const DIAS_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
 // «a», «a y b», «a, b y c»
 const unirY = (lista) => (lista.length <= 1 ? lista.join('') : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`);
 // [13, 14, 20, 21, 22] → [[13, 14], [20, 22]]
-const agrupar = (horas) => {
+export const agrupar = (horas) => {
   const rangos = [];
   for (const h of horas) {
     const ultimo = rangos[rangos.length - 1];
