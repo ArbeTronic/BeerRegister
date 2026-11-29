@@ -1,11 +1,12 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
-// Por ahora: cabecera, indicador con ritmo propio, «Registrar ahora», registro con retraso, hoja de ánimo, deshacer y atajo del icono.
-// Faltan, en pasos siguientes: las tres tarjetas de tendencia, «Un periodo…» y primer día.
-import { el } from './dom.js';
+// Por ahora: cabecera, tres tarjetas de tendencia, indicador con ritmo propio, «Registrar ahora», registro con retraso, hoja de ánimo,
+// deshacer y atajo del icono. Faltan, en pasos siguientes: «Un periodo…», la franja de contexto y primer día.
+import { el, svg } from './dom.js';
 import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
 import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
+import { tarjetasDeTendencia } from './tendencias.js';
 import { abrirHoja } from './hojas.js';
 import { avisar } from './aviso.js';
 import { iconoAnimo } from './iconos.js';
@@ -15,6 +16,26 @@ const GRIS = '#8E887A';
 const TINTA = '#1E2A32';
 const REFRESCO_MS = 30000;
 const MENSAJE_NO_GUARDADO = 'No se ha podido guardar el registro. Revisa que el navegador deje a la app guardar datos.';
+
+// Forma de la flecha de cada tarjeta (de la maqueta). Va oculta a lectores de pantalla: lo que dice la tarjeta está en su texto.
+const FLECHAS = { arriba: 'M10 3 L18 16 L2 16 Z', abajo: 'M10 17 L18 4 L2 4 Z', plana: 'M2 8 L18 8 L18 12 L2 12 Z' };
+
+// Una tarjeta de tendencia: etiqueta, flecha y texto. Se crea una vez y solo se cambia lo que cambia.
+function crearTarjeta() {
+  const etiqueta = el('div', { class: 'tarjeta-etiqueta' });
+  const forma = svg('path', {});
+  const texto = el('div', { class: 'tarjeta-texto' });
+  const nodo = el('div', { class: 'tarjeta' }, etiqueta, svg('svg', { width: 20, height: 20, viewBox: '0 0 20 20', 'aria-hidden': 'true', focusable: 'false' }, forma), texto);
+  return {
+    nodo,
+    poner(datos) {
+      if (etiqueta.textContent !== datos.etiqueta) etiqueta.textContent = datos.etiqueta;
+      if (texto.textContent !== datos.texto) texto.textContent = datos.texto;
+      nodo.dataset.flecha = datos.flecha;
+      forma.setAttribute('d', FLECHAS[datos.flecha]);
+    },
+  };
+}
 
 // Registro con retraso (maqueta): atajos en minutos y límites de «Más…» (desde 2 h, de 15 en 15 minutos, hasta 24 h).
 const ATAJOS_RETRASO = [
@@ -33,6 +54,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   const raiz = el('div', { class: 'hoy' });
   const textoChip = el('span', { class: 'texto' });
   const fecha = el('span', { class: 'hoy-fecha' });
+  const tarjetas = [crearTarjeta(), crearTarjeta(), crearTarjeta()];
   const indicador = crearIndicador();
   const botonRegistrar = el('button', { type: 'button', class: 'registrar', onclick: () => anotar() }, 'Registrar ahora');
   const retraso = el(
@@ -51,7 +73,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
 
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, el('span', { class: 'chip-habito' }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip), fecha),
-    el('div', { class: 'hoy-cuerpo' }, indicador.nodo, botonRegistrar, retraso)
+    el('div', { class: 'hoy-cuerpo' }, el('div', { class: 'tarjetas', role: 'group', 'aria-label': 'Tu tendencia de hoy' }, tarjetas.map((t) => t.nodo)), indicador.nodo, botonRegistrar, retraso)
   );
   contenedor.replaceChildren(raiz);
 
@@ -67,6 +89,8 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     const intencion = (INTENCIONES[ajustes.intencion] || {}).corto || 'Intención';
     textoChip.textContent = `${habito} · ${intencion}`;
     fecha.textContent = fechaCorta(ahora);
+
+    tarjetasDeTendencia(registros, ahora).forEach((datos, i) => tarjetas[i].poner(datos));
 
     // Con ritmo propio (tres sesiones o más) la aguja y el color se miden contra él; sin él, el indicador queda gris y sin arco.
     // «razon» puede ser 0 (acabas de registrar): por eso se compara con null y no con «si hay valor».

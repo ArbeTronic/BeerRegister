@@ -3,7 +3,7 @@
 // Portadas de «Registro» (renderTrendCards) con los textos de la maqueta. Todo se compara con tus propias sesiones anteriores
 // (las 7 últimas), sin umbrales ajenos (principio 4). Es un espejo: dice dónde estás respecto a ti, no juzga.
 // «flecha» es la forma que se dibuja: arriba (más tarde, más pausado, menos que tu media), abajo (al revés) o plana (como siempre).
-import { duracion, sinSaltos } from './tiempo.js';
+import { duracion, unirUnidades } from './tiempo.js';
 import { esHuecoDeSueno, horaDelDia, mediana, sesiones, ventanaDeSueno } from './ritmo.js';
 
 export const SESIONES_PREVIAS = 7; // con cuántas sesiones anteriores se compara
@@ -40,7 +40,7 @@ function cuandoEmpezaste(actual, previas, ventana) {
   const habitual = mediana(previas.map((s) => horaEnSuDia(s[0].ts, corte)));
   const minutos = Math.round((horaEnSuDia(actual[0].ts, corte) - habitual) * 60);
   if (Math.abs(minutos) < IGUAL_EMPEZAR_MIN) return tarjeta(0, 'plana', 'Como de costumbre');
-  const cuanto = sinSaltos(duracion(Math.abs(minutos)));
+  const cuanto = unirUnidades(duracion(Math.abs(minutos)));
   return minutos > 0 ? tarjeta(0, 'arriba', `${cuanto} más tarde que de costumbre`) : tarjeta(0, 'abajo', `${cuanto} antes que de costumbre`);
 }
 

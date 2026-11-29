@@ -330,7 +330,9 @@ with servidor() as base:
         with navegador(base, ancho=ancho, alto=alto) as s:
             p = s.pagina()
             p.wait_for_selector('.hoy')
-            c = p.locator('.retraso-atajos .atajo', has_text='1 h 30').bounding_box()
+            atajo = p.locator('.retraso-atajos .atajo', has_text='1 h 30')
+            atajo.scroll_into_view_if_needed()  # con las tarjetas encima, en 320x568 y 360x640 los atajos quedan bajo la barra de pestañas
+            c = atajo.bounding_box()
             doble_toque(p, c['x'] + c['width'] / 2, c['y'] + c['height'] / 2)
             e = entradas(p)
             bien &= comprobar(len(e) == 1 and e[0]['animo'] is None and hoja(p).count() == 1,

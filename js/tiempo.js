@@ -39,3 +39,7 @@ export function horaConDia(ts, ahora = Date.now()) {
 
 // Pone espacios duros para que un tiempo no se parta entre líneas: «hace 1 h 30 min», no «hace 1» y «h 30 min».
 export const sinSaltos = (texto) => texto.replace(/ /g, '\u00A0');
+
+// Une cada cifra con su unidad («1 h», «10 min», «2 días») y deja partir entre ellas: en una tarjeta estrecha «1 h 10 min» baja en dos líneas,
+// pero «10 min» no se parte en «10 mi» y «n».
+export const unirUnidades = (texto) => texto.replace(/(\d) (?=(?:h|min|días)(?!\p{L}))/gu, '$1\u00A0');

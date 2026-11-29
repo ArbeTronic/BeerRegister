@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { duracion, fechaCorta, hora, horaConDia, sinSaltos } from '../js/tiempo.js';
+import { duracion, fechaCorta, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
 
 // Hora local de Madrid (mes 1-12).
 const local = (a, m, d, h = 0, min = 0, s = 0, ms = 0) => new Date(a, m - 1, d, h, min, s, ms).getTime();
@@ -71,4 +71,22 @@ test('sinSaltos: cambia los espacios por espacios duros y no toca nada más', ()
   assert.equal(sinSaltos('sin espacios'.replace(/ /g, '')), 'sinespacios');
   assert.ok(!sinSaltos(duracion(150)).includes(' '));
   assert.equal(sinSaltos(duracion(150)).replace(/\u00A0/g, ' '), duracion(150));
+});
+
+test('unirUnidades: junta cada cifra con su unidad y deja partir entre un par y el siguiente', () => {
+  assert.equal(unirUnidades('1 h 10 min'), '1\u00A0h 10\u00A0min');
+  assert.equal(unirUnidades('1 h 05 min'), '1\u00A0h 05\u00A0min');
+  assert.equal(unirUnidades('30 min'), '30\u00A0min');
+  assert.equal(unirUnidades('2 h'), '2\u00A0h');
+  assert.equal(unirUnidades('3 días'), '3\u00A0días');
+  // solo unidades de tiempo exactas: ni «horas» ni «mins», ni cifras sueltas
+  assert.equal(unirUnidades('2 horas y 3 mins'), '2 horas y 3 mins');
+  assert.equal(unirUnidades('3 · 2 más que tu media'), '3 · 2 más que tu media');
+  assert.equal(unirUnidades('sin cifras'), 'sin cifras');
+  // con las duraciones de la app, quitando los espacios duros queda el mismo texto
+  for (const m of [0, 1, 9, 59, 60, 65, 125, 1439, 2880, 5000]) {
+    assert.equal(unirUnidades(duracion(m)).replace(/\u00A0/g, ' '), duracion(m), `duración de ${m} min`);
+  }
+  // y un tiempo con horas y minutos sí tiene un sitio donde partirse
+  assert.ok(unirUnidades(duracion(70)).includes(' '));
 });

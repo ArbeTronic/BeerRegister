@@ -73,7 +73,7 @@ test('con hora de dormir aprendida, «hoy» caduca a partir de 4 h si el hueco e
 test('«Cuándo empezaste»: compara con tu hora habitual de empezar', () => {
   const empezar = (...hora) => tarjetasDeTendencia(conHoy(hora), NOCHE_16)[0];
   const tarde = empezar(22, 10);
-  assert.equal(tarde.texto, `${nb('1 h 10 min')} más tarde que de costumbre`);
+  assert.equal(tarde.texto, '1\u00A0h 10\u00A0min más tarde que de costumbre'); // las unidades pegadas a su cifra; «1 h» y «10 min» pueden separarse
   assert.equal(tarde.flecha, 'arriba');
   const pronto = empezar(20, 20);
   assert.equal(pronto.texto, `${nb('40 min')} antes que de costumbre`);
