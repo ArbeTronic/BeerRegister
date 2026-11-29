@@ -25,10 +25,10 @@ export const dec = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const INICIALES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+export const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // «30 oct» o, si se pide solo el día, «6».
-const etiquetaDia = (ts, conMes) => {
+export const etiquetaDia = (ts, conMes) => {
   const d = new Date(ts);
   return conMes ? `${d.getDate()} ${MESES[d.getMonth()]}` : String(d.getDate());
 };
@@ -52,8 +52,8 @@ export function escalaY(maximo) {
 // Las medianoches locales de los n últimos días; el último es hoy.
 export const iniciosDeDias = (ahora, n) => Array.from({ length: n }, (_, i) => inicioDeDia(ahora, i - (n - 1)));
 export const conteoDiario = (registros, inicios) => inicios.map((d) => contarEn(registros, d, inicioDeDia(d, 1)));
-const primerDia = (registros) => (registros.length ? inicioDeDia(Math.min(...registros.map((r) => r.ts))) : null);
-const suma = (a) => a.reduce((x, y) => x + y, 0);
+export const primerDia = (registros) => (registros.length ? inicioDeDia(Math.min(...registros.map((r) => r.ts))) : null);
+export const suma = (a) => a.reduce((x, y) => x + y, 0);
 
 // ---------- Tu media y tu rango habitual
 // Los días completos desde el primer registro (con un máximo de 8 semanas) hasta ayer. Sin 7 días, { ok: false, dias }.
