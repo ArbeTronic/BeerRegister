@@ -11,6 +11,7 @@ const FILES = [
   './css/espejo.css',
   './css/pantallas.css',
   './css/apoyo.css',
+  './css/yo.css',
   './js/main.js',
   './js/version.js',
   './js/dom.js',
@@ -52,6 +53,10 @@ const FILES = [
   './js/apoyo-hojas.js',
   './js/antojo-hoja.js',
   './js/apoyo-pantalla.js',
+  './js/escala.js',
+  './js/ambiente.js',
+  './js/yo-acerca.js',
+  './js/yo-pantalla.js',
 ];
 
 self.addEventListener('install', (e) => {

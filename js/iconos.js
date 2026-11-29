@@ -43,3 +43,11 @@ export function iconoPestana(id) {
     PESTANAS[id].map(([etiqueta, atributos]) => svg(etiqueta, atributos))
   );
 }
+
+// Flecha hacia la derecha de las filas de ajustes (Yo): la fila lleva a otra hoja o a otra pantalla.
+export const iconoFlecha = () =>
+  svg(
+    'svg',
+    { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
+    svg('path', { d: 'M9 6l6 6-6 6' })
+  );

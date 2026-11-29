@@ -235,6 +235,7 @@ function lectura({ habito, etiqueta, valor, unidad, ref, cola = '', sub, parte, 
   const hayRef = ref !== null && ref !== undefined;
   return {
     etiqueta,
+    valor, // la cifra sin redondear, para quien la compara con otra cosa (ambiente del fondo, js/ambiente.js)
     cifra: dec(valor),
     unidad: unidad || unidadPlural(habito, valor),
     delta: hayRef ? deltaTexto(valor, ref, cola) : null,

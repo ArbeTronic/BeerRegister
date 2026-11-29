@@ -1,6 +1,7 @@
 // Marea · piezas compartidas de las pantallas con tarjetas (Rumbo, Apoyo y Yo) y de sus hojas.
 // Cada pieza devuelve un nodo; las que cambian con los datos devuelven {nodo, poner(...)}. El texto entra siempre como texto (dom.js).
 import { el } from './dom.js';
+import { iconoFlecha } from './iconos.js';
 
 // ---------- Estructura de la pantalla
 export const cabecera = (titulo, sub) => el('header', { class: 'pt-cabecera' }, el('h1', {}, titulo), el('p', { class: 'pt-sub' }, sub));
@@ -133,4 +134,37 @@ export function filaDeOpcion({ nombre, detalle = null, elegida = false, alElegir
     el('span', { class: 'punto-opcion', 'aria-hidden': 'true' }),
     el('span', { class: 'opcion-textos' }, el('span', { class: 'opcion-nombre' }, nombre), detalle ? el('span', { class: 'opcion-detalle' }, detalle) : null)
   );
+}
+
+// ---------- Filas de ajustes (Yo): el nombre, debajo su valor de ahora y una flecha. Llevan a una hoja o a otra pantalla.
+// peligro: el nombre va en terracota (borrar todo). poner(valor) cambia el texto de debajo.
+export function filaDeAjuste({ nombre, valor = '', alPulsar, peligro = false }) {
+  const textoValor = el('span', { class: 'ajuste-valor' }, valor);
+  const nodo = el(
+    'button',
+    { type: 'button', class: 'ajuste-fila' + (peligro ? ' peligro' : ''), onclick: alPulsar },
+    el('span', { class: 'ajuste-textos' }, el('span', { class: 'ajuste-nombre' }, nombre), textoValor),
+    iconoFlecha()
+  );
+  return {
+    nodo,
+    poner(v) {
+      if (textoValor.textContent !== v) textoValor.textContent = v;
+    },
+  };
+}
+
+// Una raya fina entre dos filas de una misma tarjeta.
+export const separador = () => el('div', { class: 'separador', 'aria-hidden': 'true' });
+
+// Una pregunta con sus opciones en fichas y, debajo, una pista que cambia con la elección (tamaño del texto, ambiente, comunidad).
+// grupo: lo que devuelve grupoDeBotones. poner(texto) cambia la pista.
+export function bloqueDeAjuste({ idEtiqueta, etiqueta, grupo, pista = '' }) {
+  const textoPista = el('div', { class: 'ajuste-pista' }, pista);
+  return {
+    nodo: el('div', { class: 'ajuste-bloque' }, el('div', { class: 'ajuste-etiqueta', id: idEtiqueta }, etiqueta), grupo.nodo, textoPista),
+    poner(texto) {
+      if (textoPista.textContent !== texto) textoPista.textContent = texto;
+    },
+  };
 }

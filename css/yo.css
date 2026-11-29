@@ -1,0 +1,31 @@
+/* Marea · pantalla Yo (bloque 5 de la maqueta): filas de ajustes, bloques con fichas y la muestra del modo discreto. Medidas de la maqueta; el texto va en rem.
+   Las tarjetas, los interruptores y las fichas son las compartidas de css/pantallas.css. */
+
+/* Una fila de ajustes: nombre y valor a la izquierda, flecha a la derecha. */
+.ajuste-fila{
+  width:100%;
+  min-height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:6px 0;
+  border:0;
+  background:none;
+  color:var(--tinta);
+  text-align:left;
+  cursor:pointer;
+}
+.ajuste-textos{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.ajuste-nombre{font-size:1rem;font-weight:700;line-height:1.25;overflow-wrap:break-word;}
+.ajuste-valor{font-size:.9375rem;line-height:1.35;color:var(--tinta-suave);overflow-wrap:break-word;}
+.ajuste-valor:empty{display:none;}
+.ajuste-fila svg{flex:none;width:20px;height:20px;color:var(--tinta-suave);}
+.ajuste-fila.peligro .ajuste-nombre{color:var(--terracota-texto);}
+.separador{flex:none;height:1px;background:#EFE9DC;}
+
+/* Una pregunta con sus fichas y una pista debajo. */
+.ajuste-bloque{display:flex;flex-direction:column;gap:8px;}
+.ajuste-etiqueta{font-size:1rem;font-weight:700;line-height:1.25;}
+.ajuste-pista{font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);overflow-wrap:break-word;}
+.ajuste-pista:empty{display:none;}

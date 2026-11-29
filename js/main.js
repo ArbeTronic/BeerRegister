@@ -6,6 +6,9 @@ import { montarHoy } from './hoy.js';
 import { montarEspejo } from './espejo-pantalla.js';
 import { montarRumbo } from './rumbo-pantalla.js';
 import { montarApoyo } from './apoyo-pantalla.js';
+import { montarYo } from './yo-pantalla.js';
+import { leerAjustes } from './datos.js';
+import { aplicarEscala } from './escala.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -17,6 +20,9 @@ const PESTANAS = [
 
 const pantalla = document.getElementById('pantalla');
 const barra = document.getElementById('pestanas');
+
+// El tamaño del texto que eligió el usuario (Yo → Mi pantalla), antes de pintar nada.
+aplicarEscala(leerAjustes().escala);
 
 // Atajo del icono («Registrar ahora»): el manifiesto abre index.html?log=1 y Hoy registra al abrir.
 // La dirección se limpia antes de nada, para que recargar la página no registre otra vez.
@@ -45,8 +51,9 @@ const PANTALLAS = {
     return montarApoyo(contenedor, { irA: (id) => mostrar(id, { enfocar: true }) });
   },
   yo(contenedor) {
-    contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));
-    pintarEstado();
+    const desmontar = montarYo(contenedor, { irA: (id) => mostrar(id, { enfocar: true }) });
+    pintarEstado(); // la línea de estado vive en «Acerca de»
+    return desmontar;
   },
 };
 
@@ -74,7 +81,7 @@ for (const p of PESTANAS) {
 }
 mostrar(registrarAlAbrir ? 'hoy' : location.hash.slice(1));
 
-// Línea de estado (de momento en Yo) para comprobar versión y caché durante el porte. Se quita o pasa a «Acerca de» antes de publicar la versión final.
+// Línea de estado de «Acerca de» (Yo): versión, service worker y caché. Sirve para comprobar de un vistazo si la app se ha actualizado.
 async function pintarEstado() {
   const estado = document.getElementById('estado');
   if (!estado) return;
