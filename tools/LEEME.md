@@ -13,10 +13,11 @@ node --test tools/probar_datos.mjs tools/probar_tiempo.mjs tools/probar_ritmo.mj
 node tools/comprobar_sw.mjs                                  # que sw.js guarde todos los archivos que la app necesita
 python3 tools/probar_armazon.py                              # pestañas, tamaño de texto, red
 python3 tools/probar_hoy.py                                  # Hoy: registrar, ánimo, deshacer, retraso, hoja «¿Hace cuánto?»
+python3 tools/probar_ritmo_hoy.py                            # Hoy con ritmo propio: aguja, colores y «tu ritmo habitual»
 python3 tools/probar_atajo.py                                # atajo del icono (?log=1) y uso sin conexión
 ```
 
-Las pruebas de navegador sirven la carpeta en `127.0.0.1`, abren un Chrome con pantalla de móvil (390×844, español de España, hora de Madrid) y guardan capturas en `/tmp` (se puede indicar otra carpeta como primer argumento). Cada comprobación escribe `OK` o `FALLA`, y el código de salida es 0 solo si todo salió bien. La de Hoy tarda unos dos minutos; las demás, segundos.
+Las pruebas de navegador sirven la carpeta en `127.0.0.1`, abren un Chrome con pantalla de móvil (390×844, español de España, hora de Madrid) y guardan capturas en `/tmp` (se puede indicar otra carpeta como primer argumento). Cada comprobación escribe `OK` o `FALLA`, y el código de salida es 0 solo si todo salió bien. La de Hoy tarda unos dos minutos y la de Hoy con ritmo, algo más de uno; las demás, segundos.
 
 ## Qué se comprueba y qué no
 - **Sí:** lo que la app guarda y cómo lo guarda, las cuentas del ritmo (sesiones, hora de dormir aprendida, intervalo habitual, colores de la aguja) con datos inventados, los textos y las medidas en pantallas de 320 a 390 px de ancho (también con el texto de la propia app a «Muy grande»), el comportamiento con la hora controlada, el doble toque, el fallo de guardado, que no haya peticiones fuera del propio origen y que sin conexión (con el servidor parado de verdad) se abra la app y el atajo.

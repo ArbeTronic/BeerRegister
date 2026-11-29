@@ -1,10 +1,11 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
-// Por ahora: cabecera, indicador sin ritmo, «Registrar ahora», registro con retraso, hoja de ánimo, deshacer y atajo del icono.
-// Faltan, en pasos siguientes: «Un periodo…», ritmo y tarjetas, y primer día.
+// Por ahora: cabecera, indicador con ritmo propio, «Registrar ahora», registro con retraso, hoja de ánimo, deshacer y atajo del icono.
+// Faltan, en pasos siguientes: las tres tarjetas de tendencia, «Un periodo…» y primer día.
 import { el } from './dom.js';
 import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
 import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
+import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { abrirHoja } from './hojas.js';
 import { avisar } from './aviso.js';
 import { iconoAnimo } from './iconos.js';
@@ -67,15 +68,19 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     textoChip.textContent = `${habito} · ${intencion}`;
     fecha.textContent = fechaCorta(ahora);
 
-    raiz.style.setProperty('--col', GRIS);
-    raiz.style.setProperty('--col-texto', TINTA);
+    // Con ritmo propio (tres sesiones o más) la aguja y el color se miden contra él; sin él, el indicador queda gris y sin arco.
+    // «razon» puede ser 0 (acabas de registrar): por eso se compara con null y no con «si hay valor».
+    const ritmo = ritmoActual(registros, ahora);
+    const conRitmo = ritmo.razon !== null;
+    raiz.style.setProperty('--col', conRitmo ? colorAguja(ritmo.razon) : GRIS);
+    raiz.style.setProperty('--col-texto', conRitmo ? colorTexto(ritmo.razon) : TINTA);
     indicador.actualizar({
-      f: 0,
-      conRitmo: false,
+      f: ritmo.f,
+      conRitmo,
       principal: ultimo ? duracion(minutos) : 'Sin registros',
       pequena: !ultimo,
       texto1: ultimo ? 'desde el último registro' : 'todavía no hay datos',
-      texto2: 'aquí verás tu ritmo',
+      texto2: conRitmo ? `tu ritmo habitual: ${duracion(ritmo.medianaMs / 60000)}` : 'aquí verás tu ritmo',
     });
     botonRegistrar.setAttribute(
       'aria-label',

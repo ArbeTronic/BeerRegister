@@ -17,6 +17,7 @@ const FILES = [
   './js/aviso.js',
   './js/hojas.js',
   './js/indicador.js',
+  './js/ritmo.js',
   './js/hoy.js',
 ];
 

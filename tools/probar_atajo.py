@@ -15,6 +15,13 @@ CAPTURAS.mkdir(parents=True, exist_ok=True)
 bien = True
 
 
+def archivos_del_sw():
+    """Cuántos archivos guarda sw.js para usar la app sin conexión (se lee de su lista FILES, para no apuntarlo a mano)."""
+    texto = (pathlib.Path(__file__).resolve().parent.parent / 'sw.js').read_text(encoding='utf-8')
+    lista = re.search(r'const FILES = \[(.*?)\];', texto, re.S).group(1)
+    return len(re.findall(r"'[^']+'", lista))
+
+
 def entradas(p):
     return p.evaluate("JSON.parse(localStorage.getItem('marea_entradas_v1') || '[]')")
 
@@ -137,7 +144,7 @@ with navegador(base) as s:
         p.wait_for_timeout(500)
         p.locator('dialog[open] .pildora', has_text='Omitir').click()
         claves = p.evaluate("caches.keys().then(async ks => (await (await caches.open(ks[0])).keys()).map(r => r.url))")
-        bien &= comprobar(not any('?' in u or '#' in u for u in claves) and len(claves) == 18, f'la caché no guarda direcciones con «?…» ni «#…» (el atajo y index.html comparten copia): {len(claves)} copias')
+        bien &= comprobar(not any('?' in u or '#' in u for u in claves) and len(claves) == archivos_del_sw(), f'la caché no guarda direcciones con «?…» ni «#…» (el atajo y index.html comparten copia): {len(claves)} copias de {archivos_del_sw()} archivos')
 
     # Y otra vez sin conexión, ahora con el atajo ya visto con conexión
     abrir(p, base, '/index.html?log=1')
