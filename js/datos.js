@@ -93,7 +93,7 @@ const leerObjeto = (clave) => leerValor(clave, 'objeto') || {};
 
 const resultado = (ok, extra) => (ok ? { ok: true, ...extra } : { ok: false, motivo: 'no-guardado' });
 
-// ---------- Entradas (registros y, más adelante, periodos y huecos)
+// ---------- Entradas (registros, periodos y huecos)
 // Para escribir se parte siempre de la lista tal cual está guardada: lo que no se entiende se conserva.
 const esEntradaValida = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' && typeof e.tipo === 'string' && Number.isFinite(e.ts);
 
@@ -135,6 +135,39 @@ export function ponerAnimo(id, animo) {
   if (!entrada) return { ok: false, motivo: 'no-existe' };
   entrada.animo = animo;
   return resultado(escribir(CLAVE_ENTRADAS, lista));
+}
+
+// ---------- Periodos y huecos («Un periodo…»)
+// Un rato en el que no se anotó. «periodo»: el usuario da su cifra (estimado por él). «hueco»: «No recuerdo cuánto», sin cifra;
+// la estimación de la app no se guarda: se calcula de nuevo con el historial (js/periodos.js).
+// desde (incluido) y hasta (excluido) son marcas de tiempo; ts es el momento en que se marcó. Nada se une, se sustituye ni se quita por su cuenta.
+export const CANTIDAD_MAXIMA = 99;
+
+const esCantidadValida = (c) => Number.isInteger(c) && c >= 0 && c <= CANTIDAD_MAXIMA;
+const esRangoValido = (e) => Number.isFinite(e.desde) && Number.isFinite(e.hasta) && e.hasta > e.desde;
+const esPeriodoValido = (e) => (e.tipo === 'periodo' && esRangoValido(e) && esCantidadValida(e.cantidad)) || (e.tipo === 'hueco' && esRangoValido(e) && e.cantidad === null);
+
+// Periodos y huecos del hábito indicado (por defecto, el activo), por orden de comienzo. Lo mal formado no se devuelve, pero se conserva.
+export function leerPeriodos(habito) {
+  const h = habito || leerAjustes().habito;
+  return leerEntradas()
+    .filter((e) => e.habito === h && esPeriodoValido(e))
+    .sort((a, b) => a.desde - b.desde || a.ts - b.ts);
+}
+
+// cantidad: un entero de 0 a CANTIDAD_MAXIMA (periodo) o null (hueco, «No recuerdo cuánto»). Hay que decirlo siempre:
+// si faltara, un fallo de la pantalla guardaría un hueco donde el usuario escribió una cifra.
+export function guardarPeriodo({ desde, hasta, cantidad, ts = Date.now(), habito } = {}) {
+  if (!Number.isFinite(desde) || !Number.isFinite(hasta)) throw new RangeError('El principio y el final del periodo tienen que ser horas');
+  if (!Number.isFinite(ts)) throw new RangeError('La hora en que se marca el periodo no es un número');
+  if (hasta <= desde) throw new RangeError('El periodo tiene que acabar después de empezar');
+  if (hasta > ts) throw new RangeError('Un periodo no puede acabar en el futuro');
+  if (cantidad === undefined) throw new RangeError('Falta la cantidad: un entero, o null si no se recuerda');
+  if (cantidad !== null && !esCantidadValida(cantidad)) throw new RangeError('La cantidad tiene que ser un entero de 0 a ' + CANTIDAD_MAXIMA);
+  const lista = leerLista(CLAVE_ENTRADAS);
+  const entrada = { id: nuevoId(), tipo: cantidad === null ? 'hueco' : 'periodo', habito: habito || leerAjustes().habito, ts, desde, hasta, cantidad };
+  lista.push(entrada);
+  return resultado(escribir(CLAVE_ENTRADAS, lista), { entrada: { ...entrada } });
 }
 
 // ---------- Ajustes
