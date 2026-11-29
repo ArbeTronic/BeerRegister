@@ -3,6 +3,7 @@
 process.env.TZ = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { contar, registradasDe, unidadDe } from '../js/catalogo.js';
 import {
   MAX_DIAS_PERIODO,
   MIN_HUECO_MINUTOS,
@@ -80,8 +81,21 @@ test('desde el último registro: sin registros, acabas de registrar (menos de 15
   assert.deepEqual(tramoDesdeElUltimo(AHORA - 14 * 60000 - 59000, AHORA), { ok: false, motivo: 'acabas-de-registrar' });
   assert.deepEqual(tramoDesdeElUltimo(AHORA, AHORA), { ok: false, motivo: 'acabas-de-registrar' });
   assert.deepEqual(tramoDesdeElUltimo(AHORA + HORA, AHORA), { ok: false, motivo: 'acabas-de-registrar' }); // un registro «del futuro»
-  assert.deepEqual(tramoDesdeElUltimo(AHORA - 15 * 60000, AHORA), { ok: true, desde: AHORA - 15 * 60000, hasta: AHORA });
-  assert.deepEqual(tramoDesdeElUltimo(local(2026, 11, 25, 21, 30), AHORA), { ok: true, desde: local(2026, 11, 25, 21, 30), hasta: AHORA });
+  // Empieza un milisegundo después del último registro: el registro es el punto de partida, no parte del hueco.
+  assert.deepEqual(tramoDesdeElUltimo(AHORA - 15 * 60000, AHORA), { ok: true, desde: AHORA - 15 * 60000 + 1, hasta: AHORA });
+  assert.deepEqual(tramoDesdeElUltimo(local(2026, 11, 25, 21, 30), AHORA), { ok: true, desde: local(2026, 11, 25, 21, 30) + 1, hasta: AHORA });
+});
+
+test('el último registro no cuenta dentro del hueco que empieza en él', () => {
+  const ultimo = reg(local(2026, 11, 25, 21, 30));
+  const registros = [...historial([2, 3, 0, 2, 1, 4, 0, 2]), ultimo];
+  const l = lecturaDeHueco(tramoDesdeElUltimo(ultimo.ts, AHORA), registros);
+  assert.equal(l.registradas, 0);
+  assert.deepEqual([l.estimado, l.central, l.min, l.max], [true, 2, 1, 4]);
+  // Uno anotado después (con retraso, por ejemplo) sí cuenta.
+  const luego = lecturaDeHueco(tramoDesdeElUltimo(ultimo.ts, AHORA), [...registros, reg(local(2026, 11, 25, 22, 15), 'aproximada')]);
+  assert.equal(luego.registradas, 1);
+  assert.deepEqual([luego.central, luego.min, luego.max], [1, 0, 3]);
 });
 
 test('un rango de dos fechas: los dos días cuentan enteros y, si el último es hoy, hasta ahora', () => {
@@ -293,4 +307,19 @@ test('el texto de «sin estimar» dice cuántas semanas hay y cuántas hacen fal
   assert.match(textoSinEstimar(semana, estimarTramo(semana, historial([1, 1]))), /Solo 2 de tus últimas 8 semanas tienen registros y hacen falta 4\./);
   const mas = { ok: true, desde: local(2026, 10, 20), hasta: local(2026, 11, 25) };
   assert.equal(textoSinEstimar(mas, estimarTramo(mas, [])), 'Este periodo es demasiado largo para compararlo con tus semanas anteriores. Queda marcado «sin estimar» y no suma.');
+});
+
+// ---------- Unidades de cada hábito (catalogo.js)
+test('las unidades van en singular con 1 y en plural con el resto, también con 0', () => {
+  assert.deepEqual([0, 1, 2, 99].map((n) => contar('alcohol', n)), ['0 bebidas', '1 bebida', '2 bebidas', '99 bebidas']);
+  assert.deepEqual([1, 3].map((n) => contar('tabaco', n)), ['1 cigarrillo', '3 cigarrillos']);
+  assert.deepEqual([1, 3].map((n) => contar('juego', n)), ['1 sesión', '3 sesiones']);
+  assert.deepEqual([1, 3].map((n) => unidadDe('otro', n)), ['unidad', 'unidades']);
+  assert.equal(unidadDe('algo-raro', 2), 'unidades'); // un hábito que no conoce no rompe nada
+});
+
+test('«registradas» concuerda con el hábito y con la cantidad', () => {
+  assert.deepEqual([0, 1, 2].map((n) => registradasDe('alcohol', n)), ['registradas', 'registrada', 'registradas']);
+  assert.deepEqual([0, 1, 2].map((n) => registradasDe('tabaco', n)), ['registrados', 'registrado', 'registrados']);
+  assert.equal(registradasDe('juego', 1), 'registrada');
 });

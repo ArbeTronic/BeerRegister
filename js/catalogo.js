@@ -15,3 +15,21 @@ export const INTENCIONES = {
 };
 
 export const ANIMOS_ETIQUETA = { bien: 'Bien', normal: 'Normal', tenso: 'Tenso', mal: 'Mal' };
+
+// Cómo se cuenta cada hábito (de la maqueta): «1 bebida», «3 bebidas». Con «masculino», «registrados» en vez de «registradas».
+const UNIDADES = {
+  alcohol: { una: 'bebida', varias: 'bebidas', masculino: false },
+  tabaco: { una: 'cigarrillo', varias: 'cigarrillos', masculino: true },
+  juego: { una: 'sesión', varias: 'sesiones', masculino: false },
+  otro: { una: 'unidad', varias: 'unidades', masculino: false },
+};
+const unidades = (habito) => UNIDADES[habito] || UNIDADES.otro;
+
+// «bebida» si es 1 y «bebidas» en cualquier otro caso (también 0).
+export const unidadDe = (habito, n) => (n === 1 ? unidades(habito).una : unidades(habito).varias);
+
+// «1 bebida», «0 bebidas», «3 bebidas».
+export const contar = (habito, n) => `${n} ${unidadDe(habito, n)}`;
+
+// «registrada», «registradas», «registrado» o «registrados», según el hábito y la cantidad.
+export const registradasDe = (habito, n) => 'registrad' + (unidades(habito).masculino ? 'o' : 'a') + (n === 1 ? '' : 's');

@@ -47,10 +47,11 @@ export function tramoEstaSemana(ahora) {
 }
 
 // Desde el último registro hasta ahora. Sin registros no hay desde dónde; con menos de MIN_HUECO_MINUTOS, acabas de registrar.
+// El tramo empieza un milisegundo después del último registro: el registro es el punto de partida, no parte del hueco.
 export function tramoDesdeElUltimo(ultimoTs, ahora) {
   if (!Number.isFinite(ultimoTs)) return { ok: false, motivo: 'sin-registros' };
   if (ahora - ultimoTs < MIN_HUECO_MINUTOS * MINUTO_MS) return { ok: false, motivo: 'acabas-de-registrar' };
-  return { ok: true, desde: ultimoTs, hasta: ahora };
+  return { ok: true, desde: ultimoTs + 1, hasta: ahora };
 }
 
 const FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;

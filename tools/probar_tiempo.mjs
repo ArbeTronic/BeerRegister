@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diaEnPlural, duracion, fechaCorta, fechaLarga, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
+import { diaEnPlural, duracion, fechaCorta, fechaIso, fechaLarga, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
 
 // Hora local de Madrid (mes 1-12).
 const local = (a, m, d, h = 0, min = 0, s = 0, ms = 0) => new Date(a, m - 1, d, h, min, s, ms).getTime();
@@ -100,4 +100,11 @@ test('fechaLarga y diaEnPlural: los siete días y los doce meses', () => {
   // Del domingo 22 al sábado 28 de noviembre de 2026.
   const plurales = [22, 23, 24, 25, 26, 27, 28].map((d) => diaEnPlural(local(2026, 11, d, 12)));
   assert.deepEqual(plurales, ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados']);
+});
+
+test('fechaIso: el formato de un campo de fecha, con ceros y en hora local', () => {
+  assert.equal(fechaIso(local(2026, 11, 24, 9)), '2026-11-24');
+  assert.equal(fechaIso(local(2026, 1, 5, 0, 0)), '2026-01-05');
+  assert.equal(fechaIso(local(2026, 12, 31, 23, 59)), '2026-12-31');
+  assert.equal(fechaIso(local(2026, 3, 29, 3, 30)), '2026-03-29'); // el día que cambia la hora
 });

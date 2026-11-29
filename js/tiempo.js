@@ -29,6 +29,12 @@ export function fechaCorta(ts) {
   return DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
 }
 
+// «2026-11-24»: el formato de <input type="date">, en hora local.
+export function fechaIso(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
+}
+
 // «martes 24 de noviembre»
 export function fechaLarga(ts) {
   const d = new Date(ts);
