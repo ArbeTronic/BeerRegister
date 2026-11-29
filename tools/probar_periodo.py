@@ -4,13 +4,26 @@ fallo de guardado, hábito de tabaco y tamaños de pantalla. Datos inventados y 
 Uso: python3 tools/probar_periodo.py [carpeta_para_capturas]"""
 import datetime
 import json
+import os
 import pathlib
 import re
 import sys
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from navegador import comprobar, navegador, servidor  # noqa: E402
+from navegador import comprobar as _comprobar, navegador, servidor  # noqa: E402
+
+# Con PARAR_AL_FALLAR=1 se corta en la primera comprobación que falla: sirve para romper el código a propósito y ver que alguna prueba lo nota, sin esperar a las demás.
+PARAR_AL_FALLAR = bool(os.environ.get('PARAR_AL_FALLAR'))
+
+
+def comprobar(condicion, texto):
+    ok = _comprobar(condicion, texto)
+    if PARAR_AL_FALLAR and not ok:
+        print('\nRESULTADO: HAY FALLOS (parado en el primero)')
+        raise SystemExit(1)
+    return ok
+
 
 CAPTURAS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path('/tmp/capturas_periodo')
 CAPTURAS.mkdir(parents=True, exist_ok=True)
@@ -140,6 +153,17 @@ def campo(p, nombre):
     return p.locator('dialog[open]').get_by_label(nombre, exact=True)
 
 
+def leer_caja(p):
+    """Lo que dice la caja violeta de «Estimado por la app»: cifra, unidad, rango (None si no hay) y párrafos."""
+    c = caja_estimada(p)
+    return {
+        'grande': limpio(c.locator('.estimado-grande').text_content()),
+        'unidad': limpio(c.locator('.estimado-unidad').text_content()),
+        'rango': limpio(c.locator('.estimado-rango').text_content()) if c.locator('.estimado-rango').count() else None,
+        'parrafos': [limpio(x) for x in c.locator('p').all_text_contents()],
+    }
+
+
 def aviso(p):
     """(texto, texto de la acción) del aviso de abajo, tras dejar que corra el cuadro de animación en el que se escribe; (None, None) si no se ve."""
     p.clock.run_for(50)
@@ -217,6 +241,12 @@ with servidor() as base:
         bien &= comprobar(modos == ['Creo que fueron…', 'No recuerdo cuánto'], f'modos: {modos}')
 
         bien &= comprobar(marcados(p) == ['Desde el último', 'Creo que fueron…'], f'con registros se propone «Desde el último» y «Creo que fueron…»: {marcados(p)}')
+        fondos = p.locator('dialog[open] .opcion').evaluate_all('es => es.map(e => [e.getAttribute("aria-pressed"), getComputedStyle(e).backgroundColor])')
+        bien &= comprobar({f[1] for f in fondos if f[0] == 'true'} == {'rgb(36, 72, 90)'} and {f[1] for f in fondos if f[0] == 'false'} == {'rgb(255, 255, 255)'},
+                          f'lo elegido se ve en azul marino y lo demás en blanco, no solo para lectores de pantalla: {fondos}')
+        for estado, minimo in [('true', 4.5), ('false', 4.5)]:
+            valor = contraste(p, f'dialog[open] .opcion[aria-pressed="{estado}"]')
+            bien &= comprobar(valor is not None and valor >= minimo, f'contraste del texto de una opción {"elegida" if estado == "true" else "sin elegir"}: {valor:.2f} (mínimo {minimo})')
         bien &= comprobar(pista(p) == 'Desde tu último registro (19:30) hasta ahora: 2 h.', f'pista: «{pista(p)}»')
         bien &= comprobar(p.locator('.mas-valor').inner_text() == '1' and limpio(p.locator('.periodo-unidad').inner_text()) == 'bebida en el periodo', 'empieza en 1 «bebida en el periodo»')
         bien &= comprobar(nota_cifra(p) == 'Ese periodo no tiene registros: tu cifra cuenta como estimada por ti.', f'nota sin registros dentro: «{nota_cifra(p)}»')
@@ -371,6 +401,34 @@ with servidor() as base:
         bien &= comprobar(not s.errores, f'sin errores ni avisos en la consola {s.errores or ""}')
         bien &= comprobar(not s.fuera_de_origen(), f'ninguna petición fuera de su origen {s.fuera_de_origen() or ""}')
 
+    # ---------- 2b. Si todas las semanas dieron lo mismo no hay rango que enseñar; y si lo registrado ya llega a lo habitual, no se suma nada más
+    # Cuatro viernes con 2 registros cada uno (habitual: 2, sin rango) y, ayer, 0, 1 o 3 registros ya anotados.
+    VIERNES_IGUALES = [(2026, 11, 20), (2026, 11, 13), (2026, 11, 6), (2026, 10, 30)]
+    IGUALES = [registro(ms(a, m, d, h, mi)) for a, m, d in VIERNES_IGUALES for h, mi in [(20, 0), (21, 0)]]
+    BASE_IGUALES = 'Mediana de tus 4 viernes con registros de los últimos 8, a las mismas horas.'
+    CASOS = [
+        (0, '≈2', 'bebidas', None, [BASE_IGUALES], 'Hueco guardado. Estimado: ≈2.'),
+        (1, '≈1', 'bebida', None, ['Ya hay 1 bebida registrada en ese periodo. Lo habitual en esas semanas es 2. Esto es lo que estima la app además de lo registrado.', BASE_IGUALES],
+         'Hueco guardado. Estimado además de lo registrado: ≈1.'),
+        (3, '≈0', 'bebidas', None, ['Ya hay 3 bebidas registradas en ese periodo. Lo habitual en esas semanas es 2. Con lo registrado ya llegas a eso: no se suma nada más.', BASE_IGUALES],
+         'Hueco guardado. Con lo registrado ya llegas a lo habitual: no se suma nada más.'),
+    ]
+    for ya, grande, unidad, rango, parrafos, aviso_esperado in CASOS:
+        with navegador(base) as s:
+            s.contexto.add_init_script(sembrar(IGUALES + [registro(ms(2026, 11, 27, 10 + i, 0)) for i in range(ya)]))
+            p = abrir(s)
+            abrir_hoja(p)
+            elegir(p, 'Ayer')
+            elegir(p, 'No recuerdo cuánto')
+            leido = leer_caja(p)
+            bien &= comprobar(leido['grande'] == grande and leido['unidad'] == unidad and leido['rango'] == rango,
+                              f'{ya} registros ya anotados ayer: «{leido["grande"]} {leido["unidad"]}», sin rango («{leido["rango"]}»)')
+            bien &= comprobar(leido['parrafos'] == parrafos + [NOTA_ESTIMADO], f'{ya} registros ya anotados ayer: textos de apoyo {leido["parrafos"][:-1]}')
+            pulsar_guardar(p)
+            texto, accion = aviso(p)
+            bien &= comprobar(texto == aviso_esperado, f'{ya} registros ya anotados ayer: aviso «{texto}»')
+            bien &= comprobar(not s.errores and not s.fuera_de_origen(), f'{ya} registros ya anotados ayer: sin errores en consola ni peticiones ajenas')
+
     # ---------- 3. Guardar: qué se guarda, el aviso con «Deshacer», solapes y lo que no se toca
     CLAVES = {'id', 'tipo', 'habito', 'ts', 'desde', 'hasta', 'cantidad'}
     with navegador(base) as s:
@@ -490,6 +548,13 @@ with servidor() as base:
         p.clock.run_for(300)
         bien &= comprobar(p.locator('#aviso').is_hidden(), 'y se va a los 3 s')
 
+        # g2. Con botón, el aviso dura 6 s como mínimo aunque quien lo pida pida menos (nadie lo hace hoy: es la regla del aviso)
+        p.evaluate("import('./js/aviso.js').then(m => m.avisar('Aviso corto', 1000, { texto: 'Deshacer', alPulsar() {} }))")
+        p.clock.run_for(5700)
+        bien &= comprobar(p.locator('#aviso').is_visible(), 'un aviso con botón pedido para 1 s sigue a los 5,7 s (mínimo 6 s)')
+        p.clock.run_for(400)
+        bien &= comprobar(p.locator('#aviso').is_hidden(), 'y se va pasados los 6 s')
+
         # h. Un hueco en «Esta semana» con un registro dentro: la estimación es «además de lo registrado»
         abrir_hoja(p)
         elegir(p, 'Esta semana')
@@ -591,6 +656,8 @@ with servidor() as base:
             p.wait_for_timeout(100)
             e = entradas(p)
             bien &= comprobar(len(e) == 1 and e[0]['tipo'] == 'periodo' and limpio(p.locator('#aviso span').inner_text()).startswith('Guardado:'), f'{ancho}x{alto}: un toque sobre él nada más salir no deshace nada y el aviso sigue ahí')
+            p.wait_for_timeout(100)
+            bien &= comprobar(p.locator('#aviso .aviso-accion').evaluate('b => getComputedStyle(b).pointerEvents') == 'none', f'{ancho}x{alto}: y a los ~200 ms todavía no admite toques (un doble toque tarda menos)')
             bien &= comprobar(medida['alto'] >= 44, f'{ancho}x{alto}: «Deshacer» mide {medida["alto"]:.0f} px de alto (mínimo 44)')
             p.wait_for_timeout(500)
             bien &= comprobar(p.locator('#aviso .aviso-accion').evaluate('b => getComputedStyle(b).pointerEvents') == 'auto', f'{ancho}x{alto}: pasados 400 ms ya admite toques')

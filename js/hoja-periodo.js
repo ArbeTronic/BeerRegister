@@ -34,6 +34,8 @@ const MODOS = [
 const MENSAJE_NO_GUARDADO = 'No se ha podido guardar el periodo. Revisa que el navegador deje a la app guardar datos.';
 const NOTA_ESTIMADO =
   'Solo usa tus registros, no otras estimaciones. Se dibuja en violeta, suma como estimado y no se guarda como dato: se recalcula con tu historial. Olvidar no prueba que fuera poco, por eso es la mediana y no el mínimo.';
+// «entre 2 y 5»; si todas las semanas dieron lo mismo no hay rango que enseñar («entre 2 y 2» no dice nada).
+const entre = (r) => (r.max > r.min ? `entre ${r.min} y ${r.max}` : null);
 const NOTA_CIFRA_SIN_TRAMO = 'Si ese periodo ya tiene registros, tu cifra se compara con ellos en el índice. Si no, cuenta como estimada por ti.';
 
 export function hojaDePeriodo() {
@@ -99,7 +101,9 @@ export function hojaDePeriodo() {
     n === 1 ? 'Se solapa con un periodo que ya marcaste. Si guardas, se guardan los dos.' : `Se solapa con ${n} periodos que ya marcaste. Si guardas, se guardan todos.`;
 
   function cajaEstimada(t, l) {
-    const hayRango = l.max > 0;
+    const quedaAlgo = l.max > 0; // si lo registrado ya llega a lo habitual, no se suma nada más
+    const rango = entre(l);
+    const rangoHabitual = entre(l.habitual);
     return el(
       'div',
       { class: 'estimado-app' },
@@ -109,15 +113,15 @@ export function hojaDePeriodo() {
         { class: 'estimado-cifra' },
         el('span', { class: 'estimado-grande' }, '≈' + l.central),
         el('span', { class: 'estimado-unidad' }, unidadDe(habito, l.central)),
-        hayRango ? el('span', { class: 'estimado-rango' }, `entre ${l.min} y ${l.max}`) : null
+        rango ? el('span', { class: 'estimado-rango' }, rango) : null
       ),
       l.registradas > 0
         ? el(
             'p',
             {},
-            `Ya hay ${contar(habito, l.registradas)} ${registradasDe(habito, l.registradas)} en ese periodo. Lo habitual en esas semanas es ${l.habitual.central} (entre ${l.habitual.min} y ${l.habitual.max}).`,
+            `Ya hay ${contar(habito, l.registradas)} ${registradasDe(habito, l.registradas)} en ese periodo. Lo habitual en esas semanas es ${l.habitual.central}${rangoHabitual ? ` (${rangoHabitual})` : ''}.`,
             ' ',
-            hayRango ? 'Esto es lo que estima la app además de lo registrado.' : 'Con lo registrado ya llegas a eso: no se suma nada más.'
+            quedaAlgo ? 'Esto es lo que estima la app además de lo registrado.' : 'Con lo registrado ya llegas a eso: no se suma nada más.'
           )
         : null,
       el('p', {}, textoDeBase(t, l)),
@@ -161,7 +165,8 @@ export function hojaDePeriodo() {
     if (!l.estimado) return 'Hueco guardado, sin estimar. Se estimará cuando haya histórico.';
     if (l.max === 0) return 'Hueco guardado. Con lo registrado ya llegas a lo habitual: no se suma nada más.';
     const ademas = l.registradas > 0 ? ' además de lo registrado' : '';
-    return `Hueco guardado. Estimado${ademas}: ≈${l.central} (entre ${l.min} y ${l.max}).`;
+    const rango = entre(l);
+    return `Hueco guardado. Estimado${ademas}: ≈${l.central}${rango ? ` (${rango})` : ''}.`;
   }
 
   function deshacer(id) {
