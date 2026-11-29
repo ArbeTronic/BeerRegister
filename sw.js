@@ -24,6 +24,7 @@ const FILES = [
   './js/tendencias.js',
   './js/periodos.js',
   './js/hoja-periodo.js',
+  './js/registro.js',
   './js/hoy.js',
   './js/espejo.js',
   './js/grafica.js',

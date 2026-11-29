@@ -3,21 +3,19 @@
 // quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
 // Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js). Faltan, en pasos siguientes: la franja de contexto y primer día.
 import { el, svg } from './dom.js';
-import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
-import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
+import { leerAjustes, leerRegistros } from './datos.js';
+import { HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { tarjetasDeTendencia } from './tendencias.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
-import { avisar } from './aviso.js';
-import { iconoAnimo } from './iconos.js';
-import { duracion, fechaCorta, hora, horaConDia, sinSaltos } from './tiempo.js';
+import { MENSAJE_NO_GUARDADO, anotarRegistro, guardar, hojaDeAnimo } from './registro.js';
+import { duracion, fechaCorta, horaConDia } from './tiempo.js';
 
 const GRIS = '#8E887A';
 const TINTA = '#1E2A32';
 const REFRESCO_MS = 30000;
-const MENSAJE_NO_GUARDADO = 'No se ha podido guardar el registro. Revisa que el navegador deje a la app guardar datos.';
 
 // Forma de la flecha de cada tarjeta (de la maqueta). Va oculta a lectores de pantalla: lo que dice la tarjeta está en su texto.
 const FLECHAS = { arriba: 'M10 3 L18 16 L2 16 Z', abajo: 'M10 17 L18 4 L2 4 Z', plana: 'M2 8 L18 8 L18 12 L2 12 Z' };
@@ -116,23 +114,8 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     );
   }
 
-  // Guarda un registro de hace `minutosAtras` minutos (0: ahora; con retraso es «aproximada»).
-  // Devuelve la entrada, o null si el navegador no ha dejado guardarla.
-  function guardar(minutosAtras, ahora = Date.now()) {
-    const resultado = guardarRegistro({ ts: ahora - minutosAtras * 60000, origen: minutosAtras === 0 ? 'exacta' : 'aproximada' });
-    return resultado.ok ? resultado.entrada : null;
-  }
-
-  // Un toque: guarda el registro y abre la hoja de ánimo. Si no se puede guardar, lo dice y no finge que sí.
-  function anotar(minutosAtras = 0) {
-    const entrada = guardar(minutosAtras);
-    if (!entrada) {
-      avisar(MENSAJE_NO_GUARDADO);
-      return;
-    }
-    actualizar();
-    hojaDeAnimo(entrada, minutosAtras);
-  }
+  // Un toque: guarda el registro y abre la hoja de ánimo (js/registro.js). Si no se puede guardar, lo dice y no finge que sí.
+  const anotar = (minutosAtras = 0) => anotarRegistro(minutosAtras, actualizar);
 
   // «Más…»: de 2 h a 24 h, de 15 en 15 minutos. La hora que se enseña es la que se guarda, así que se fija al abrir la hoja.
   function hojaMas() {
@@ -165,7 +148,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
       }
       hoja.cerrar();
       actualizar();
-      hojaDeAnimo(entrada, minutos);
+      hojaDeAnimo(entrada, minutos, actualizar);
     }
 
     pintar();
@@ -186,43 +169,6 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
       ),
     ];
     hoja = abrirHoja({ etiqueta: '¿Hace cuánto?', contenido });
-  }
-
-  function hojaDeAnimo(entrada, minutosAtras) {
-    const conRetraso = minutosAtras > 0;
-    let hoja = null;
-    const elegir = (animo) => () => {
-      const r = ponerAnimo(entrada.id, animo);
-      hoja.cerrar();
-      avisar(r.ok ? `Ánimo guardado: ${ANIMOS_ETIQUETA[animo]}.` : 'No se ha podido guardar el ánimo. El registro sigue guardado.');
-    };
-    const deshacer = () => {
-      const r = quitarEntrada(entrada.id);
-      hoja.cerrar();
-      actualizar();
-      avisar(r.ok ? 'Registro deshecho.' : 'No se ha podido deshacer el registro.');
-    };
-    const contenido = [
-      el(
-        'div',
-        { class: 'hoja-cabecera' },
-        el('div', { class: 'hoja-titulo' }, conRetraso ? `Registrado con retraso · hace ${sinSaltos(duracion(minutosAtras))}` : `Registrado · ${hora(entrada.ts)}`),
-        el('div', { class: 'hoja-sub' }, conRetraso ? `Hora anotada: ${horaConDia(entrada.ts)}.` : 'Anotado ahora.')
-      ),
-      el('div', { class: 'hoja-pregunta' }, '¿Cómo te sientes? ', el('span', {}, '(opcional)')),
-      el(
-        'div',
-        { class: 'animos' },
-        Object.keys(ANIMOS_ETIQUETA).map((animo) => el('button', { type: 'button', class: 'animo', onclick: elegir(animo) }, iconoAnimo(animo), ANIMOS_ETIQUETA[animo]))
-      ),
-      el(
-        'div',
-        { class: 'hoja-acciones' },
-        el('button', { type: 'button', class: 'enlace', onclick: deshacer }, 'Deshacer registro'),
-        el('button', { type: 'button', class: 'pildora', onclick: () => hoja.cerrar() }, 'Omitir')
-      ),
-    ];
-    hoja = abrirHoja({ etiqueta: 'Registro guardado', contenido });
   }
 
   actualizar();
