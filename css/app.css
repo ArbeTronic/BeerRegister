@@ -18,6 +18,10 @@
   --ambar-texto:#8A5A00;
   --salvia:#3F7F63;
   --salvia-texto:#2F6B4F;
+  --violeta:#7B5E86;              /* estimado por la app (gráficos) */
+  --violeta-texto:#5E4468;
+  --violeta-fondo:#F3EEF6;
+  --violeta-borde:#D5C8DC;
   --fuente:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 html{font-size:calc(100% * var(--ts));}
@@ -116,8 +120,8 @@ dialog.hoja:focus{outline:none;}   /* el foco empieza en la hoja (ver js/hojas.j
 dialog.hoja::backdrop{background:rgba(30,42,50,.45);}
 /* Un doble toque en el botón que abre la hoja no debe caer sobre lo que aparece bajo el dedo (por ejemplo, «Deshacer registro»):
    durante los primeros 400 ms la hoja no recibe toques. Solo toques: el teclado y los lectores de pantalla no se retrasan. */
-dialog.hoja[open]{animation:hoja-espera 0s linear 400ms backwards;}
-@keyframes hoja-espera{from{pointer-events:none;}}
+dialog.hoja[open]{animation:sin-toques 0s linear 400ms backwards;}
+@keyframes sin-toques{from{pointer-events:none;}}
 .hoja-cuerpo{padding:12px 24px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;}
 .hoja-asa{width:40px;height:4px;border-radius:2px;background:var(--pista);margin:0 auto 2px;}
 
@@ -139,3 +143,20 @@ dialog.hoja[open]{animation:hoja-espera 0s linear 400ms backwards;}
   box-shadow:0 8px 24px rgba(30,42,50,.25);
 }
 #aviso[hidden]{display:none;}
+/* Con un botón de acción («Deshacer»): texto a la izquierda y botón a la derecha. */
+#aviso.con-accion:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.aviso-accion{
+  flex:none;
+  min-height:44px;
+  padding:0 6px;
+  border:0;
+  background:none;
+  color:#F5F2EC;
+  font-weight:800;
+  text-decoration:underline;
+  cursor:pointer;
+}
+.aviso-accion:focus-visible{outline-color:#F5F2EC;}
+/* Mismo truco que en las hojas: un doble toque en «Guardar» no debe caer sobre «Deshacer», que sale justo debajo del dedo.
+   Durante los primeros 400 ms el botón no recibe toques (el aviso sí, así que el toque no atraviesa hacia lo de debajo). El teclado no se retrasa. */
+.aviso-accion{animation:sin-toques 0s linear 400ms backwards;}
