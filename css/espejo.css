@@ -14,6 +14,7 @@
 .espejo-sub{margin:0;font-size:1.0625rem;line-height:1.5;color:var(--tinta-suave);}
 
 .espejo-tarjeta,
+.tarjeta-extra,
 .reuniendo{
   padding:16px 14px;
   border:1px solid var(--linea);
@@ -110,3 +111,66 @@
 .reuniendo li + li{margin-top:6px;}
 .reuniendo-sobre{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
 .reuniendo p.reuniendo-titulo{font-size:1.125rem;line-height:1.35;font-weight:800;}
+
+/* Tarjetas de debajo de la gráfica: «Tus señales», el índice de autoengaño y la cobertura. Las barras son HTML: sus números y etiquetas
+   siguen el tamaño de letra. Barras azul grisáceo (#7C95A3) y, si el texto dice que destacan, azul marino. */
+.tarjeta-cab{display:flex;flex-direction:column;gap:4px;}
+.sobre{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
+.tarjeta-titulo{margin:0;font-size:1.125rem;font-weight:800;line-height:1.25;}
+.tarjeta-sub,.nota{margin:0;font-size:1rem;line-height:1.4;color:var(--tinta-suave);}
+.pista{flex:1;min-width:0;height:10px;border-radius:5px;background:var(--linea);}
+.pista.fina{flex:none;height:6px;border-radius:3px;}
+.relleno{height:100%;border-radius:inherit;}
+.relleno.marino{background:var(--marino);}
+.relleno.ambar{background:var(--ambar-texto);}
+.relleno.violeta{background:var(--violeta);}
+
+/* Tus señales */
+.espejo-senales{gap:16px;}
+.senal{display:flex;flex-direction:column;gap:6px;}
+.senal h3{margin:0;font-size:1rem;font-weight:700;line-height:1.3;}
+.barras-horas{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));column-gap:3px;align-items:end;height:56px;}
+.barra{height:calc(var(--h) * 56px);min-height:2px;border-radius:2px;background:#7C95A3;}
+.barra.pico{background:var(--marino);}
+.barra.vacia{height:2px;background:var(--control);}
+.barras-horas-eje{position:relative;height:1.25rem;}
+.barras-horas-eje span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-size:.8125rem;line-height:1.25;color:var(--tinta-suave);}
+.barras-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;align-items:end;}
+.dia-col{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.dia-valor,.dia-inicial{font-size:.8125rem;line-height:1.25;}
+.dia-valor{font-weight:700;color:var(--tinta);}
+.dia-inicial{color:var(--tinta-suave);}
+.dia-barra{width:min(30px,100%);height:calc(var(--h) * 54px);min-height:2px;border-radius:3px;background:#7C95A3;}
+.dia-barra.alta{background:var(--marino);}
+.animo-filas{display:flex;flex-direction:column;gap:8px;}
+.animo-fila{display:flex;align-items:center;gap:10px;}
+.animo-icono{flex:none;width:26px;height:26px;display:flex;color:var(--tinta);}
+.animo-icono svg{width:100%;height:100%;}
+.animo-nombre{flex:none;width:4rem;}
+.animo-fila .pista{background:#EAE3D3;}
+.animo-pct{flex:none;min-width:3rem;text-align:right;font-weight:700;}
+
+/* Índice de autoengaño: cada periodo en su recuadro, con la cifra del usuario (ámbar) y lo registrado (azul marino) a la par. */
+.espejo-indice .nota,.cobertura .nota{font-size:.9375rem;}
+.indice-filas{display:flex;flex-direction:column;gap:12px;}
+.indice-fila{padding:12px 14px;border:1px solid var(--linea);border-radius:14px;background:var(--fondo);display:flex;flex-direction:column;gap:8px;}
+.indice-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;}
+.indice-etiqueta{min-width:0;font-weight:700;overflow-wrap:break-word;}
+.chip{flex:none;padding:3px 10px;border-radius:999px;font-size:.875rem;font-weight:700;}
+.chip-acertaste{background:#E5F0E7;color:var(--salvia-texto);}
+.chip-subregistraste{background:#FFF0D2;color:#6B4500;}
+.chip-subestimaste{background:#F4E1D8;color:var(--terracota-texto);}
+.indice-barra{display:flex;align-items:center;gap:8px;}
+.indice-nombre{flex:none;width:5.75rem;font-size:.875rem;color:var(--tinta-suave);}
+.indice-num{flex:none;min-width:1.9rem;text-align:right;font-weight:700;}
+.indice-pie{display:flex;flex-direction:column;gap:4px;}
+.indice-resumen{line-height:1.4;}
+.espejo-indice > .pildora{align-self:stretch;}
+
+/* Cobertura de los últimos 30 días */
+.cobertura{padding:14px;border:1px solid var(--linea);border-radius:16px;background:var(--blanco);display:flex;flex-direction:column;gap:8px;}
+.cobertura-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.cobertura-nombre{margin:0;font-size:1rem;font-weight:700;line-height:1.3;}
+.cobertura-valor{flex:none;font-size:1.125rem;font-weight:800;}
+.cobertura-valor.violeta{color:var(--violeta-texto);}
+.cobertura-linea{height:1px;margin:4px 0;background:var(--linea);}

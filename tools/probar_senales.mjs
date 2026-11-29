@@ -24,6 +24,7 @@ test('por hora: los picos son lo que llega al 75 % del máximo propio, juntando 
   assert.equal(r.cuentas[13], 10);
   assert.equal(r.cuentas[3], 0);
   assert.deepEqual(r.picos, [13, 14, 20, 21, 22]);
+  assert.equal(r.afirma, true); // el texto dice que destacan, así que la pantalla los resalta
   assert.equal(r.texto, 'Registras sobre todo de 13 a 14 h y de 20 a 22 h.');
   assert.equal(r.aria, 'Registros por hora del día. ' + r.texto);
   // Un solo pico, y tres separados
@@ -33,8 +34,10 @@ test('por hora: los picos son lo que llega al 75 % del máximo propio, juntando 
 
 test('por hora: sin 7 días de datos no se afirma nada, y con todas las horas parejas, tampoco', () => {
   assert.equal(porHora(enHora(13, 5), POCO).texto, 'Todavía hay pocos datos para hablar de horas habituales: hacen falta 7 días (llevas 3).');
+  assert.equal(porHora(enHora(13, 5), POCO).afirma, false); // hay un pico, pero no se afirma: no se resalta
   const todas = Array.from({ length: 24 }, (_, h) => enHora(h, 1)).flat();
   assert.equal(porHora(todas, BIEN).texto, 'Tus registros se reparten a lo largo del día, sin horas que destaquen.');
+  assert.equal(porHora(todas, BIEN).afirma, false);
   assert.equal(porHora([], BIEN).max, 0);
 });
 
@@ -46,8 +49,9 @@ test('por día de la semana: lunes primero, porcentajes y los días que destacan
   assert.deepEqual(r.cuentas, cuentas);
   assert.deepEqual(r.porcentajes, [8, 9, 10, 14, 21, 24, 14]);
   assert.deepEqual(r.altos, [4, 5]); // 18 es el umbral (el 75 % de 24): viernes y sábado
+  assert.equal(r.afirma, true);
   assert.equal(r.texto, `Porcentaje de tus registros. Viernes y sábado reúnen el 45${NBSP}%.`);
-  assert.equal(r.aria, 'Porcentaje de registros por día de la semana. ' + r.texto);
+  assert.equal(r.aria, `Porcentaje de registros por día de la semana. Viernes y sábado reúnen el 45${NBSP}%.`); // sin repetir «Porcentaje de tus registros»
   // Un día solo, y tres
   assert.equal(porDia([...enHora(9, 10, 21), ...enHora(9, 2, 16)], BIEN).texto, `Porcentaje de tus registros. El sábado reúne el 83${NBSP}%.`);
   const tres = porDia([...enHora(9, 6, 20), ...enHora(9, 6, 21), ...enHora(9, 6, 22), ...enHora(9, 1, 16)], BIEN);
@@ -56,8 +60,10 @@ test('por día de la semana: lunes primero, porcentajes y los días que destacan
 
 test('por día de la semana: con pocos datos o con días parejos no se afirma nada', () => {
   assert.equal(porDia(enHora(9, 3, 20), POCO).texto, 'Porcentaje de tus registros. Todavía hay pocos datos para hablar de días habituales: hacen falta 7 días (llevas 3).');
+  assert.equal(porDia(enHora(9, 3, 20), POCO).afirma, false);
   const parejos = Array.from({ length: 7 }, (_, i) => enHora(9, 4, 16 + i)).flat();
   assert.equal(porDia(parejos, BIEN).texto, 'Porcentaje de tus registros. Se reparten de forma pareja entre los días de la semana.');
+  assert.equal(porDia(parejos, BIEN).afirma, false);
 });
 
 test('ánimo: solo cuentan los registros con ánimo anotado, y se reparten entre ellos', () => {

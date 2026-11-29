@@ -26,6 +26,8 @@ const FILES = [
   './js/hoy.js',
   './js/espejo.js',
   './js/grafica.js',
+  './js/espejo-senales.js',
+  './js/espejo-tarjetas.js',
   './js/espejo-pantalla.js',
 ];
 

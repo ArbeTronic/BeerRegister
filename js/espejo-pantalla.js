@@ -1,11 +1,16 @@
 // Marea · pantalla Espejo (bloque 2 de la maqueta).
-// Por ahora: título y frase según la intención, selector de periodo (Hoy, Semana, Mes y Todo), lectura, gráfica con sus capas y leyenda,
-// y la tarjeta «Reuniendo datos» mientras no hay nada. Faltan, en pasos siguientes: «Tus señales», el índice de autoengaño y la cobertura.
-// Las cuentas están en js/espejo.js y el dibujo en js/grafica.js; aquí solo se leen los datos y se ponen los textos.
+// Título y frase según la intención, selector de periodo (Hoy, Semana, Mes y Todo), lectura, gráfica con sus capas y leyenda; debajo,
+// «Tus señales», el índice de autoengaño y la cobertura; y la tarjeta «Reuniendo datos» mientras no hay nada. Faltan el chequeo de la
+// mañana y los botones de ciencia (no hay referencia comprobada todavía).
+// Las cuentas están en js/espejo.js y js/espejo-senales.js, el dibujo de la gráfica en js/grafica.js y el de las tarjetas en
+// js/espejo-tarjetas.js; aquí solo se leen los datos y se ponen los textos.
 import { el } from './dom.js';
 import { leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
-import { PERIODOS, modeloDe } from './espejo.js';
+import { PERIODOS, modeloDe, referencia } from './espejo.js';
+import { animo, cobertura, indice, porDia, porHora } from './espejo-senales.js';
+import { crearCobertura, crearIndice, crearSenales } from './espejo-tarjetas.js';
 import { crearGrafica } from './grafica.js';
+import { hojaDePeriodo } from './hoja-periodo.js';
 import { colorAguja, colorTexto } from './ritmo.js';
 
 const GRIS = '#8E887A';
@@ -66,7 +71,20 @@ export function montarEspejo(contenedor) {
     leyenda
   );
   const reuniendo = tarjetaReuniendo();
-  contenedor.replaceChildren(el('div', { class: 'espejo' }, el('header', { class: 'espejo-cab' }, el('h1', {}, 'Espejo'), subtitulo), reuniendo, tarjeta));
+  const senales = crearSenales();
+  const tarjetaIndice = crearIndice({ alMarcar: () => hojaDePeriodo({ alCambiar: actualizar }) });
+  const tarjetaCobertura = crearCobertura();
+  const pantalla = el(
+    'div',
+    { class: 'espejo' },
+    el('header', { class: 'espejo-cab' }, el('h1', {}, 'Espejo'), subtitulo),
+    reuniendo,
+    tarjeta,
+    senales.nodo,
+    tarjetaIndice.nodo,
+    tarjetaCobertura.nodo
+  );
+  contenedor.replaceChildren(pantalla);
 
   function elegir(id) {
     elegido = id;
@@ -82,8 +100,13 @@ export function montarEspejo(contenedor) {
     const vacio = registros.length === 0 && periodos.length === 0;
     subtitulo.textContent = vacio ? SUBTITULO_VACIO : SUBTITULOS[ajustes.intencion] || SUBTITULOS.observar;
     reuniendo.hidden = !vacio;
-    tarjeta.hidden = vacio;
+    for (const nodo of [tarjeta, senales.nodo, tarjetaIndice.nodo, tarjetaCobertura.nodo]) nodo.hidden = vacio;
     if (vacio) return;
+    // Con la intención «Entender», lo primero son las señales; con las demás, la gráfica. Se mueve el nodo, no se reordena con CSS,
+    // para que el orden de lectura y de tabulación sea el que se ve. Solo se mueve si hace falta (un nodo movido pierde el foco).
+    if (ajustes.intencion === 'entender') {
+      if (senales.nodo.nextElementSibling !== tarjeta) pantalla.insertBefore(senales.nodo, tarjeta);
+    } else if (tarjeta.nextElementSibling !== senales.nodo) pantalla.insertBefore(senales.nodo, tarjeta.nextElementSibling);
 
     const m = modeloDe(elegido, { registros, periodos, ahora, habito: ajustes.habito });
     const l = m.lectura;
@@ -107,6 +130,12 @@ export function montarEspejo(contenedor) {
     leyenda.replaceChildren(
       ...m.leyenda.map((item) => el('div', { class: 'leyenda-item' }, el('span', { class: 'muestra m-' + item.clave, 'aria-hidden': 'true' }), el('span', {}, item.texto)))
     );
+
+    // Las tarjetas de debajo usan todo el historial, no el periodo elegido.
+    const ref = referencia(registros, ahora);
+    senales.poner({ hora: porHora(registros, ref), dia: porDia(registros, ref), animo: animo(registros) });
+    tarjetaIndice.poner(indice(periodos, registros, ahora));
+    tarjetaCobertura.poner(cobertura(registros, periodos, ahora, ajustes.habito));
   }
 
   actualizar();

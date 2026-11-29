@@ -39,11 +39,13 @@ export function porHora(registros, ref) {
   for (const r of registros) cuentas[Math.min(23, Math.floor(horaDelDia(r.ts)))] += 1;
   const picos = destacados(cuentas);
   const rangos = agrupar(picos);
+  // `afirma`: el texto dice que hay horas que destacan; solo entonces la pantalla las resalta (no se resalta lo que el texto no afirma).
+  const afirma = ref.ok && picos.length > 0 && picos.length <= 12;
   let texto;
   if (!ref.ok) texto = pocosDatos('horas habituales', ref);
-  else if (picos.length === 0 || picos.length > 12) texto = 'Tus registros se reparten a lo largo del día, sin horas que destaquen.';
+  else if (!afirma) texto = 'Tus registros se reparten a lo largo del día, sin horas que destaquen.';
   else texto = `Registras sobre todo ${unirY(rangos.map(([a, b]) => (a === b ? `a las ${a} h` : `de ${a} a ${b} h`)))}.`;
-  return { cuentas, max: Math.max(...cuentas), picos, texto, aria: `Registros por hora del día. ${texto}` };
+  return { cuentas, max: Math.max(...cuentas), picos, afirma, texto, aria: `Registros por hora del día. ${texto}` };
 }
 
 // Registros por día de la semana (lunes primero) y su porcentaje.
@@ -53,15 +55,16 @@ export function porDia(registros, ref) {
   const total = suma(cuentas);
   const porcentajes = cuentas.map((c) => (total ? Math.round((c / total) * 100) : 0));
   const altos = destacados(cuentas);
+  const afirma = ref.ok && altos.length > 0 && altos.length < 7; // como en porHora: solo se resalta lo que el texto afirma
   let texto;
   if (!ref.ok) texto = pocosDatos('días habituales', ref);
-  else if (altos.length === 0 || altos.length === 7) texto = 'Se reparten de forma pareja entre los días de la semana.';
+  else if (!afirma) texto = 'Se reparten de forma pareja entre los días de la semana.';
   else {
     const parte = Math.round((suma(altos.map((i) => cuentas[i])) / total) * 100);
     texto = altos.length === 1 ? `El ${DIAS_SEMANA[altos[0]]} reúne el ${parte}${PCT}.` : `${mayuscula(unirY(altos.map((i) => DIAS_SEMANA[i])))} reúnen el ${parte}${PCT}.`;
   }
-  texto = 'Porcentaje de tus registros. ' + texto;
-  return { cuentas, porcentajes, max: Math.max(...cuentas), altos, texto, aria: `Porcentaje de registros por día de la semana. ${texto}` };
+  // Para lectores de pantalla, la descripción de la gráfica ya dice «porcentaje de registros»: no se repite delante de la frase.
+  return { cuentas, porcentajes, max: Math.max(...cuentas), altos, afirma, texto: 'Porcentaje de tus registros. ' + texto, aria: `Porcentaje de registros por día de la semana. ${texto}` };
 }
 
 // Ánimo anotado al registrar: qué parte de los registros lo tiene y cómo se reparte entre los que sí.

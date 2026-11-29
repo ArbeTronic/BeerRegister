@@ -38,7 +38,8 @@ const NOTA_ESTIMADO =
 const entre = (r) => (r.max > r.min ? `entre ${r.min} y ${r.max}` : null);
 const NOTA_CIFRA_SIN_TRAMO = 'Si ese periodo ya tiene registros, tu cifra se compara con ellos en el índice. Si no, cuenta como estimada por ti.';
 
-export function hojaDePeriodo() {
+// alCambiar (opcional): lo llama cuando se guarda o se quita un periodo, para que la pantalla que la abrió (Espejo) vuelva a leer los datos.
+export function hojaDePeriodo({ alCambiar } = {}) {
   const habito = leerAjustes().habito;
   // La hoja es modal: mientras está abierta nada cambia los datos, así que se leen una vez.
   const registros = leerRegistros(habito);
@@ -172,6 +173,7 @@ export function hojaDePeriodo() {
   function deshacer(id) {
     const r = quitarEntrada(id);
     avisar(r.ok ? 'Periodo quitado.' : 'No se ha podido quitar el periodo.');
+    if (r.ok && alCambiar) alCambiar();
   }
 
   function guardar() {
@@ -189,6 +191,7 @@ export function hojaDePeriodo() {
     }
     hoja.cerrar();
     avisar(textoDeLoGuardado(t, cantidad), 6000, { texto: 'Deshacer', alPulsar: () => deshacer(r.entrada.id) });
+    if (alCambiar) alCambiar();
   }
 
   const elegirTramo = (id) => () => {

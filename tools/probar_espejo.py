@@ -44,19 +44,21 @@ def ms(a, m, d, h=0, mi=0):
 MIERCOLES = {(11, 18): [(20, 0), (21, 0)], (11, 11): [(20, 0), (20, 30), (21, 0)], (11, 4): [(20, 0), (21, 0)], (10, 28): [(20, 0)], (10, 21): [(20, 0), (21, 0)]}
 
 
-def registro(ts, habito='alcohol'):
-    return {'id': f'ej{ts}', 'tipo': 'registro', 'habito': habito, 'ts': ts, 'origen': 'exacta', 'animo': None}
+def registro(ts, habito='alcohol', animo=None):
+    return {'id': f'ej{ts}', 'tipo': 'registro', 'habito': habito, 'ts': ts, 'origen': 'exacta', 'animo': animo}
 
 
+# Ánimo anotado en 34 de los 92 registros: lunes 13:30 «bien» (8), martes 13:30 «normal» (8), viernes y sábado 21:45 «tenso» (14) y los
+# miércoles a las 21:00 «mal» (4). Los demás, sin ánimo.
 def historial():
     r = []
     d = datetime.date(2026, 10, 4)
     while d <= datetime.date(2026, 11, 24):
-        r.append(registro(ms(d.year, d.month, d.day, 13, 30)))
+        r.append(registro(ms(d.year, d.month, d.day, 13, 30), animo={0: 'bien', 1: 'normal'}.get(d.weekday())))
         if d.weekday() in (4, 5):  # viernes y sábado
-            r += [registro(ms(d.year, d.month, d.day, 20, 15)), registro(ms(d.year, d.month, d.day, 21, 45))]
+            r += [registro(ms(d.year, d.month, d.day, 20, 15)), registro(ms(d.year, d.month, d.day, 21, 45), animo='tenso')]
         for h, mi in MIERCOLES.get((d.month, d.day), []):
-            r.append(registro(ms(d.year, d.month, d.day, h, mi)))
+            r.append(registro(ms(d.year, d.month, d.day, h, mi), animo='mal' if (h, mi) == (21, 0) else None))
         d += datetime.timedelta(days=1)
     r += [registro(ms(2026, 11, 25, 13, 30)), registro(ms(2026, 11, 25, 18, 40))]
     return r
@@ -175,6 +177,88 @@ MEDIDAS = r"""() => {
   };
 }"""
 
+TARJETAS = r"""() => {
+  const t = (e) => (e ? e.textContent.replace(/[\s ]+/g, ' ').trim() : null);
+  const q = (s, raiz = document) => raiz.querySelector(s);
+  const qa = (s, raiz = document) => [...raiz.querySelectorAll(s)];
+  const visible = (e) => !!e && e.getClientRects().length > 0;
+  const alto = (e) => Math.round(parseFloat(getComputedStyle(e).height) * 100) / 100;
+  const sen = q('.espejo-senales'), ind = q('.espejo-indice'), cob = q('.cobertura');
+  const notas = qa('.nota', sen);
+  return {
+    orden: qa('.espejo > *').map((e) => e.classList[0] || e.tagName.toLowerCase()),
+    visibles: [visible(sen), visible(ind), visible(cob)],
+    senales: {
+      sobre: t(q('.sobre', sen)), titulo: t(q('.tarjeta-titulo', sen)), sub: t(q('.tarjeta-sub', sen)), subtitulos: qa('.senal h3', sen).map(t),
+      horas: {
+        n: qa('.barras-horas .barra').length, picos: qa('.barras-horas .barra').flatMap((e, i) => (e.classList.contains('pico') ? [i] : [])),
+        vacias: qa('.barras-horas .barra.vacia').length, alturas: qa('.barras-horas .barra').map(alto), aria: q('.barras-horas').getAttribute('aria-label'),
+        role: q('.barras-horas').getAttribute('role'), eje: qa('.barras-horas-eje span').map(t), nota: t(notas[0]),
+      },
+      dias: {
+        valores: qa('.dia-valor').map(t), iniciales: qa('.dia-inicial').map(t), altas: qa('.dia-barra').flatMap((e, i) => (e.classList.contains('alta') ? [i] : [])),
+        alturas: qa('.dia-barra').map(alto), aria: q('.barras-dias').getAttribute('aria-label'), nota: t(notas[1]),
+      },
+      animo: { visible: visible(q('.animo-filas')), filas: qa('.animo-fila').map((f) => [t(q('.animo-nombre', f)), t(q('.animo-pct', f)), q('.relleno', f).style.width, !!q('.animo-icono svg', f)]), nota: t(notas[2]) },
+    },
+    indice: {
+      sobre: t(q('.sobre', ind)), titulo: t(q('.tarjeta-titulo', ind)), sub: t(q('.tarjeta-sub', ind)),
+      filas: qa('.indice-fila', ind).map((f) => ({
+        etiqueta: t(q('.indice-etiqueta', f)), chip: t(q('.chip', f)), claseChip: q('.chip', f).className,
+        barras: qa('.indice-barra', f).map((b) => [t(q('.indice-nombre', b)), t(q('.indice-num', b)), q('.relleno', b).style.width, q('.relleno', b).className]),
+        nota: t(q('.nota', f)),
+      })),
+      vacio: visible(q('.indice-vacio', ind)) ? t(q('.indice-vacio', ind)) : null,
+      resumen: visible(q('.indice-resumen', ind)) ? t(q('.indice-resumen', ind)) : null,
+      base: visible(q('.indice-pie .nota', ind)) ? t(q('.indice-pie .nota', ind)) : null,
+      boton: t(q('.pildora', ind)),
+    },
+    cobertura: { nombres: qa('.cobertura-nombre', cob).map(t), valores: qa('.cobertura-valor', cob).map(t), anchos: qa('.relleno', cob).map((e) => e.style.width), notas: qa('.nota', cob).map(t) },
+  };
+}"""
+
+# Las tarjetas de debajo de la gráfica: que nada se salga de su tarjeta ni se corte, que las etiquetas no se pisen y que las pistas no se queden en nada.
+MEDIDAS_TARJETAS = r"""() => {
+  const caja = (e) => e.getBoundingClientRect();
+  const seguidos = (lista) => { let pisan = 0; for (let i = 1; i < lista.length; i++) if (lista[i].left < lista[i - 1].right - 0.5) pisan += 1; return pisan; };
+  const de = (sel) => {
+    const c = document.querySelector(sel);
+    if (!c || c.getClientRects().length === 0) return null;
+    const cr = caja(c);
+    const fuera = [...c.querySelectorAll('*')].filter((e) => e.getClientRects().length && caja(e).width > 0 && (caja(e).left < cr.left - 0.5 || caja(e).right > cr.right + 0.5)).length;
+    const cortados = [...c.querySelectorAll('.chip, .indice-nombre, .indice-num, .indice-etiqueta, .animo-nombre, .animo-pct, .cobertura-valor, .dia-valor, .dia-inicial')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ': ' + e.textContent.trim());
+    return { fuera, cortados };
+  };
+  const pistas = [...document.querySelectorAll('.animo-fila .pista, .indice-barra .pista')].filter((e) => e.getClientRects().length).map((e) => caja(e).width);
+  return {
+    senales: de('.espejo-senales'), indice: de('.espejo-indice'), cobertura: de('.cobertura'),
+    horizontal: document.documentElement.scrollWidth > document.documentElement.clientWidth || document.getElementById('pantalla').scrollWidth > document.getElementById('pantalla').clientWidth,
+    ejeHorasPisan: seguidos([...document.querySelectorAll('.barras-horas-eje span')].map(caja)),
+    valoresDiasPisan: seguidos([...document.querySelectorAll('.dia-valor')].map(caja)),
+    pistaMinima: pistas.length ? Math.min(...pistas) : null,
+    barrasHoras: caja(document.querySelector('.barras-horas')).width,
+  };
+}"""
+
+
+def luminancia(rgb):
+    def lin(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
+
+
+def razon(a, b):
+    la, lb = sorted([luminancia(a), luminancia(b)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def fondo_de(p, sel):
+    """Color de fondo (rgb) del primer elemento que cumple el selector."""
+    c = p.evaluate("(s) => getComputedStyle(document.querySelector(s)).backgroundColor", sel)
+    return [int(x) for x in re.findall(r'\d+', c)[:3]]
+
+
 with servidor() as base:
     # ---------- 1. Sin datos: «Reuniendo datos»
     with navegador(base) as s:
@@ -187,6 +271,7 @@ with servidor() as base:
                                       'Tu ritmo por día, semana y mes', 'Las horas y los días en que más registras', 'La diferencia entre lo que recuerdas y lo que anotaste'],
                           'y dice lo de la maqueta, sin el «Guiño» (ese irá aparte y apagable)')
         bien &= comprobar(limpio(p.locator('h1').inner_text()) == 'Espejo', 'el título de la pantalla es «Espejo»')
+        bien &= comprobar(p.locator('.espejo-senales').is_hidden() and p.locator('.espejo-indice').is_hidden() and p.locator('.cobertura').is_hidden(), 'sin datos tampoco se ven «Tus señales», el índice ni la cobertura')
         p.screenshot(path=str(CAPTURAS / '0_reuniendo.png'))
 
     # ---------- 2. Con datos: los cuatro periodos
@@ -267,10 +352,80 @@ with servidor() as base:
         p.wait_for_selector('.espejo')
         bien &= comprobar(leer(p)['pulsado'] == 'Mes', 'al volver a Espejo sigue elegido el periodo que se dejó')
 
+        # Las tarjetas de debajo usan todo el historial, no el periodo elegido. Cuentas a mano con los 92 registros:
+        #  horas: a las 13 h hay 53 (52 diarios y el de hoy), a las 20 h 20, a las 21 h 18 y a las 18 h 1; solo las 13 h llegan al 75 % de 53 (39,75).
+        #  días: lun 8, mar 8, mié 19, jue 7, vie 21, sáb 21 y dom 8 → 9, 9, 21, 8, 23, 23 y 9 %; destacan mié, vie y sáb (≥ 15,75): 61 de 92 = 66 %.
+        #  ánimo: 34 de 92 (37 %) → bien 8 (24 %), normal 8 (24 %), tenso 14 (41 %), mal 4 (12 %).
+        tj = p.evaluate(TARJETAS)
+        bien &= comprobar(tj['orden'] == ['espejo-cab', 'reuniendo', 'espejo-tarjeta', 'espejo-senales', 'espejo-indice', 'cobertura'], f'orden de la pantalla: gráfica, señales, índice y cobertura · {tj["orden"]}')
+        bien &= comprobar(tj['visibles'] == [True, True, True], 'las tres tarjetas de debajo se ven')
+        se = tj['senales']
+        bien &= comprobar([se['sobre'], se['titulo'], se['sub']] == ['Tus señales', 'Cuándo registras', 'Todo tu historial, sin importar el periodo elegido.'], f'señales: cabecera · {se["sobre"]} / {se["titulo"]} / {se["sub"]}')
+        bien &= comprobar(se['subtitulos'] == ['Por hora del día', 'Por día de la semana', 'Ánimo al registrar'], f'señales: los tres bloques · {se["subtitulos"]}')
+        ho = se['horas']
+        bien &= comprobar(ho['n'] == 24 and ho['eje'] == ['0', '6', '12', '18', '23'] and ho['role'] == 'img', f'horas: 24 barras y el eje 0, 6, 12, 18 y 23 · {ho["n"]} / {ho["eje"]}')
+        bien &= comprobar(ho['picos'] == [13] and ho['vacias'] == 20, f'horas: solo destaca la de las 13 h y hay 20 horas sin registros · picos {ho["picos"]}, vacías {ho["vacias"]}')
+        al = ho['alturas']
+        bien &= comprobar(al[13] == 56 and abs(al[20] - 21.13) < .05 and abs(al[21] - 19.02) < .05 and al[18] == 2 and al[3] == 2, f'horas: alturas 56 (53 registros), 21,1 (20), 19,0 (18) y 2 (la de 1 registro y las vacías no desaparecen) · {al[13]}, {al[20]}, {al[21]}, {al[18]}, {al[3]}')
+        bien &= comprobar(ho['nota'] == 'Registras sobre todo a las 13 h.' and limpio(ho['aria']) == 'Registros por hora del día. Registras sobre todo a las 13 h.', f'horas: la nota y la descripción para lectores · {ho["nota"]} / {ho["aria"]}')
+        di = se['dias']
+        bien &= comprobar(di['valores'] == ['9', '9', '21', '8', '23', '23', '9'] and di['iniciales'] == ['L', 'M', 'X', 'J', 'V', 'S', 'D'], f'días: 9, 9, 21, 8, 23, 23 y 9 % de lunes a domingo · {di["valores"]} / {di["iniciales"]}')
+        bien &= comprobar(di['altas'] == [2, 4, 5], f'días: destacan miércoles, viernes y sábado · {di["altas"]}')
+        bien &= comprobar(all(abs(a - b) < .05 for a, b in zip(di['alturas'], [20.57, 20.57, 48.86, 18, 54, 54, 20.57])), f'días: alturas proporcionales al máximo (21 registros = 54 px) · {di["alturas"]}')
+        bien &= comprobar(limpio(di['nota']) == 'Porcentaje de tus registros. Miércoles, viernes y sábado reúnen el 66 %.' and limpio(di['aria']) == 'Porcentaje de registros por día de la semana. Miércoles, viernes y sábado reúnen el 66 %.', f'días: la nota y la descripción para lectores · {di["nota"]} / {di["aria"]}')
+        an = se['animo']
+        bien &= comprobar(an['visible'] and an['filas'] == [['Bien', '24 %', '24%', True], ['Normal', '24 %', '24%', True], ['Tenso', '41 %', '41%', True], ['Mal', '12 %', '12%', True]], f'ánimo: Bien 24, Normal 24, Tenso 41 y Mal 12 % (con su cara) · {an["filas"]}')
+        bien &= comprobar(an['nota'] == 'Solo cuentan los registros con ánimo anotado (37 %).', f'ánimo: dice que solo cuentan los registros con ánimo (34 de 92, 37 %) · {an["nota"]}')
+        ix = tj['indice']
+        bien &= comprobar([ix['sobre'], ix['titulo'], ix['sub']] == ['Índice de autoengaño', 'Lo que recuerdas, frente a lo que anotaste', 'Estima un periodo pasado de memoria y la app lo compara con lo que registraste entonces.'], f'índice: cabecera · {ix["titulo"]}')
+        bien &= comprobar(len(ix['filas']) == 2 and ix['vacio'] is None, f'índice: dos periodos comparados (los otros dos son huecos, sin cifra tuya) · {len(ix["filas"])}')
+        f1, f2 = (ix['filas'] + [{}, {}])[:2]
+        bien &= comprobar(f1.get('etiqueta') == '20–21 nov' and f1.get('chip') == 'Acertaste' and f1.get('claseChip') == 'chip chip-acertaste' and f1.get('barras') == [['Estimaste', '6', '100%', 'relleno ambar'], ['Registraste', '6', '100%', 'relleno marino']] and f1.get('nota') == 'Coincide con lo que anotaste en su momento.', f'índice, 1.ª fila: 20–21 nov, 6 frente a 6, «Acertaste» · {f1}')
+        bien &= comprobar(f2.get('etiqueta') == '8–17 oct' and f2.get('chip') == 'Subregistraste' and f2.get('barras') == [['Estimaste', '20', '100%', 'relleno ambar'], ['Registraste', '18', '90%', 'relleno marino']] and f2.get('nota') == 'Estimaste 2 por encima de lo que anotaste: puede que falten registros.', f'índice, 2.ª fila: 8–17 oct, 20 frente a 18, «Subregistraste» · {f2}')
+        bien &= comprobar(ix['resumen'] == 'Por debajo de lo registrado: 0 · Por encima: 1 · Coinciden: 1.' and ix['base'] == 'Basado en tus últimas 2 estimaciones.' and ix['boton'] == 'Marcar un periodo', f'índice: resumen, base y botón · {ix["resumen"]} / {ix["base"]} / {ix["boton"]}')
+        co = tj['cobertura']
+        bien &= comprobar(co['nombres'] == ['Cobertura de los últimos 30 días', 'Parte estimada por la app'] and co['valores'] == ['100 %', '4 %'] and co['anchos'] == ['100%', '4%'], f'cobertura: 100 % de los días y 4 % estimado (≈2 de 57) · {co["valores"]} / {co["anchos"]}')
+        bien &= comprobar(co['notas'] == ['Días con algún registro o con un periodo marcado. Con más cobertura, el espejo es más fiable.', 'De las 57 bebidas de los últimos 30 días, ≈2 son estimadas por la app. Cuanto mayor es esta parte, menos fiable es la cifra.'], f'cobertura: las dos frases · {co["notas"]}')
+        elegir(p, 'Semana')
+        bien &= comprobar(p.evaluate(TARJETAS) == tj, 'las tarjetas de debajo no cambian al cambiar de periodo (usan todo el historial)')
+        # Barras: contraste con el fondo de la tarjeta (elementos gráficos: mínimo 3)
+        for sel, nombre in [('.barra:not(.pico):not(.vacia)', 'barra de hora'), ('.barra.pico', 'barra de hora que destaca'), ('.barra.vacia', 'raya de hora sin registros'), ('.dia-barra:not(.alta)', 'barra de día'), ('.dia-barra.alta', 'barra de día que destaca'), ('.animo-fila .relleno', 'relleno del ánimo'), ('.indice-barra .relleno.ambar', 'relleno de lo que estimaste'), ('.indice-barra .relleno.marino', 'relleno de lo registrado'), ('.cobertura .relleno.violeta', 'relleno de lo estimado por la app')]:
+            r = razon(fondo_de(p, sel), [255, 255, 255])
+            bien &= comprobar(r >= 3, f'contraste gráfico de la {nombre} con la tarjeta: {r:.1f} (mínimo 3)')
+        p.locator('.espejo-senales').screenshot(path=str(CAPTURAS / '6_senales.png'))
+        p.locator('.espejo-indice').screenshot(path=str(CAPTURAS / '7_indice.png'))
+        p.locator('.cobertura').screenshot(path=str(CAPTURAS / '8_cobertura.png'))
+
         # Contraste de los textos nuevos (AA: 4,5)
-        for sel, nombre in [('.lectura-delta .texto', 'la diferencia con tu media'), ('.lectura-partes .app', 'lo estimado por la app'), ('.lectura-sub', 'el texto de la media'), ('.g-xl', 'los números del eje'), ('.leyenda-item', 'la leyenda'), ('.periodos button[aria-pressed="false"]', 'un botón de periodo sin elegir'), ('.periodos button[aria-pressed="true"]', 'el botón de periodo elegido')]:
+        for sel, nombre in [('.lectura-delta .texto', 'la diferencia con tu media'), ('.lectura-partes .app', 'lo estimado por la app'), ('.lectura-sub', 'el texto de la media'), ('.g-xl', 'los números del eje'), ('.leyenda-item', 'la leyenda'), ('.periodos button[aria-pressed="false"]', 'un botón de periodo sin elegir'), ('.periodos button[aria-pressed="true"]', 'el botón de periodo elegido'),
+                            ('.espejo-senales .sobre', 'el rótulo de «Tus señales»'), ('.tarjeta-sub', 'la frase bajo el título de una tarjeta'), ('.senal .nota', 'la nota de una señal'), ('.barras-horas-eje span', 'los números de las horas'), ('.dia-valor', 'el porcentaje de un día'), ('.dia-inicial', 'la inicial de un día'),
+                            ('.animo-nombre', 'el nombre de un ánimo'), ('.animo-pct', 'el porcentaje de un ánimo'), ('.chip-acertaste', 'el distintivo «Acertaste»'), ('.chip-subregistraste', 'el distintivo «Subregistraste»'), ('.indice-etiqueta', 'el nombre de un periodo'), ('.indice-nombre', '«Estimaste» o «Registraste»'),
+                            ('.indice-num', 'la cifra de un periodo'), ('.indice-fila .nota', 'la nota de un periodo'), ('.indice-resumen', 'el resumen del índice'), ('.indice-pie .nota', 'la base del índice'), ('.espejo-indice .pildora', 'el botón «Marcar un periodo»'), ('.cobertura-nombre', 'el nombre de la cobertura'), ('.cobertura-valor:not(.violeta)', 'el porcentaje de cobertura'), ('.cobertura-valor.violeta', 'el porcentaje estimado'), ('.cobertura .nota', 'la nota de la cobertura')]:
             r = p.evaluate(CONTRASTE, sel)
             bien &= comprobar(r is not None and r >= 4.5, f'contraste de {nombre}: {r:.1f} (mínimo 4,5)' if r else f'contraste de {nombre}: no se pudo medir')
+
+        # Marcar un periodo desde Espejo: el índice se pone al día al guardar y al deshacer, y el foco vuelve al botón
+        p.locator('.espejo-indice .pildora').click()
+        p.wait_for_selector('dialog.hoja[open]')
+        p.wait_for_timeout(500)  # durante los primeros 400 ms las hojas no admiten toques
+        p.locator('dialog[open] .opcion', has_text=re.compile('^Ayer$')).click()
+        p.locator('dialog[open] button.principal').click()
+        p.wait_for_function("() => document.querySelectorAll('.indice-fila').length === 3")
+        ix = p.evaluate(TARJETAS)['indice']
+        bien &= comprobar(p.locator('dialog.hoja[open]').count() == 0, 'al guardar se cierra la hoja')
+        bien &= comprobar([f['etiqueta'] for f in ix['filas']] == ['Ayer · mar 24 nov', '20–21 nov', '8–17 oct'] and ix['filas'][0]['chip'] == 'Acertaste' and ix['filas'][0]['barras'][0][1] == '1' and ix['filas'][0]['barras'][1][1] == '1', f'el índice pasa a tener «Ayer» (1 frente a 1) arriba, sin volver a abrir Espejo · {[f["etiqueta"] for f in ix["filas"]]}')
+        bien &= comprobar(ix['resumen'] == 'Por debajo de lo registrado: 0 · Por encima: 1 · Coinciden: 2.' and ix['base'] == 'Basado en tus últimas 3 estimaciones.', f'y el resumen y la base se actualizan · {ix["resumen"]} / {ix["base"]}')
+        bien &= comprobar(p.evaluate("document.activeElement === document.querySelector('.espejo-indice .pildora')"), 'el foco vuelve al botón «Marcar un periodo»')
+        bien &= comprobar(leer(p)['pulsado'] == 'Semana', 'y el periodo elegido en la gráfica no cambia')
+        p.clock.run_for(50)  # el texto del aviso se escribe en el siguiente cuadro de animación, y el reloj de la prueba está parado
+        bien &= comprobar(limpio(p.locator('#aviso').inner_text()) == 'Guardado: 1 bebida en ese periodo. Si ya había registros, se compara con ellos. Deshacer', f'el aviso es el mismo que en Hoy, con «Deshacer» · {limpio(p.locator("#aviso").inner_text())}')
+        p.wait_for_timeout(500)  # el botón del aviso no admite toques los primeros 400 ms
+        p.locator('#aviso .aviso-accion').click()
+        p.wait_for_function("() => document.querySelectorAll('.indice-fila').length === 2")
+        bien &= comprobar(p.evaluate(TARJETAS)['indice'] == tj['indice'], '«Deshacer» devuelve el índice a como estaba (dos periodos)')
+        p.clock.run_for(50)
+        bien &= comprobar(limpio(p.locator('#aviso').inner_text()) == 'Periodo quitado.', 'y el aviso dice «Periodo quitado.»')
+        p.screenshot(path=str(CAPTURAS / '9_tras_deshacer.png'))
 
         bien &= comprobar(not s.errores, 'sin errores ni avisos en la consola' + (f' · {s.errores}' if s.errores else ''))
         bien &= comprobar(not s.fuera_de_origen(), 'ninguna petición fuera del propio origen' + (f' · {s.fuera_de_origen()}' if s.fuera_de_origen() else ''))
@@ -280,11 +435,33 @@ with servidor() as base:
         s.contexto.add_init_script(sembrar(historial() + PERIODOS, {'habito': 'alcohol', 'intencion': 'dejarlo'}))
         p = abrir(s)
         bien &= comprobar(limpio(p.locator('.espejo-sub').inner_text()) == 'Tus días y tu tendencia, sin contador a cero.', 'con la intención «Dejarlo», la frase cambia')
+        bien &= comprobar(p.evaluate(TARJETAS)['orden'] == ['espejo-cab', 'reuniendo', 'espejo-tarjeta', 'espejo-senales', 'espejo-indice', 'cobertura'], 'con «Dejarlo» sigue primero la gráfica y luego las señales')
+    with navegador(base) as s:
+        # «Entender»: las señales van antes que la gráfica (en el propio orden de la pantalla, no solo a la vista). Con un tercer periodo, el índice
+        # enseña los tres distintivos: 2–3 nov son 2 registrados (1 el lunes y 1 el martes) frente a tu 1 → «Subestimaste».
+        s.contexto.add_init_script(sembrar(historial() + PERIODOS + [marcar('pe3', 'periodo', ms(2026, 11, 2), ms(2026, 11, 4), 1)], {'habito': 'alcohol', 'intencion': 'entender'}))
+        p = abrir(s)
+        bien &= comprobar(limpio(p.locator('.espejo-sub').inner_text()) == 'Tus señales: cuándo y cómo te sientes.', 'con la intención «Entender», la frase cambia')
+        tj = p.evaluate(TARJETAS)
+        bien &= comprobar(tj['orden'] == ['espejo-cab', 'reuniendo', 'espejo-senales', 'espejo-tarjeta', 'espejo-indice', 'cobertura'], f'con «Entender» van primero las señales, y en ese orden se leen y se tabulan · {tj["orden"]}')
+        ix = tj['indice']
+        bien &= comprobar([f['etiqueta'] for f in ix['filas']] == ['20–21 nov', '2–3 nov', '8–17 oct'] and [f['chip'] for f in ix['filas']] == ['Acertaste', 'Subestimaste', 'Subregistraste'], f'índice con tres periodos: del más reciente al más antiguo, con los tres distintivos · {[(f["etiqueta"], f["chip"]) for f in ix["filas"]]}')
+        bien &= comprobar(len(ix['filas']) == 3 and ix['filas'][1]['nota'] == 'Te quedaste 1 por debajo de lo que anotaste en su momento.' and ix['filas'][1]['barras'] == [['Estimaste', '1', '50%', 'relleno ambar'], ['Registraste', '2', '100%', 'relleno marino']], f'«Subestimaste»: 1 frente a 2, con su nota · {ix["filas"][1:2]}')
+        bien &= comprobar(ix['resumen'] == 'Por debajo de lo registrado: 1 · Por encima: 1 · Coinciden: 1.' and ix['base'] == 'Basado en tus últimas 3 estimaciones.', f'y el resumen cuenta uno de cada · {ix["resumen"]} / {ix["base"]}')
+        r = p.evaluate(CONTRASTE, '.chip-subestimaste')
+        bien &= comprobar(r is not None and r >= 4.5, f'contraste del distintivo «Subestimaste»: {r:.1f} (mínimo 4,5)' if r else 'contraste del distintivo «Subestimaste»: no se pudo medir')
+        p.locator('.espejo-indice').screenshot(path=str(CAPTURAS / '7b_indice_tres.png'))
+        bien &= comprobar(not s.errores and not s.fuera_de_origen(), 'con «Entender»: sin errores en la consola ni peticiones fuera del origen')
     with navegador(base) as s:
         s.contexto.add_init_script(sembrar([registro(e['ts'], 'tabaco') for e in historial()], {'habito': 'tabaco', 'intencion': 'observar'}))
         p = abrir(s)
         l = leer(p)
         bien &= comprobar(l['titulo'] == 'Cigarrillos por día · últimos 7 días' and l['unidad'] == 'cigarrillos', f'con tabaco, las unidades son cigarrillos · sale {l["titulo"]} / {l["unidad"]}')
+        # Sin ánimo anotado ni periodos: la tarjeta de ánimo no enseña filas y el índice dice que no hay nada que comparar (no se inventa nada)
+        tj = p.evaluate(TARJETAS)
+        bien &= comprobar(not tj['senales']['animo']['visible'] and tj['senales']['animo']['nota'] == 'Todavía no hay registros con ánimo anotado.', f'sin ánimo anotado: ni filas ni porcentajes, solo la frase · {tj["senales"]["animo"]}')
+        bien &= comprobar(tj['indice']['filas'] == [] and tj['indice']['resumen'] is None and tj['indice']['base'] is None and tj['indice']['vacio'] == 'Todavía no hay periodos con tu cifra y con registros dentro que comparar. Cuando marques uno, aparecerá aquí.' and tj['indice']['boton'] == 'Marcar un periodo', f'sin periodos: el índice lo dice y deja el botón · {tj["indice"]}')
+        bien &= comprobar(tj['cobertura']['valores'] == ['100 %', '0 %'] and tj['cobertura']['notas'][1] == 'Ninguno de los 55 cigarrillos de los últimos 30 días está estimado por la app.', f'con tabaco y sin huecos: nada estimado, en masculino · {tj["cobertura"]["valores"]} / {tj["cobertura"]["notas"][1]}')
 
     # ---------- 4. Medidas: ancho de pantalla y tamaño de texto, en cada periodo
     TAMANOS = [(320, 568, '1'), (360, 640, '1'), (390, 844, '1'), (320, 568, '1.3'), (360, 640, '1.3'), (390, 844, '1.3')]
@@ -302,6 +479,16 @@ with servidor() as base:
                 bien &= comprobar(m['etiquetasFuera'] == 0 and m['yFuera'] == 0, f'{lab}: los números de los ejes caben en la tarjeta')
                 bien &= comprobar(not m['cortados'], f'{lab}: los botones de periodo no cortan su texto' + (f' · {m["cortados"]}' if m['cortados'] else ''))
                 bien &= comprobar(m['ejeXBajo'] <= m['leyendaArriba'] + 0.5, f'{lab}: el eje horizontal no pisa la leyenda')
+            # Las tarjetas de debajo (no dependen del periodo elegido): nada se sale de su tarjeta, ningún texto se corta y las etiquetas no se pisan
+            mt = p.evaluate(MEDIDAS_TARJETAS)
+            lab = f'{ancho}x{alto} a texto {ts}, tarjetas de debajo'
+            bien &= comprobar(not mt['horizontal'], f'{lab}: sin desplazamiento horizontal')
+            for nombre in ['senales', 'indice', 'cobertura']:
+                bien &= comprobar(mt[nombre] is not None and mt[nombre]['fuera'] == 0 and not mt[nombre]['cortados'], f'{lab}: «{nombre}» no se sale de su tarjeta ni corta textos · {mt[nombre]}')
+            bien &= comprobar(mt['ejeHorasPisan'] == 0 and mt['valoresDiasPisan'] == 0, f'{lab}: los números de las horas y los porcentajes de los días no se pisan')
+            bien &= comprobar(mt['pistaMinima'] is not None and mt['pistaMinima'] >= 24, f'{lab}: las barras de ánimo y del índice no se quedan en nada (mínimo {mt["pistaMinima"]} px)')
+            for tarjeta, nombre in [('.espejo-senales', 'senales'), ('.espejo-indice', 'indice'), ('.cobertura', 'cobertura')]:
+                p.locator(tarjeta).screenshot(path=str(CAPTURAS / f'6_{ancho}x{alto}_texto_{ts}_{nombre}.png'))
             elegir(p, 'Semana')
             p.screenshot(path=str(CAPTURAS / f'5_{ancho}x{alto}_texto_{ts}.png'))
             bien &= comprobar(not s.errores, f'{ancho}x{alto} a texto {ts}: sin errores en la consola')
