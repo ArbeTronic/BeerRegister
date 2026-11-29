@@ -54,7 +54,7 @@ export const textoLimiteEnUnidades = (habito, n) => `${unidadDe(habito, n)} por 
 // antes de ese día la app no sabe qué pasó (principio 3). Con menos de 4, no se afirma nada.
 export function mediaSemanal(registros, periodos, ahora) {
   const primero = primerDia(registros);
-  if (primero === null) return { ok: false, semanas: 0 };
+  if (primero === null) return { ok: false, semanas: 0, datos: false };
   const lunes = inicioDeSemana(ahora);
   const totales = [];
   for (let k = 1; k <= MAX_SEMANAS_MEDIA; k++) {
@@ -62,12 +62,12 @@ export function mediaSemanal(registros, periodos, ahora) {
     if (desde < primero) break;
     totales.unshift(totalEntre(registros, periodos, desde, inicioDeDia(desde, 7)).total);
   }
-  if (totales.length < MIN_SEMANAS_MEDIA) return { ok: false, semanas: totales.length };
+  if (totales.length < MIN_SEMANAS_MEDIA) return { ok: false, semanas: totales.length, datos: true }; // «datos»: ya hay algún registro, aunque no una semana completa
   return { ok: true, semanas: totales.length, totales, media: totales.reduce((a, b) => a + b, 0) / totales.length, p25: percentil(totales, 0.25), p75: percentil(totales, 0.75) };
 }
 
 export function textoDeMedia(m) {
-  if (!m.ok) return m.semanas ? `Todavía hay pocas semanas completas para una media: hacen falta ${MIN_SEMANAS_MEDIA} (llevas ${m.semanas}). Este número es solo tuyo y lo puedes cambiar cuando quieras.` : 'Aún no hay historial: este número es solo tuyo y lo puedes cambiar cuando quieras.';
+  if (!m.ok) return m.datos ? `Todavía hay pocas semanas completas para una media: hacen falta ${MIN_SEMANAS_MEDIA} (llevas ${m.semanas}). Este número es solo tuyo y lo puedes cambiar cuando quieras.` : 'Aún no hay historial: este número es solo tuyo y lo puedes cambiar cuando quieras.';
   const a = dec(m.p25);
   const b = dec(m.p75);
   return `Tu media de las ${m.semanas} semanas anteriores: ${dec(m.media)} por semana. Tu rango habitual: ${a === b ? a : `${a}–${b}`}.`;
@@ -76,7 +76,7 @@ export function textoDeMedia(m) {
 export function textoSinFijar(intencion, m) {
   if (intencion === 'dejarlo') return 'Aún no has fijado un objetivo. Puedes elegir ya cuántos días confirmados seguidos quieres alcanzar; el número es solo tuyo.';
   if (m.ok) return `Tu media de las ${m.semanas} semanas anteriores: ${dec(m.media)} por semana. Puedes fijar un número a partir de ahí; es solo tuyo.`;
-  if (m.semanas) return `Todavía hay pocas semanas completas para una media: hacen falta ${MIN_SEMANAS_MEDIA} (llevas ${m.semanas}). Puedes fijar ya un número (es solo tuyo) o esperar unos días y verlo con tus datos.`;
+  if (m.datos) return `Todavía hay pocas semanas completas para una media: hacen falta ${MIN_SEMANAS_MEDIA} (llevas ${m.semanas}). Puedes fijar ya un número (es solo tuyo) o esperar unos días y verlo con tus datos.`;
   return 'Aún no hay historial, así que no hay una media de la que partir. Puedes fijar ya un número (es solo tuyo) o esperar unos días y verlo con tus datos.';
 }
 
@@ -277,7 +277,8 @@ export function momentosDeSenales(registros, ahora) {
     salida.push({ k: 'hora', chip: `Son las ${horaEnTexto(m)}`, frag: `son las ${horaEnTexto(m)}`, senal: true });
   }
   const d = porDia(registros, ref);
-  if (d.afirma) {
+  // Con dos días empatados en el máximo no se propone ninguno: elegir uno sería arbitrario (saldría el primero de la semana).
+  if (d.afirma && d.cuentas.filter((c) => c === Math.max(...d.cuentas)).length === 1) {
     const i = d.cuentas.indexOf(Math.max(...d.cuentas));
     const horasDelDia = registros.filter((r) => (new Date(r.ts).getDay() + 6) % 7 === i).map((r) => horaDelDia(r.ts));
     const m = mediana(horasDelDia);

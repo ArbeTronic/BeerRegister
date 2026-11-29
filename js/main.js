@@ -4,6 +4,7 @@ import { el } from './dom.js';
 import { iconoPestana } from './iconos.js';
 import { montarHoy } from './hoy.js';
 import { montarEspejo } from './espejo-pantalla.js';
+import { montarRumbo } from './rumbo-pantalla.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -35,6 +36,9 @@ const PANTALLAS = {
   },
   espejo(contenedor) {
     return montarEspejo(contenedor);
+  },
+  rumbo(contenedor) {
+    return montarRumbo(contenedor, { irA: (id) => mostrar(id, { enfocar: true }) });
   },
   yo(contenedor) {
     contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));

@@ -240,9 +240,14 @@ test('tu media semanal: con menos de 4 semanas completas no se afirma nada', () 
   const cuatro = rumbo.mediaSemanal(regs(t(2, 21)), [], t(30, 12));
   assert.equal(cuatro.ok, true);
   assert.equal(cuatro.semanas, 4);
-  assert.equal(rumbo.textoDeMedia({ ok: false, semanas: 0 }), 'Aún no hay historial: este número es solo tuyo y lo puedes cambiar cuando quieras.');
+  assert.equal(rumbo.textoDeMedia({ ok: false, semanas: 0, datos: false }), 'Aún no hay historial: este número es solo tuyo y lo puedes cambiar cuando quieras.');
+  assert.deepEqual(rumbo.mediaSemanal([], [], t(30)), { ok: false, semanas: 0, datos: false });
+  const sinSemana = rumbo.mediaSemanal(regs(t(24, 21)), [], t(25, 12)); // un dato el martes 24: aún no hay ninguna semana completa
+  assert.deepEqual(sinSemana, { ok: false, semanas: 0, datos: true });
+  assert.match(rumbo.textoDeMedia(sinSemana), /^Todavía hay pocas semanas completas para una media: hacen falta 4 \(llevas 0\)\./, 'con datos pero sin semana completa no dice «aún no hay historial»');
+  assert.match(rumbo.textoSinFijar('moderar', sinSemana), /^Todavía hay pocas semanas completas para una media: hacen falta 4 \(llevas 0\)\./);
   assert.equal(rumbo.textoSinFijar('dejarlo', tres), 'Aún no has fijado un objetivo. Puedes elegir ya cuántos días confirmados seguidos quieres alcanzar; el número es solo tuyo.');
-  assert.match(rumbo.textoSinFijar('moderar', { ok: false, semanas: 0 }), /Aún no hay historial, así que no hay una media de la que partir/);
+  assert.match(rumbo.textoSinFijar('moderar', { ok: false, semanas: 0, datos: false }), /Aún no hay historial, así que no hay una media de la que partir/);
 });
 
 test('la semana anterior al primer dato no cuenta: antes de ese día la app no sabe qué pasó', () => {
@@ -368,10 +373,15 @@ test('planes: los momentos de tus señales salen de tus datos, y sin 7 días no 
     r.push(reg(new Date(2026, 9, 9 + 7 * semana, 20, 45).getTime())); // viernes 20:45
     r.push(reg(new Date(2026, 9, 10 + 7 * semana, 21, 15).getTime())); // sábado 21:15
   }
+  // Con 6 viernes y 6 sábados hay un empate en el máximo: no se propone ningún día (sería arbitrario), solo la hora.
+  const empate = rumbo.momentosDeSenales(r, t(25, 12));
+  assert.deepEqual(empate.map((x) => x.chip), ['Son las 21:30'], 'la mediana de 20:45 y 21:15 toma el valor central superior, como el resto de la app');
+  assert.equal(rumbo.textoDeSenalesParaPlanes(empate), 'De tus señales en Espejo: son las 21:30. Son momentos candidatos para un plan.');
+  r.push(reg(new Date(2026, 9, 9 + 42, 20, 45).getTime())); // un viernes más (20 de noviembre): ahora el viernes gana solo
   const m = rumbo.momentosDeSenales(r, t(25, 12));
-  assert.deepEqual(m.map((x) => x.chip), ['Son las 21:30', 'Es viernes por la noche'], 'la mediana de 20:45 y 21:15 toma el valor central superior, como el resto de la app');
+  assert.deepEqual(m.map((x) => x.chip), ['Son las 21:00', 'Es viernes por la noche'], '13 registros: la mediana es el séptimo (20:45), que se redondea a la media hora más cercana');
   assert.ok(m.every((x) => x.senal));
-  assert.equal(rumbo.textoDeSenalesParaPlanes(m), 'De tus señales en Espejo: son las 21:30 y es viernes por la noche. Son momentos candidatos para un plan.');
+  assert.equal(rumbo.textoDeSenalesParaPlanes(m), 'De tus señales en Espejo: son las 21:00 y es viernes por la noche. Son momentos candidatos para un plan.');
   assert.deepEqual(rumbo.momentosDeSenales(regs(t(24, 21)), t(25, 12)), []);
   assert.deepEqual(rumbo.momentosDeSenales([], t(25, 12)), []);
   assert.equal(rumbo.textoDeSenalesParaPlanes([]), '');
@@ -537,9 +547,9 @@ test('revisión: la última, con su fecha y lo que se decidió', () => {
 });
 
 test('sin fijar: con pocas semanas lo dice (no «aún no hay historial»); moderar sin límite no ofrece algo «opcional»', () => {
-  const pocas = rumbo.textoSinFijar('moderar', { ok: false, semanas: 2 });
+  const pocas = rumbo.textoSinFijar('moderar', { ok: false, semanas: 2, datos: true });
   assert.match(pocas, /^Todavía hay pocas semanas completas para una media: hacen falta 4 \(llevas 2\)\./);
-  assert.match(rumbo.textoSinFijar('moderar', { ok: false, semanas: 0 }), /^Aún no hay historial/);
+  assert.match(rumbo.textoSinFijar('moderar', { ok: false, semanas: 0, datos: false }), /^Aún no hay historial/);
   const ahora = new Date(2026, 10, 25, 12).getTime();
   const base = { habito: 'alcohol', registros: [], periodos: [], ahora, dias: null };
   const mod = rumbo.revision({ ...base, intencion: 'moderar', rumbo: { limite: null, limiteActivo: false, escalera: false, objetivo: null } });

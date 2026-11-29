@@ -1,0 +1,214 @@
+/* Marea · pantallas con tarjetas (Rumbo, Apoyo y Yo) y sus hojas. Medidas de la maqueta (bloques 3, 4 y 5); el texto va en rem.
+   Las piezas son compartidas: sección, interruptor, segmentos, fichas elegibles, barras y cajas. Los contadores («−» cifra «+») usan
+   lo de la hoja «¿Hace cuánto?» (hoy.css: .mas-fila, .mas-paso, .mas-centro, .mas-valor). */
+.pantalla-tarjetas{padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px;}
+.pantalla-tarjetas > *{flex:none;}
+.pt-cabecera{display:flex;flex-direction:column;gap:6px;}
+.pt-cabecera h1{margin:0;font-size:2rem;line-height:1.15;font-weight:800;letter-spacing:-.01em;}
+.pt-cabecera p{margin:0;font-size:1.0625rem;line-height:1.5;color:var(--tinta-suave);}
+.pt-pie{margin:0;font-size:.875rem;line-height:1.45;color:var(--tinta-suave);}
+
+.sec{padding:16px 14px;border-radius:18px;background:var(--blanco);border:1px solid var(--linea);display:flex;flex-direction:column;gap:12px;}
+.sec-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.sec-etiqueta{margin:0;font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
+.chip-etiqueta{flex:none;padding:3px 10px;border-radius:999px;background:var(--marino-suave);color:var(--marino);font-size:.8125rem;font-weight:700;}
+.chip-etiqueta.neutro{background:#EAE3D3;color:var(--tinta);}
+.sec-titulo{font-size:1.125rem;font-weight:800;line-height:1.25;}
+.sec-texto{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta-suave);overflow-wrap:break-word;}
+.sec-texto.fuerte{color:var(--tinta);}
+.sec-texto.destacado{font-size:1.1875rem;line-height:1.35;font-weight:800;color:var(--tinta);}
+.sec-texto.pequeno{font-size:.9375rem;line-height:1.45;}
+.sec-texto[hidden],.sec [hidden]{display:none;}
+.sec[hidden]{display:none;}
+.sec > .pildora,.sec > .enlace,.sec > .enlace-ciencia,.bloque > .pildora,.bloque > .enlace,.bloque > .enlace-ciencia{align-self:flex-start;}
+.sec > .enlace,.bloque > .enlace{padding-left:0;}
+.sec > .pildora.marino{min-height:52px;padding:0 24px;font-size:1.0625rem;}
+.pildora.marino{border-color:var(--marino);background:var(--marino);color:var(--blanco);font-weight:800;}
+.pildora[aria-disabled="true"]{background:var(--pista);border-color:var(--pista);color:#4F5C64;cursor:default;}
+
+/* «¿De qué ciencia sale esto?»: un enlace pequeño. El relleno con margen negativo agranda la zona de toque sin mover nada. */
+.enlace-ciencia{
+  padding:14px 0;
+  margin:-14px 0;
+  border:0;
+  background:none;
+  color:var(--marino);
+  font-size:.9375rem;
+  font-weight:700;
+  text-decoration:underline;
+  cursor:pointer;
+}
+
+/* Interruptor (role="switch"): el texto a la izquierda y la pista a la derecha. */
+.interruptor{
+  width:100%;
+  min-height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:6px 0;
+  border:0;
+  background:none;
+  text-align:left;
+  cursor:pointer;
+}
+.interruptor-textos{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.interruptor-titulo{font-size:1rem;font-weight:700;line-height:1.25;}
+.interruptor-pista{font-size:.9375rem;line-height:1.35;color:var(--tinta-suave);}
+.interruptor-pista:empty{display:none;}
+.interruptor-carril{flex:none;position:relative;width:52px;height:32px;border-radius:16px;border:2px solid var(--control);background:var(--blanco);}
+.interruptor-bola{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--tinta-suave);}
+.interruptor[aria-checked="true"] .interruptor-carril{border-color:var(--marino);background:var(--marino);}
+.interruptor[aria-checked="true"] .interruptor-bola{left:23px;background:var(--blanco);}
+
+/* Segmentos (7 · 14 · 30 · 60 · 90) y fichas elegibles (ideas, motivos, momentos). aria-pressed dice cuál está elegida. */
+.segmentos{display:flex;gap:6px;}
+.segmento{
+  flex:1 1 0;
+  min-width:0;
+  min-height:44px;
+  padding:0 2px;
+  border:1px solid var(--control);
+  border-radius:999px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font-weight:700;
+  cursor:pointer;
+}
+.segmento[aria-pressed="true"]{border-color:var(--marino);background:var(--marino);color:var(--blanco);}
+.fichas{display:flex;flex-wrap:wrap;gap:8px;}
+.ficha{
+  min-height:44px;
+  max-width:100%;
+  padding:8px 14px;
+  border:1.5px solid var(--control);
+  border-radius:999px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font-weight:700;
+  line-height:1.2;
+  overflow-wrap:break-word;
+  cursor:pointer;
+}
+.ficha[aria-pressed="true"]{border-color:var(--marino);background:var(--marino-suave);}
+.ficha[aria-disabled="true"]{opacity:.45;cursor:default;}
+
+/* Una cifra con su rótulo y una barra fina (esta semana, días confirmados, compromiso). */
+.fila-dato{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.fila-dato .rotulo{font-size:.875rem;font-weight:600;color:var(--tinta-suave);}
+.fila-dato .cifra{font-size:1.0625rem;font-weight:800;text-align:right;overflow-wrap:anywhere;}
+.barra{height:6px;border-radius:3px;background:var(--linea);overflow:hidden;}
+.barra > span{display:block;height:6px;border-radius:3px;background:var(--marino);}
+.dato-grupo{display:flex;flex-direction:column;gap:6px;}
+
+/* Cajas: discontinua (nada que enseñar todavía), suave (un elemento de lista) y azul (una pista). */
+.caja-punteada{padding:14px 16px;border-radius:16px;border:1.5px dashed var(--control);display:flex;flex-direction:column;gap:10px;}
+.caja-punteada > p{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta);}
+.caja-suave{padding:12px 14px;border-radius:14px;background:var(--fondo);border:1px solid var(--linea);display:flex;flex-direction:column;gap:6px;}
+.caja-suave.amplia{padding:14px 16px;border-radius:16px;gap:10px;}
+.caja-azul{padding:10px 12px;border-radius:12px;background:var(--marino-suave);font-size:.9375rem;line-height:1.4;color:var(--tinta);}
+.caja-punteada[hidden],.caja-suave[hidden],.caja-azul[hidden]{display:none;}
+.mini-etiqueta{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
+.valor-fuerte{font-size:1.0625rem;font-weight:700;line-height:1.3;}
+
+/* Un plan «Si… Entonces…». */
+.plan-linea{display:flex;gap:8px;align-items:baseline;}
+.plan-linea .mini-etiqueta{flex:none;width:5.5rem;}
+.plan-linea .plan-si{min-width:0;font-weight:700;line-height:1.35;overflow-wrap:break-word;}
+.plan-linea .plan-entonces{min-width:0;line-height:1.35;overflow-wrap:break-word;}
+.plan-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.plan-pie .enlace{min-height:44px;margin-left:auto;padding:0 4px 0 12px;font-size:.9375rem;}
+
+/* Guiño: siempre aparte, con su etiqueta, y solo si el usuario lo ha encendido en Yo. */
+.guino{display:flex;flex-direction:column;gap:4px;}
+.guino-etiqueta{align-self:flex-start;padding:2px 8px;border-radius:6px;border:1.5px dashed var(--tinta);font-size:.8125rem;font-weight:700;}
+.guino p{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta-suave);}
+
+/* Hojas: bloques de texto con su rótulo (ficha de ciencia, resúmenes) y campos de texto. */
+.hoja-bloque{display:flex;flex-direction:column;gap:4px;}
+.hoja-bloque p{margin:0;font-size:1rem;line-height:1.5;overflow-wrap:break-word;}
+.insignia-verde{align-self:flex-start;padding:3px 10px;border-radius:6px;background:#E5F0E7;color:var(--salvia-texto);font-size:.8125rem;font-weight:700;}
+.hoja-subtitulo-marino{font-size:1rem;font-weight:700;line-height:1.3;color:var(--marino);}
+.hoja-enlace{align-self:center;}
+.campo-texto{
+  width:100%;
+  min-height:84px;
+  padding:12px 14px;
+  border:1.5px solid var(--control);
+  border-radius:14px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font:inherit;
+  font-size:1.09375rem;
+  line-height:1.4;
+  resize:vertical;
+}
+.campo-linea{
+  width:100%;
+  min-height:48px;
+  padding:0 12px;
+  border:1.5px solid var(--control);
+  border-radius:12px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font:inherit;
+}
+.campo-nota{font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);}
+.contador-letras{align-self:flex-end;font-size:.8125rem;color:var(--tinta-suave);}
+
+/* Fila elegible de una hoja (intención, hábito): dos líneas y un punto que marca la elegida. */
+.fila-opcion{
+  width:100%;
+  min-height:64px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 14px;
+  border:2px solid var(--linea);
+  border-radius:16px;
+  background:var(--blanco);
+  color:var(--tinta);
+  text-align:left;
+  cursor:pointer;
+}
+.fila-opcion[aria-pressed="true"]{border-color:var(--marino);background:var(--marino-suave);}
+.fila-opcion .punto-opcion{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--control);}
+.fila-opcion[aria-pressed="true"] .punto-opcion{border-color:var(--marino);background:var(--marino);box-shadow:inset 0 0 0 3px var(--marino-suave);}
+.fila-opcion .opcion-textos{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.fila-opcion .opcion-nombre{font-size:1.0625rem;font-weight:800;line-height:1.25;}
+.fila-opcion .opcion-detalle{font-size:.9375rem;line-height:1.35;color:var(--tinta-suave);}
+.opciones-lista{display:flex;flex-direction:column;gap:8px;}
+
+/* Dos columnas (Mis dudas): una al lado de otra si caben y, si no, una debajo de otra. */
+.dudas-columnas{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:14px;}
+.dudas-columna{min-width:0;display:flex;flex-direction:column;gap:8px;}
+.dudas-columna h3{margin:0;font-size:1rem;font-weight:800;line-height:1.25;}
+.dudas-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
+.dudas-lista li{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--fondo);border:1px solid var(--linea);}
+.dudas-lista .frase{flex:1;min-width:0;line-height:1.35;overflow-wrap:break-word;}
+.dudas-lista .enlace{flex:none;min-height:44px;font-size:.9375rem;}
+.dudas-nueva{display:flex;gap:6px;}
+.dudas-nueva .campo-linea{flex:1;min-width:0;}
+.dudas-nueva .pildora{min-height:48px;padding:0 14px;}
+
+/* Barras de la revisión: cuatro semanas frente a la raya del límite. */
+.revision-barras{display:flex;flex-direction:column;gap:10px;}
+.revision-fila{display:grid;grid-template-columns:minmax(6.5rem,32%) 1fr 3.25rem;align-items:center;gap:8px;}
+.revision-fila .rotulo{font-size:.875rem;font-weight:600;color:var(--tinta-suave);}
+.revision-fila .cifra{font-size:.9375rem;font-weight:800;text-align:right;overflow-wrap:anywhere;}
+.revision-pista{position:relative;height:14px;border-radius:7px;background:var(--linea);}
+.revision-pista > .relleno{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--marino);}
+.revision-pista > .raya{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--tinta);}
+.revision-fila.sin-datos .revision-pista{background:repeating-linear-gradient(90deg,var(--linea) 0 6px,transparent 6px 10px);}
+@media (max-width:360px){.revision-fila{grid-template-columns:1fr 3.25rem;}.revision-fila .rotulo{grid-column:1 / -1;}}
+.hoja-cabecera.con-insignia{gap:6px;}
+.hoja-botones .pildora:only-child{flex:1;}
+.revision-salidas{display:flex;flex-direction:column;gap:8px;}
+.revision-salidas .pildora{width:100%;}
+.reglas{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:6px;font-size:1rem;line-height:1.45;color:var(--tinta);}
+.bloque{display:flex;flex-direction:column;gap:12px;}
+.fila-botones{display:flex;flex-wrap:wrap;gap:8px;}
+.planes-lista{display:flex;flex-direction:column;gap:12px;}
+.planes-lista:empty{display:none;}
+.planes-guino:empty{display:none;}
