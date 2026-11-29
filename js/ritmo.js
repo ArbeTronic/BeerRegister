@@ -9,7 +9,7 @@ const HORA_MS = 3600000;
 export const RAZON_TOPE = 1.6;
 
 // Con cantidad par de valores toma el central de arriba, como «Registro».
-const mediana = (valores) => {
+export const mediana = (valores) => {
   const orden = valores.slice().sort((a, b) => a - b);
   return orden[Math.floor(orden.length / 2)];
 };
@@ -17,7 +17,7 @@ const mediana = (valores) => {
 const porHora = (registros) => registros.slice().sort((a, b) => a.ts - b.ts);
 
 // Hora del día en decimal, en hora local: las 21:30 son 21,5.
-const horaDelDia = (ts) => {
+export const horaDelDia = (ts) => {
   const d = new Date(ts);
   return d.getHours() + d.getMinutes() / 60;
 };
