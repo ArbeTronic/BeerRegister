@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diaEnPlural, duracion, fechaCorta, fechaIso, fechaLarga, fechaMedia, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
+import { diaEnPlural, diaRelativo, duracion, fechaConAnio, fechaCorta, fechaIso, fechaLarga, fechaMedia, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
 
 // Hora local de Madrid (mes 1-12).
 const local = (a, m, d, h = 0, min = 0, s = 0, ms = 0) => new Date(a, m - 1, d, h, min, s, ms).getTime();
@@ -113,4 +113,19 @@ test('fechaMedia: día completo y mes abreviado', () => {
   assert.equal(fechaMedia(local(2026, 11, 23, 9)), 'lunes 23 nov');
   assert.equal(fechaMedia(local(2026, 1, 1, 0, 0)), 'jueves 1 ene');
   assert.equal(fechaMedia(local(2026, 12, 31, 23, 59)), 'jueves 31 dic');
+});
+
+test('fechaConAnio: día, mes abreviado y año', () => {
+  assert.equal(fechaConAnio(local(2026, 11, 29, 20, 50)), '29 nov 2026');
+  assert.equal(fechaConAnio(local(2027, 1, 1, 0, 0)), '1 ene 2027');
+  assert.equal(fechaConAnio(local(2026, 12, 31, 23, 59)), '31 dic 2026');
+});
+
+test('diaRelativo: Hoy, Ayer o día y fecha, por días del calendario', () => {
+  const ahora = local(2026, 11, 29, 0, 20); // pasada la medianoche: «ayer» sigue siendo el día anterior del calendario
+  assert.equal(diaRelativo(local(2026, 11, 29, 0, 5), ahora), 'Hoy');
+  assert.equal(diaRelativo(local(2026, 11, 28, 23, 59), ahora), 'Ayer');
+  assert.equal(diaRelativo(local(2026, 11, 28, 0, 0), ahora), 'Ayer');
+  assert.equal(diaRelativo(local(2026, 11, 27, 23, 59), ahora), 'vie 27 nov');
+  assert.equal(diaRelativo(local(2026, 10, 25, 12), local(2026, 10, 26, 8)), 'Ayer'); // el día que cambia la hora (25 de octubre de 2026)
 });

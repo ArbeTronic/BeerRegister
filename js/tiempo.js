@@ -69,3 +69,19 @@ export function fechaMedia(ts) {
   const d = new Date(ts);
   return DIAS_LARGOS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
 }
+
+// «29 nov 2026»: día, mes abreviado y año (por ejemplo, la primera línea de un resumen).
+export function fechaConAnio(ts) {
+  const d = new Date(ts);
+  return d.getDate() + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+// «Hoy», «Ayer» o «vie 27 nov» (por días del calendario, en hora local): para listas como «Mis antojos».
+export function diaRelativo(ts, ahora = Date.now()) {
+  const d = new Date(ahora);
+  const inicioHoy = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const inicioAyer = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).getTime();
+  if (ts >= inicioHoy) return 'Hoy';
+  if (ts >= inicioAyer) return 'Ayer';
+  return fechaCorta(ts);
+}
