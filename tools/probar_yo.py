@@ -1,6 +1,6 @@
 """Prueba de la pantalla Yo en un Chrome real con pantalla de móvil: orden de las tarjetas y valores de serie, hoja «Cambiar de hábito», intención, tamaño del texto
 (que se aplica a toda la app y se recuerda), ambiente del fondo (su descripción sale de los datos propios), guiños, chequeo de la mañana, comunidad (compartida con la hoja
-de ayuda), personas de confianza, privacidad (modo discreto y su «Vista previa»), «Acerca de», fallo de guardado y tamaños de pantalla.
+de ayuda), personas de confianza, privacidad (modo discreto y su «Vista previa»), «Mis datos» (copia de seguridad, recuperar, borrar), «Acerca de», fallo de guardado y tamaños de pantalla.
 Datos inventados y hora controlada: sábado 28 de noviembre de 2026, 21:30 en Madrid (la hora de la página está parada y solo avanza si la prueba la mueve).
 Todas las cuentas están hechas a mano (ver más abajo).
 Uso: python3 tools/probar_yo.py [carpeta_para_capturas]
@@ -77,16 +77,20 @@ ANA = {'id': 'p1', 'nombre': 'Ana (ejemplo)', 'telefono': '+34600112233', 'mensa
 BEA = {'id': 'p2', 'nombre': 'Bea (ejemplo)', 'telefono': '+34600445566', 'mensaje': 'Hoy me está costando. ¿Me haces compañía?'}
 
 
-def sembrar(entradas=None, ajustes=None, apoyo=None, sin_guardar=False):
+def sembrar(entradas=None, ajustes=None, apoyo=None, sin_guardar=False, otros=None, sin_borrar=False):
     """Un script que se ejecuta al abrir cada página: deja datos inventados la primera vez (solo en la app: en about:blank no se puede tocar localStorage) y, si se pide,
-    hace que guardar falle como con el almacenamiento lleno."""
+    hace que guardar falle como con el almacenamiento lleno (sin_guardar) o que borrar falle (sin_borrar). otros: {clave: texto tal cual} para cualquier otra clave."""
     js = "if (location.protocol === 'http:') {\n"
     for clave, valor in [('marea_entradas_v1', entradas), ('marea_ajustes_v1', ajustes), ('marea_apoyo_v1', apoyo)]:
         if valor is not None:
             js += f"  if (localStorage.getItem('{clave}') === null) localStorage.setItem('{clave}', {json.dumps(json.dumps(valor))});\n"
+    for clave, texto in (otros or {}).items():
+        js += f"  if (localStorage.getItem({json.dumps(clave)}) === null) localStorage.setItem({json.dumps(clave)}, {json.dumps(texto)});\n"
     js += "}\n"
     if sin_guardar:
         js += "Storage.prototype.setItem = function () { throw new DOMException('lleno', 'QuotaExceededError'); };\n"
+    if sin_borrar:
+        js += "Storage.prototype.removeItem = function () { throw new DOMException('no se puede', 'SecurityError'); };\n"
     return js
 
 
@@ -198,6 +202,11 @@ def escala_css(p):
     return p.evaluate("[document.documentElement.style.getPropertyValue('--ts'), getComputedStyle(document.documentElement).fontSize]")
 
 
+def almacenamiento(p):
+    """Todo lo que hay en localStorage, tal cual (clave → texto)."""
+    return p.evaluate("Object.fromEntries(Object.entries(localStorage))")
+
+
 def discreto_en_raiz(p):
     """True si la raíz lleva el atributo del modo discreto."""
     return p.evaluate("document.documentElement.hasAttribute('data-discreto')")
@@ -233,7 +242,7 @@ with servidor() as base:
     # ======================================================================
     with navegador(base) as s:
         p = abrir(s)
-        bien &= comprobar(titulos(p) == ['Mi hábito', 'Mi pantalla', 'Ayuda y personas', 'Privacidad', 'Acerca de'], f'De serie: las tarjetas, en el orden de la maqueta: {titulos(p)}')
+        bien &= comprobar(titulos(p) == ['Mi hábito', 'Mi pantalla', 'Ayuda y personas', 'Privacidad', 'Mis datos', 'Acerca de'], f'De serie: las tarjetas, en el orden de la maqueta: {titulos(p)}')
         bien &= comprobar(p.locator('.yo h1').inner_text() == 'Yo' and limpio(p.locator('.pt-sub').inner_text()) == 'La app, tus ajustes y tus datos. Todo se queda en este móvil.', 'cabecera «Yo» y su frase')
         bien &= comprobar(valor_de(p, 'Hábito activo') == 'Alcohol' and valor_de(p, 'Intención') == 'Observar', 'hábito «Alcohol» e intención «Observar»')
         bien &= comprobar('Un hábito activo a la vez; los datos de cada uno se guardan por separado. Cambiar de intención no borra nada.' in limpio(tarjeta(p, 'Mi hábito').inner_text()), 'nota de «Mi hábito»')
@@ -486,6 +495,18 @@ with servidor() as base:
             bien &= comprobar(enseñados(p) == 2 and sin_desborde(p), f'{etiqueta}: con la muestra enseñada tampoco se sale nada por los lados')
             p.locator('.vista-previa').scroll_into_view_if_needed()
             p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_muestra_vista.png'))
+            fila(p, 'Borrar todos mis datos').scroll_into_view_if_needed()
+            fila(p, 'Borrar todos mis datos').click()
+            esperar_hoja(p)
+            h = hoja(p)
+            boton(p, 'Borrar todo', h).scroll_into_view_if_needed()
+            caja = boton(p, 'Borrar todo', h).bounding_box()
+            lateral = h.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            cortados = h.evaluate("""e => [...e.querySelectorAll('.confirmar-texto, .confirmar-nota, .confirmar-ir, .hoja-titulo')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.slice(0, 20))""")
+            bien &= comprobar(lateral and cortados == [] and caja['y'] >= 0 and caja['y'] + caja['height'] <= alto and caja['height'] >= 44, f'{etiqueta}: la hoja de «Borrar todos mis datos» cabe, no corta texto y sus botones se alcanzan ({caja}, {cortados})')
+            p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_hoja_borrar.png'))
+            p.keyboard.press('Escape')
+            esperar_cierre(p)
 
     # ======================================================================
     # 10. Privacidad: lo que dice la app y el modo discreto con su «Vista previa»
@@ -587,6 +608,286 @@ with servidor() as base:
         interruptor(p, 'Guiños (humor)').click()
         bien &= comprobar(priv.locator('.guino').count() == 1, 'y al encenderlos vuelve, una sola vez')
         bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+
+    # ======================================================================
+    # 11. Mis datos: copia de seguridad, recuperar y borrar
+    # ======================================================================
+    TEXTO_COPIA = 'Un archivo con todo lo tuyo, que guardas tú donde quieras. Sirve también para cambiar de móvil.'
+    NOTA_COPIA = 'Lleva todo: registros, estimaciones, planes, tu porqué, personas de confianza y «Mis antojos». El archivo no va cifrado: guárdalo donde tú decidas.'
+    SIN_COPIA = 'Todavía no has guardado ninguna copia.'
+    MSG_RECUPERAR = {
+        'ilegible': 'Ese archivo no se puede leer como copia de Marea. Elige otro.',
+        'formato': 'Ese archivo no tiene el formato de una copia de Marea. Elige otro.',
+        'antigua': 'Ese archivo es una copia de la app anterior («Registro»). Marea empieza de cero y no la lee.',
+        'nueva': 'Ese archivo es de una versión más nueva de Marea. Actualiza la app y vuelve a probar.',
+        'grande': 'Ese archivo es demasiado grande para ser una copia de Marea. Elige otro.',
+        'no-guardado': 'No se ha podido recuperar la copia: el navegador no deja a la app guardar datos. Lo que había en este móvil sigue igual.',
+    }
+    ENTRADAS_X = [registro(ms(2026, 11, 27, 20)), registro(ms(2026, 11, 27, 21)), registro(ms(2026, 11, 28, 19), 'tabaco')]
+    AJUSTES_X = {'habito': 'alcohol', 'intencion': 'moderar', 'escala': 'x', 'guinos': True, 'discreto': True, 'comunidad': 'euskadi'}
+    ANTOJOS_X = [
+        {'id': 'n1', 'habito': 'alcohol', 'ts': ms(2026, 11, 28, 20), 'minutos': 10, 'como': 'fin', 'intensidad': None},
+        {'id': 'n2', 'habito': 'alcohol', 'ts': ms(2026, 11, 27, 22), 'minutos': 5, 'como': 'parada', 'intensidad': None},
+        {'id': 'n3', 'habito': 'tabaco', 'ts': ms(2026, 11, 26, 9), 'minutos': 5, 'como': 'fin', 'intensidad': None},
+    ]
+    APOYO_X = {'personas': [ANA], 'antojos': ANTOJOS_X, 'espera': None, 'resumen': {'reg': True, 'sen': False, 'rum': False, 'por': False}}
+    RUMBO_X = {'alcohol': {'porque': 'estar presente con los míos'}}
+    CHEQUEOS_X = [{'id': 'c1', 'dia': '2026-11-28', 'ts': ms(2026, 11, 28, 8), 'sueno': 'bien', 'despertar': 'normal'}]
+    PIN_X = '{"sal":"s","huella":"h"}'
+    OTROS_X = {'marea_rumbo_v1': json.dumps(RUMBO_X), 'marea_chequeos_v1': json.dumps(CHEQUEOS_X), 'marea_pin_v1': PIN_X, 'registro_entries_v1': '[{"id":"viejo"}]', 'otra_pagina_clave': 'de otra página'}
+    CLAVES_COPIA = ['marea_entradas_v1', 'marea_ajustes_v1', 'marea_rumbo_v1', 'marea_apoyo_v1', 'marea_chequeos_v1']
+    LLENO = dict(entradas=ENTRADAS_X, ajustes=AJUSTES_X, apoyo=APOYO_X, otros=OTROS_X)
+
+    def pedir_archivo(p, contenido, nombre='copia.json'):
+        """Abre «Elegir archivo…» en la hoja de recuperar y le da ese contenido (bytes o texto)."""
+        buffer = contenido if isinstance(contenido, bytes) else contenido.encode('utf-8')
+        with p.expect_file_chooser() as fc:
+            boton(p, 'Elegir archivo…', hoja(p)).click()
+        fc.value.set_files({'name': nombre, 'mimeType': 'application/json', 'buffer': buffer})
+
+    def error_de_hoja(p):
+        loc = hoja(p).locator('.hoja-error')
+        loc.wait_for(state='visible')
+        return limpio(loc.inner_text())
+
+    # ---- De serie
+    with navegador(base) as s:
+        p = abrir(s)
+        datos = tarjeta(p, 'Mis datos')
+        bien &= comprobar(limpio(datos.locator('.sec-titulo').inner_text()) == 'Copia de seguridad', 'Mis datos: subtítulo «Copia de seguridad»')
+        textos = [limpio(x.inner_text()) for x in datos.locator('.sec-texto').all()]
+        bien &= comprobar(textos == [TEXTO_COPIA, SIN_COPIA, NOTA_COPIA], f'Mis datos: los textos y «Todavía no has guardado ninguna copia»: {textos}')
+        bien &= comprobar('marino' in boton(p, 'Guardar una copia').get_attribute('class') and 'marino' not in boton(p, 'Recuperar de un archivo').get_attribute('class'), '«Guardar una copia» es el botón grande y «Recuperar de un archivo», el de contorno')
+        bien &= comprobar(valor_de(p, 'Borrar «Mis antojos»') == 'No hay ninguno guardado', 'sin antojos: «No hay ninguno guardado»')
+        bien &= comprobar(valor_de(p, 'Borrar todos mis datos') == 'Registros, planes, porqué, personas y antojos. No se puede deshacer.', 'borrar todo: su aviso en la fila')
+        bien &= comprobar(fila(p, 'Borrar todos mis datos').locator('.ajuste-nombre').evaluate("e => getComputedStyle(e).color") == 'rgb(168, 69, 43)', '«Borrar todos mis datos» va en terracota')
+        bien &= comprobar(sin_desborde(p), 'nada se sale por los lados')
+        p.locator('.yo .sec', has=p.locator('.sec-etiqueta', has_text=re.compile('^Mis datos$'))).scroll_into_view_if_needed()
+        p.screenshot(path=str(CAPTURAS / '11_mis_datos.png'))
+        bien &= comprobar(guardado(p) is None, 'mirar «Mis datos» no guarda nada')
+
+    # ---- Guardar una copia
+    COPIA_TEXTO = None
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**LLENO))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        ahora_ms = p.evaluate('Date.now()')
+        with p.expect_download() as d:
+            boton(p, 'Guardar una copia').click()
+        descarga = d.value
+        COPIA_TEXTO = pathlib.Path(descarga.path()).read_text(encoding='utf-8')
+        copia = json.loads(COPIA_TEXTO)
+        bien &= comprobar(descarga.suggested_filename == 'marea-copia-2026-11-28.json', f'se descarga «marea-copia-2026-11-28.json»: {descarga.suggested_filename}')
+        bien &= comprobar(copia['app'] == 'marea-copia' and copia['version'] == 1 and copia['creada'] == '2026-11-28T20:30:01.000Z', f'la copia dice qué es, su versión y cuándo se creó: {copia["app"]}, {copia["version"]}, {copia["creada"]}')
+        bien &= comprobar(sorted(copia['datos']) == sorted(CLAVES_COPIA) and 'ilegibles' not in copia, f'lleva las cinco claves del usuario: {sorted(copia["datos"])}')
+        bien &= comprobar(copia['datos']['marea_entradas_v1'] == ENTRADAS_X and copia['datos']['marea_apoyo_v1'] == APOYO_X and copia['datos']['marea_rumbo_v1'] == RUMBO_X and copia['datos']['marea_chequeos_v1'] == CHEQUEOS_X, 'registros, apoyo, rumbo y chequeos, tal cual')
+        bien &= comprobar(copia['datos']['marea_ajustes_v1'] == {**AJUSTES_X, 'ultimaCopia': ahora_ms}, 'los ajustes, tal cual y con la hora de la copia')
+        bien &= comprobar('"sal"' not in COPIA_TEXTO and 'otra página' not in COPIA_TEXTO and 'viejo' not in COPIA_TEXTO, 'sin el PIN, sin lo de otras páginas y sin la app anterior')
+        bien &= comprobar(aviso(p)[0] == 'Copia creada: marea-copia-2026-11-28.json. El navegador la guarda en las descargas.', f'aviso con el nombre del archivo ({aviso(p)[0]})')
+        bien &= comprobar(limpio(tarjeta(p, 'Mis datos').locator('.copia-cuando').text_content()) == 'Última copia: hoy, 21:30.', 'la fila dice «Última copia: hoy, 21:30.»')
+        despues = almacenamiento(p)
+        cambiadas = sorted(k for k in set(antes) | set(despues) if antes.get(k) != despues.get(k))
+        bien &= comprobar(cambiadas == ['marea_ajustes_v1'] and json.loads(despues['marea_ajustes_v1']) == {**AJUSTES_X, 'ultimaCopia': ahora_ms}, f'en el móvil solo cambia la hora de la última copia ({cambiadas})')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+    # Con el almacenamiento lleno el archivo sale igualmente y se dice que no se pudo anotar la hora.
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**LLENO, sin_guardar=True))
+        p = abrir(s)
+        with p.expect_download() as d:
+            boton(p, 'Guardar una copia').click()
+        bien &= comprobar(json.loads(pathlib.Path(d.value.path()).read_text(encoding='utf-8'))['datos']['marea_entradas_v1'] == ENTRADAS_X, 'sin poder guardar: el archivo sale igualmente')
+        bien &= comprobar(aviso(p)[0] == 'Copia creada: marea-copia-2026-11-28.json. El navegador la guarda en las descargas. No se ha podido anotar la hora de la última copia.', 'y avisa de que no se ha podido anotar la hora')
+        bien &= comprobar(limpio(tarjeta(p, 'Mis datos').locator('.copia-cuando').text_content()) == SIN_COPIA, 'y la fila sigue diciendo que no hay copia anotada')
+
+    # ---- Recuperar de un archivo
+    DESTINO = dict(entradas=[registro(ms(2026, 11, 1, 10))], ajustes={'habito': 'tabaco', 'intencion': 'observar', 'escala': 'n'},
+                   otros={'marea_pin_v1': PIN_X, 'otra_pagina_clave': 'intacta', 'registro_settings_v1': '{"viejo":true}'})
+    COPIA = json.loads(COPIA_TEXTO)
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**DESTINO))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        boton(p, 'Recuperar de un archivo').click()
+        esperar_hoja(p)
+        h = hoja(p)
+        bien &= comprobar(limpio(h.locator('.hoja-titulo').inner_text()) == 'Recuperar una copia', 'la hoja se llama «Recuperar una copia»')
+        bien &= comprobar(limpio(h.locator('.confirmar-texto').inner_text()) == 'Elige un archivo de copia. Lo que hay ahora en este móvil se sustituye por lo que traiga el archivo.', 'dice que lo de ahora se sustituye')
+        bien &= comprobar(limpio(h.locator('.confirmar-nota').inner_text()) == 'Si dudas, guarda antes una copia de lo de ahora.', 'y la nota «Si dudas, guarda antes…»')
+        bien &= comprobar([limpio(b.text_content()) for b in h.locator('.confirmar-botones button').all()] == ['Cancelar', 'Elegir archivo…'], 'dos botones: «Cancelar» y «Elegir archivo…»')
+        p.screenshot(path=str(CAPTURAS / '11_recuperar.png'))
+        boton(p, 'Cancelar', h).click()
+        esperar_cierre(p)
+        bien &= comprobar(almacenamiento(p) == antes and aviso(p) == (None, None), 'Cancelar: no cambia nada y no avisa')
+        bien &= comprobar(p.locator('input[type="file"]').count() == 0, 'y no deja ningún selector de archivos suelto en la página')
+
+        # Lo que se rechaza: se dice dentro de la hoja, la hoja sigue abierta y el móvil queda igual.
+        boton(p, 'Recuperar de un archivo').click()
+        esperar_hoja(p)
+        rechazos = [
+            ('un texto que no es JSON', 'esto no es json', 'ilegible'),
+            ('un JSON que no es un objeto', '[1, 2, 3]', 'formato'),
+            ('la copia de la app anterior («Registro»)', json.dumps({'app': 'registro-backup', 'version': 1, 'exportedAt': '2026-01-01', 'entries': [], 'settings': {}}), 'antigua'),
+            ('una copia de una versión más nueva', json.dumps({**COPIA, 'version': 2}), 'nueva'),
+            ('otra aplicación', json.dumps({**COPIA, 'app': 'otra'}), 'formato'),
+            ('datos con la forma cambiada (los registros como objeto)', json.dumps({**COPIA, 'datos': {**COPIA['datos'], 'marea_entradas_v1': {}}}), 'formato'),
+            ('datos sin ninguna clave de Marea (vaciaría el móvil)', json.dumps({**COPIA, 'datos': {'marea_pin_v1': {'sal': 'x'}, 'otra': 1}}), 'formato'),
+        ]
+        for nombre, contenido, motivo in rechazos:
+            pedir_archivo(p, contenido)
+            texto = error_de_hoja(p)
+            bien &= comprobar(texto == MSG_RECUPERAR[motivo] and p.locator('dialog.hoja[open]').count() == 1 and almacenamiento(p) == antes and aviso(p) == (None, None), f'rechaza {nombre}: «{texto}»')
+        bien &= comprobar(hoja(p).locator('.hoja-error').get_attribute('role') == 'alert', 'el error se anuncia a los lectores de pantalla (role alert)')
+        p.screenshot(path=str(CAPTURAS / '11_recuperar_error.png'))
+        # Se cuentan las lecturas de archivos para saber que el enorme se rechaza por su tamaño, sin leerlo entero en memoria.
+        p.evaluate("""() => {
+            window.__lecturas = 0;
+            const contar = (proto, nombre) => { const original = proto[nombre]; proto[nombre] = function (...argumentos) { window.__lecturas += 1; return original.apply(this, argumentos); }; };
+            contar(Blob.prototype, 'text'); contar(Blob.prototype, 'arrayBuffer'); contar(FileReader.prototype, 'readAsText');
+        }""")
+        pedir_archivo(p, b' ' * (25 * 1024 * 1024 + 1))
+        texto = error_de_hoja(p)
+        bien &= comprobar(texto == MSG_RECUPERAR['grande'] and almacenamiento(p) == antes and p.evaluate('window.__lecturas') == 0, f'rechaza un archivo enorme sin abrirlo: «{texto}» ({p.evaluate("window.__lecturas")} lecturas)')
+        pedir_archivo(p, 'esto no es json')
+        bien &= comprobar(error_de_hoja(p) == MSG_RECUPERAR['ilegible'] and p.evaluate('window.__lecturas') == 1, 'y el contador de lecturas funciona: un archivo normal sí se lee, una vez')
+        with p.expect_file_chooser() as fc:
+            boton(p, 'Elegir archivo…', hoja(p)).click()
+        bien &= comprobar(limpio(hoja(p).locator('.hoja-error').inner_text()) == '', 'al volver a pulsar «Elegir archivo…» se borra el error anterior')
+        fc.value.set_files([])
+        p.wait_for_timeout(300)
+        bien &= comprobar(p.locator('dialog.hoja[open]').count() == 1 and almacenamiento(p) == antes and aviso(p) == (None, None), 'si se cancela el selector de archivos no pasa nada')
+
+        # La buena.
+        pedir_archivo(p, COPIA_TEXTO, 'marea-copia-2026-11-28.json')
+        esperar_cierre(p)
+        bien &= comprobar(aviso(p)[0] == 'Copia recuperada. Ahora ves lo que traía el archivo.', f'copia buena: se cierra la hoja y avisa ({aviso(p)[0]})')
+        despues = almacenamiento(p)
+        bien &= comprobar(all(json.loads(despues[k]) == COPIA['datos'][k] for k in CLAVES_COPIA), 'las cinco claves son ahora las de la copia')
+        bien &= comprobar(despues['marea_pin_v1'] == PIN_X and despues['otra_pagina_clave'] == 'intacta' and despues['registro_settings_v1'] == '{"viejo":true}' and 'marea_pin_v1' in despues, 'el PIN de este móvil, lo de otras páginas y la app anterior, sin tocar')
+        bien &= comprobar(sorted(k for k in despues if k.startswith('marea_')) == sorted(CLAVES_COPIA + ['marea_pin_v1']), 'no queda nada de Marea que no sea de la copia (más el PIN)')
+        bien &= comprobar(valor_de(p, 'Hábito activo') == 'Alcohol' and valor_de(p, 'Intención') == 'Moderar', 'Yo vuelve a leer: hábito e intención de la copia')
+        bien &= comprobar(escala_css(p) == ['1.3', '20.8px'] and pulsadas(grupo(p, 'Tamaño del texto')) == ['Muy grande'], 'el tamaño del texto de la copia se aplica al momento')
+        bien &= comprobar(discreto_en_raiz(p) and activo(p, 'Modo discreto') and activo(p, 'Guiños (humor)'), 'el modo discreto y los guiños de la copia, también')
+        bien &= comprobar(valor_de(p, 'Personas de confianza') == '1 de 3 · se gestionan en Apoyo' and valor_de(p, 'Borrar «Mis antojos»') == '2 guardados en este móvil', 'personas y antojos de la copia')
+        bien &= comprobar(limpio(tarjeta(p, 'Mis datos').locator('.copia-cuando').text_content()) == 'Última copia: hoy, 21:30.', 'y «Última copia» es la de la copia recuperada')
+        ir_a(p, 'apoyo')
+        bien &= comprobar(p.locator('.persona', has_text='Ana (ejemplo)').count() >= 1 or 'Ana (ejemplo)' in limpio(p.locator('.apoyo').inner_text()), 'en Apoyo está la persona de confianza de la copia')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+    # Una copia con algo ilegible: lo ilegible no se pierde ni vuelve a su clave.
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**{**DESTINO, 'otros': {**DESTINO['otros'], 'marea_chequeos_v1': '[roto'}}))
+        p = abrir(s)
+        boton(p, 'Recuperar de un archivo').click()
+        esperar_hoja(p)
+        pedir_archivo(p, COPIA_TEXTO)
+        esperar_cierre(p)
+        despues = almacenamiento(p)
+        bien &= comprobar(despues.get('marea_ilegible_marea_chequeos_v1') == '[roto' and json.loads(despues['marea_chequeos_v1']) == CHEQUEOS_X, 'lo ilegible que había se guarda aparte antes de sustituirlo (los datos no se limpian solos)')
+    # Sin poder guardar: se dice y el móvil queda igual.
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**DESTINO, sin_guardar=True))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        boton(p, 'Recuperar de un archivo').click()
+        esperar_hoja(p)
+        pedir_archivo(p, COPIA_TEXTO)
+        texto = error_de_hoja(p)
+        bien &= comprobar(texto == MSG_RECUPERAR['no-guardado'] and almacenamiento(p) == antes and p.locator('dialog.hoja[open]').count() == 1, f'sin poder guardar: lo dice dentro de la hoja y todo queda igual («{texto}»)')
+
+    # ---- Borrar «Mis antojos» (los del hábito activo)
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**LLENO))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        bien &= comprobar(valor_de(p, 'Borrar «Mis antojos»') == '2 guardados en este móvil', 'con 2 antojos del hábito activo: «2 guardados en este móvil» (el de Tabaco no cuenta)')
+        fila(p, 'Borrar «Mis antojos»').click()
+        esperar_hoja(p)
+        h = hoja(p)
+        bien &= comprobar(limpio(h.locator('.hoja-titulo').inner_text()) == 'Borrar «Mis antojos»', 'hoja «Borrar «Mis antojos»»')
+        bien &= comprobar(limpio(h.locator('.confirmar-texto').inner_text()) == 'Se quitan de este móvil las 2 esperas guardadas, con su día, su hora y cómo acabaron.', 'dice cuántas se quitan')
+        bien &= comprobar(limpio(h.locator('.confirmar-nota').inner_text()) == 'No se puede deshacer. Si guardaste una copia de seguridad, siguen en ella. Los de otros hábitos no se tocan.', 'la nota avisa de que no se deshace y de que los de otros hábitos no se tocan')
+        bien &= comprobar([limpio(b.text_content()) for b in h.locator('.confirmar-botones button').all()] == ['Cancelar', 'Borrar mis antojos'], 'botones «Cancelar» y «Borrar mis antojos»')
+        bien &= comprobar(h.locator('.confirmar-ir').evaluate("e => getComputedStyle(e).borderTopColor + ' ' + getComputedStyle(e).color") == 'rgb(168, 69, 43) rgb(168, 69, 43)', 'el botón de borrar lleva contorno terracota')
+        p.screenshot(path=str(CAPTURAS / '11_borrar_antojos.png'))
+        boton(p, 'Cancelar', h).click()
+        esperar_cierre(p)
+        bien &= comprobar(almacenamiento(p) == antes and aviso(p) == (None, None), 'Cancelar: no se quita nada')
+        fila(p, 'Borrar «Mis antojos»').click()
+        esperar_hoja(p)
+        boton(p, 'Borrar mis antojos', hoja(p)).click()
+        esperar_cierre(p)
+        bien &= comprobar(aviso(p)[0] == 'Antojos borrados de este móvil.', f'avisa de lo hecho ({aviso(p)[0]})')
+        despues = almacenamiento(p)
+        apoyo = json.loads(despues['marea_apoyo_v1'])
+        bien &= comprobar([a['id'] for a in apoyo['antojos']] == ['n3'] and apoyo['personas'] == [ANA] and apoyo['resumen'] == APOYO_X['resumen'], 'solo quedan los de otros hábitos; personas y resumen, intactos')
+        bien &= comprobar(all(despues[k] == antes[k] for k in antes if k != 'marea_apoyo_v1'), 'el resto de lo guardado, igual')
+        bien &= comprobar(valor_de(p, 'Borrar «Mis antojos»') == 'No hay ninguno guardado', 'la fila dice «No hay ninguno guardado»')
+        fila(p, 'Borrar «Mis antojos»').click()
+        bien &= comprobar(aviso(p)[0] == 'No hay ningún antojo guardado.' and p.locator('dialog.hoja[open]').count() == 0, 'sin antojos, tocar la fila solo avisa («No hay ningún antojo guardado.»)')
+        fila(p, 'Hábito activo').click()
+        esperar_hoja(p)
+        hoja(p).locator('.fila-opcion', has_text='Tabaco o vapeo').click()
+        esperar_cierre(p)
+        bien &= comprobar(valor_de(p, 'Borrar «Mis antojos»') == '1 guardado en este móvil', 'con Tabaco, «1 guardado en este móvil» (en singular)')
+        p.clock.run_for(5000)
+        fila(p, 'Borrar «Mis antojos»').click()
+        esperar_hoja(p)
+        bien &= comprobar(limpio(hoja(p).locator('.confirmar-texto').inner_text()) == 'Se quita de este móvil la espera guardada, con su día, su hora y cómo acabó.' and limpio(hoja(p).locator('.confirmar-nota').inner_text()) == 'No se puede deshacer. Si guardaste una copia de seguridad, siguen en ella.', 'en singular, y sin la frase de otros hábitos cuando no hay otros')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**LLENO, sin_guardar=True))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        fila(p, 'Borrar «Mis antojos»').click()
+        esperar_hoja(p)
+        boton(p, 'Borrar mis antojos', hoja(p)).click()
+        texto = error_de_hoja(p)
+        bien &= comprobar(texto == 'No se ha podido borrar: el navegador no deja a la app cambiar lo guardado. No se ha quitado nada.' and almacenamiento(p) == antes and p.locator('dialog.hoja[open]').count() == 1, f'sin poder guardar: lo dice en la hoja y no se quita nada («{texto}»)')
+
+    # ---- Borrar todos mis datos
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**LLENO))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        fila(p, 'Borrar todos mis datos').click()
+        esperar_hoja(p)
+        h = hoja(p)
+        bien &= comprobar(limpio(h.locator('.hoja-titulo').inner_text()) == 'Borrar todos mis datos', 'hoja «Borrar todos mis datos»')
+        bien &= comprobar(limpio(h.locator('.confirmar-texto').inner_text()) == 'Se borran de este móvil tus registros, estimaciones, planes, tu porqué, tus personas de confianza y tus antojos guardados.', 'dice qué se borra')
+        bien &= comprobar(limpio(h.locator('.confirmar-nota').inner_text()) == 'No se puede deshacer. Si tienes una copia de seguridad, podrás recuperarla.', 'y que no se deshace')
+        bien &= comprobar([limpio(b.text_content()) for b in h.locator('.confirmar-botones button').all()] == ['Cancelar', 'Borrar todo'], 'botones «Cancelar» y «Borrar todo»')
+        bien &= comprobar(h.locator('.guino').count() == 0, 'en el borrado no hay Guiño (aunque estén encendidos)')
+        p.screenshot(path=str(CAPTURAS / '11_borrar_todo.png'))
+        boton(p, 'Cancelar', h).click()
+        esperar_cierre(p)
+        bien &= comprobar(almacenamiento(p) == antes and aviso(p) == (None, None), 'Cancelar: no se borra nada')
+        p.keyboard.press('Escape')
+        fila(p, 'Borrar todos mis datos').click()
+        esperar_hoja(p)
+        p.keyboard.press('Escape')
+        esperar_cierre(p)
+        bien &= comprobar(almacenamiento(p) == antes, 'cerrar la hoja con Escape tampoco borra nada')
+        fila(p, 'Borrar todos mis datos').click()
+        esperar_hoja(p)
+        boton(p, 'Borrar todo', hoja(p)).click()
+        esperar_cierre(p)
+        bien &= comprobar(aviso(p)[0] == 'Datos borrados de este móvil.', f'avisa de lo hecho ({aviso(p)[0]})')
+        despues = almacenamiento(p)
+        bien &= comprobar(not any(k.startswith('marea_') or k.startswith('registro_') for k in despues), f'no queda nada de Marea ni de «Registro»: {sorted(despues)}')
+        bien &= comprobar(despues.get('otra_pagina_clave') == 'de otra página', 'lo de otras páginas del mismo origen no se toca')
+        bien &= comprobar(valor_de(p, 'Hábito activo') == 'Alcohol' and valor_de(p, 'Intención') == 'Observar' and valor_de(p, 'Borrar «Mis antojos»') == 'No hay ninguno guardado', 'Yo vuelve a los ajustes de serie')
+        bien &= comprobar(escala_css(p) == ['1', '16px'] and not discreto_en_raiz(p) and not activo(p, 'Modo discreto') and not activo(p, 'Guiños (humor)'), 'el tamaño del texto y el modo discreto vuelven a lo de serie')
+        bien &= comprobar(limpio(tarjeta(p, 'Mis datos').locator('.copia-cuando').text_content()) == SIN_COPIA, 'y «Última copia» vuelve a «Todavía no has guardado ninguna copia.»')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(**LLENO, sin_borrar=True))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        fila(p, 'Borrar todos mis datos').click()
+        esperar_hoja(p)
+        boton(p, 'Borrar todo', hoja(p)).click()
+        texto = error_de_hoja(p)
+        bien &= comprobar(texto == 'No se ha podido borrar todo: puede que quede algo guardado. Vuelve a intentarlo.' and p.locator('dialog.hoja[open]').count() == 1 and aviso(p) == (None, None), f'si falla el borrado: lo dice en la hoja y no avisa de nada hecho («{texto}»)')
 
 print('\nRESULTADO: ' + ('todo bien' if bien else 'HAY FALLOS'))
 sys.exit(0 if bien else 1)

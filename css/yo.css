@@ -48,3 +48,26 @@
 .vp-rotulo{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
 .vp-linea{font-size:1rem;line-height:1.4;overflow-wrap:break-word;}
 .vp-pista{font-size:.875rem;line-height:1.35;color:var(--tinta-suave);}
+
+/* «Mis datos»: los botones de la copia ocupan todo el ancho y «Última copia» va en negrita. */
+.yo .sec > .pildora{align-self:stretch;}
+.copia-cuando{font-weight:700;line-height:1.4;}
+
+/* La hoja de confirmar (borrar, recuperar, quitar): lo que va a pasar, una nota y dos botones en columna; el de la acción, con contorno terracota. */
+.confirmar-texto{margin:0;font-size:1rem;line-height:1.5;color:var(--tinta);overflow-wrap:break-word;}
+.confirmar-nota{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta-suave);overflow-wrap:break-word;}
+.confirmar-botones{display:flex;flex-direction:column;gap:10px;}
+.confirmar-botones .principal{flex:none;width:100%;}
+.confirmar-ir{
+  width:100%;
+  min-height:52px;
+  padding:8px 24px;
+  border:1.5px solid var(--terracota-texto);
+  border-radius:999px;
+  background:var(--blanco);
+  color:var(--terracota-texto);
+  font-size:1.0625rem;
+  font-weight:800;
+  line-height:1.25;
+  cursor:pointer;
+}

@@ -58,6 +58,10 @@ const FILES = [
   './js/ambiente.js',
   './js/discreto.js',
   './js/yo-privacidad.js',
+  './js/copia.js',
+  './js/archivo.js',
+  './js/confirmar.js',
+  './js/yo-datos.js',
   './js/yo-acerca.js',
   './js/yo-pantalla.js',
 ];

@@ -219,4 +219,4 @@ export const CLAVES = {
   chequeos: 'marea_chequeos_v1',
   pin: 'marea_pin_v1',
 };
-export { leerLista, leerObjeto, escribir as escribirClave, nuevoId, resultado, almacen };
+export { leerLista, leerObjeto, escribir as escribirClave, nuevoId, resultado, almacen, conservarIlegible };
