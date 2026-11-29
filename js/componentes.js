@@ -92,7 +92,7 @@ export function filaDato(rotulo) {
 
 export function barra() {
   const relleno = el('span');
-  return { nodo: el('div', { class: 'barra', 'aria-hidden': 'true' }, relleno), poner: (porcentaje) => (relleno.style.width = Math.max(0, Math.min(100, porcentaje)).toFixed(1) + '%') };
+  return { nodo: el('div', { class: 'barra-fina', 'aria-hidden': 'true' }, relleno), poner: (porcentaje) => (relleno.style.width = Math.max(0, Math.min(100, porcentaje)).toFixed(1) + '%') };
 }
 
 // ---------- Cajas

@@ -98,8 +98,8 @@
 .fila-dato{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
 .fila-dato .rotulo{font-size:.875rem;font-weight:600;color:var(--tinta-suave);}
 .fila-dato .cifra{font-size:1.0625rem;font-weight:800;text-align:right;overflow-wrap:anywhere;}
-.barra{height:6px;border-radius:3px;background:var(--linea);overflow:hidden;}
-.barra > span{display:block;height:6px;border-radius:3px;background:var(--marino);}
+.barra-fina{height:6px;border-radius:3px;background:var(--linea);overflow:hidden;}
+.barra-fina > span{display:block;height:6px;border-radius:3px;background:var(--marino);}
 .dato-grupo{display:flex;flex-direction:column;gap:6px;}
 
 /* Cajas: discontinua (nada que enseñar todavía), suave (un elemento de lista) y azul (una pista). */

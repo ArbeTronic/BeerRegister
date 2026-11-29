@@ -628,7 +628,7 @@ with servidor() as base:
         p.wait_for_selector('dialog.hoja[open]', state='detached')
         cifras = ahora.locator('.bloque:not([hidden]) .fila-dato .cifra')
         bien &= comprobar([limpio(x.inner_text()) for x in cifras.all()] == ['6 de 7', '6 días'], f'«6 de 7» y 6 días acumulados (cuentas a mano): {[limpio(x.inner_text()) for x in cifras.all()]}')
-        bien &= comprobar(ahora.locator('.bloque:not([hidden]) .barra span').get_attribute('style').replace(' ', '').rstrip(';') == 'width:85.7%', 'la barra marca 6/7 = 85,7 %')
+        bien &= comprobar(ahora.locator('.bloque:not([hidden]) .barra-fina span').get_attribute('style').replace(' ', '').rstrip(';') == 'width:85.7%', 'la barra marca 6/7 = 85,7 %')
         compromisos = tarjeta(p, 'Compromisos')
         boton(p, 'Crear un compromiso', compromisos).click()
         esperar_hoja(p)
