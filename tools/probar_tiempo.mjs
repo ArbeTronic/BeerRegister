@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { duracion, fechaCorta, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
+import { diaEnPlural, duracion, fechaCorta, fechaLarga, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
 
 // Hora local de Madrid (mes 1-12).
 const local = (a, m, d, h = 0, min = 0, s = 0, ms = 0) => new Date(a, m - 1, d, h, min, s, ms).getTime();
@@ -89,4 +89,15 @@ test('unirUnidades: junta cada cifra con su unidad y deja partir entre un par y 
   }
   // y un tiempo con horas y minutos sí tiene un sitio donde partirse
   assert.ok(unirUnidades(duracion(70)).includes(' '));
+});
+
+test('fechaLarga y diaEnPlural: los siete días y los doce meses', () => {
+  assert.equal(fechaLarga(local(2026, 11, 24, 9)), 'martes 24 de noviembre');
+  assert.equal(fechaLarga(local(2026, 1, 1, 0, 0)), 'jueves 1 de enero');
+  assert.equal(fechaLarga(local(2026, 12, 31, 23, 59)), 'jueves 31 de diciembre');
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  meses.forEach((m, i) => assert.ok(fechaLarga(local(2026, i + 1, 15)).endsWith(' de ' + m), m));
+  // Del domingo 22 al sábado 28 de noviembre de 2026.
+  const plurales = [22, 23, 24, 25, 26, 27, 28].map((d) => diaEnPlural(local(2026, 11, d, 12)));
+  assert.deepEqual(plurales, ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados']);
 });

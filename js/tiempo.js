@@ -1,6 +1,8 @@
 // Marea · formato de horas, duraciones y fechas (español de España, hora local del dispositivo).
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const dos = (n) => String(n).padStart(2, '0');
 
@@ -25,6 +27,18 @@ export function duracion(minutos) {
 export function fechaCorta(ts) {
   const d = new Date(ts);
   return DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
+}
+
+// «martes 24 de noviembre»
+export function fechaLarga(ts) {
+  const d = new Date(ts);
+  return DIAS_LARGOS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_LARGOS[d.getMonth()];
+}
+
+// «martes», «sábados»: el día de la semana en plural, para «tus últimos 8 martes» y «tus últimos 8 sábados».
+export function diaEnPlural(ts) {
+  const dia = DIAS_LARGOS[new Date(ts).getDay()];
+  return dia.endsWith('s') ? dia : dia + 's';
 }
 
 // «21:05» si es de hoy, «ayer 21:05» si es de ayer y «jue 26 nov 21:05» si es más antiguo (por días del calendario, en hora local).

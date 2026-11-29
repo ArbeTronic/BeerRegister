@@ -9,7 +9,7 @@ Nada de esta carpeta forma parte de la app: `index.html` no la carga y `sw.js` n
 ## Cómo se pasan (desde la raíz del repositorio)
 
 ```
-node --test tools/probar_datos.mjs tools/probar_tiempo.mjs tools/probar_ritmo.mjs tools/probar_tendencias.mjs   # datos, horas, ritmo y tarjetas
+node --test tools/probar_datos.mjs tools/probar_tiempo.mjs tools/probar_ritmo.mjs tools/probar_tendencias.mjs tools/probar_periodos.mjs   # datos, horas, ritmo, tarjetas y periodos
 node tools/comprobar_sw.mjs                                  # que sw.js guarde todos los archivos que la app necesita
 python3 tools/probar_armazon.py                              # pestañas, tamaño de texto, red
 python3 tools/probar_hoy.py                                  # Hoy: registrar, ánimo, deshacer, retraso, hoja «¿Hace cuánto?»
