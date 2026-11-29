@@ -30,6 +30,7 @@ with servidor() as base, navegador(base) as s:
         else:
             bien &= comprobar(p.locator('#pantalla h1').inner_text() == nombre, f'«{nombre}» enseña su título (pendiente de construir)')
         bien &= comprobar(p.evaluate('location.hash') == '#' + nombre.lower(), f'la dirección pasa a #{nombre.lower()}')
+    p.wait_for_function("document.getElementById('estado') && document.getElementById('estado').textContent.includes('caché')")  # se rellena después, cuando el navegador contesta
     estado = p.locator('#estado').inner_text()
     bien &= comprobar(estado.startswith('Marea 0.'), f'Yo enseña la versión: «{estado}»')
 

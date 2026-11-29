@@ -134,6 +134,7 @@ with navegador(base) as s:
         abrir(p, base, ruta)
         bien &= comprobar(p.locator('.indicador').count() == 1 and len(entradas(p)) == 1, f'SIN CONEXIÓN: {ruta} abre la app y no registra')
     p.locator('#pestanas button[data-id="yo"]').click()
+    p.wait_for_function("document.getElementById('estado') && document.getElementById('estado').textContent.includes('caché')")  # se rellena después, cuando el navegador contesta
     estado = p.locator('#estado').inner_text()
     bien &= comprobar('service worker con control' in estado, f'SIN CONEXIÓN: el service worker sigue al mando: «{estado}»')
 
