@@ -1,0 +1,59 @@
+/* Marea · hoja «Marcar un periodo» y chip «Un periodo…» (maqueta, bloque 2b). Medidas de la maqueta; el texto va en rem.
+   Se apoya en lo de la hoja de «¿Hace cuánto?» (hoy.css): .mas-fila, .mas-paso, .mas-centro y .mas-valor. */
+
+/* El chip de la fila de retraso: borde discontinuo y sin relleno, porque no es un «hace…» sino otra cosa.
+   Va en su propia fila, a todo el ancho: la palabra «periodo…» no cabe en una de las tres columnas con texto grande en una pantalla
+   estrecha (a 360 px desde ×1,3 y a 320 px desde ×1,15 se salía del óvalo) y partirla a mitad de palabra sería peor. */
+.atajo.periodo{grid-column:1 / -1;border-style:dashed;border-color:var(--tinta);background:transparent;}
+
+.periodo-grupo{display:flex;flex-direction:column;gap:8px;}
+.periodo-opciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.opcion{
+  min-width:0;
+  min-height:48px;
+  padding:6px 8px;
+  border:1px solid var(--control);
+  border-radius:999px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font-weight:700;
+  line-height:1.2;
+  overflow-wrap:break-word;
+  cursor:pointer;
+}
+.opcion[aria-pressed="true"]{background:var(--marino);border-color:var(--marino);color:var(--blanco);}
+.periodo-pista,.periodo-nota{margin:0;font-size:1rem;line-height:1.4;color:var(--tinta-suave);}
+.periodo-nota{font-size:.9375rem;}
+.periodo-nota[hidden],.periodo-fechas[hidden],.periodo-bloque[hidden]{display:none;}
+
+/* Las dos fechas de «Un rango»: en dos columnas si caben y, si no (pantalla estrecha o texto grande), una debajo de otra. */
+.periodo-fechas{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:8px;}
+.periodo-campo{min-width:0;display:flex;flex-direction:column;gap:4px;}
+.periodo-campo label{font-size:.9375rem;font-weight:700;}
+.periodo-campo input{
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  padding:0 10px;
+  border:1px solid var(--control);
+  border-radius:12px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font:inherit;
+}
+
+.periodo-bloque{display:flex;flex-direction:column;gap:10px;}
+.periodo-unidad{font-size:.9375rem;color:var(--tinta-suave);}
+
+/* Estimado por la app (violeta). No depende solo del color: lleva su etiqueta y el «≈» delante de la cifra. */
+.estimado-app,.sin-estimar{padding:14px 16px;border-radius:16px;display:flex;flex-direction:column;gap:6px;}
+.estimado-app{background:var(--violeta-fondo);border:1px solid var(--violeta-borde);}
+.sin-estimar{border:1.5px dashed var(--control);}
+.estimado-app p,.sin-estimar p{margin:0;line-height:1.4;}
+.estimado-etiqueta{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--violeta-texto);}
+.sin-estimar .estimado-etiqueta{color:var(--tinta-suave);}
+.estimado-cifra{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.estimado-grande{font-size:1.875rem;font-weight:800;line-height:1.1;color:var(--violeta-texto);}
+.estimado-unidad{font-size:1.0625rem;}
+.estimado-rango{font-weight:700;color:var(--violeta-texto);}
+.estimado-app .estimado-nota{font-size:.9375rem;color:#4F5C64;}

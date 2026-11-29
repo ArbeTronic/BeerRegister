@@ -7,6 +7,7 @@ const FILES = [
   './icon-512.png',
   './css/app.css',
   './css/hoy.css',
+  './css/periodo.css',
   './js/main.js',
   './js/version.js',
   './js/dom.js',
@@ -19,6 +20,8 @@ const FILES = [
   './js/indicador.js',
   './js/ritmo.js',
   './js/tendencias.js',
+  './js/periodos.js',
+  './js/hoja-periodo.js',
   './js/hoy.js',
 ];
 

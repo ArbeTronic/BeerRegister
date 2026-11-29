@@ -373,19 +373,26 @@ with servidor() as base:
             m = medir_boton()
             bien &= comprobar(m['botonAbajo'] <= m['barraArriba'] + 0.5 and m['botonArriba'] >= m['cuerpoArriba'], f'{lab}: «Registrar ahora» está a la vista sin desplazar ({m["botonArriba"]:.0f}-{m["botonAbajo"]:.0f} px; la barra empieza a {m["barraArriba"]:.0f})')
             if m['desborda']:
-                bien &= comprobar(abs(m['barraArriba'] - m['botonAbajo'] - 12) <= 0.5, f'{lab}: Hoy no cabe entero y el botón queda pegado, a 12 px de la barra ({m["barraArriba"] - m["botonAbajo"]:.1f})')
-                # El fondo: 8 px por encima del botón, hasta la barra por debajo y de lado a lado de la zona que se desplaza
-                bien &= comprobar(m['fondoArriba'] <= m['botonArriba'] - 8 + 0.5 and m['fondoAbajo'] >= m['barraArriba'] - 0.5 and m['fondoIzq'] <= m['cuerpoIzq'] + 0.5 and m['fondoDer'] >= m['cuerpoDer'] - 0.5,
-                                  f'{lab}: el fondo cubre 8 px sobre el botón, llega a la barra y ocupa todo el ancho')
+                # Hoy se desplaza. O bien el botón queda pegado a 12 px de la barra (su sitio de siempre quedaría tapado) o bien, si todavía cabe en su
+                # sitio y lo que no cabe son los atajos de debajo (con «Un periodo…» en su propia fila pasa desde texto grande), sigue a 12 px del indicador.
+                fijo = abs(m['barraArriba'] - m['botonAbajo'] - 12) <= 0.5
+                en_su_sitio = abs(m['botonArriba'] - m['indicadorAbajo'] - 12) <= 0.5 and m['botonAbajo'] <= m['barraArriba'] - 12 + 0.5
+                bien &= comprobar(fijo or en_su_sitio, f'{lab}: Hoy no cabe entero y el botón queda pegado a 12 px de la barra ({m["barraArriba"] - m["botonAbajo"]:.1f}) o, si aún cabe en su sitio, a 12 px del indicador ({m["botonArriba"] - m["indicadorAbajo"]:.1f})')
+                if fijo:
+                    # El fondo: 8 px por encima del botón, hasta la barra por debajo y de lado a lado de la zona que se desplaza
+                    bien &= comprobar(m['fondoArriba'] <= m['botonArriba'] - 8 + 0.5 and m['fondoAbajo'] >= m['barraArriba'] - 0.5 and m['fondoIzq'] <= m['cuerpoIzq'] + 0.5 and m['fondoDer'] >= m['cuerpoDer'] - 0.5,
+                                      f'{lab}: el fondo cubre 8 px sobre el botón, llega a la barra y ocupa todo el ancho')
+                else:
+                    print(f'       {lab}: el botón sigue en su sitio y lo que se desplaza son los atajos de debajo')
             else:
                 bien &= comprobar(abs(m['botonArriba'] - m['indicadorAbajo'] - 12) <= 0.5, f'{lab}: Hoy cabe entero y el botón sigue en su sitio, a 12 px del indicador ({m["botonArriba"] - m["indicadorAbajo"]:.1f})')
             bien &= comprobar(abs(m['botonAncho'] - m['filaAncho']) <= 0.5, f'{lab}: el botón ocupa todo el ancho ({m["botonAncho"]:.0f} de {m["filaAncho"]:.0f} px)')
             bien &= comprobar(m['fondoColor'] == m['pantallaColor'], f'{lab}: el fondo del botón es del color de la pantalla ({m["fondoColor"]})')
             bien &= comprobar(m['encimaDelBoton'] and m['botonRecibeToque'], f'{lab}: el fondo va por encima de lo que se desplaza y por debajo del botón, que recibe el toque')
             if not m['desborda']:
-                bien &= comprobar(m['ultimoAtajoRecibeToque'], f'{lab}: Hoy cabe entero y «Más…» recibe el toque')
+                bien &= comprobar(m['ultimoAtajoRecibeToque'], f'{lab}: Hoy cabe entero y el último atajo («Un periodo…») recibe el toque')
             else:
-                # Al llegar al final se ven los atajos enteros, el botón ya no los tapa y «Más…» recibe el toque
+                # Al llegar al final se ven los atajos enteros, el botón ya no los tapa y el último («Un periodo…») recibe el toque
                 p.evaluate("() => { const c = document.querySelector('.hoy-cuerpo'); c.scrollTop = c.scrollHeight; }")
                 f = medir_boton()
                 bien &= comprobar(f['atajosAbajo'] <= f['barraArriba'] + 0.5 and f['botonAbajo'] <= f['retrasoArriba'] + 0.5 and f['ultimoAtajoRecibeToque'],

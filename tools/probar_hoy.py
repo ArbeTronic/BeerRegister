@@ -163,9 +163,9 @@ with servidor() as base:
         etiqueta = p.locator('.retraso-etiqueta').inner_text()
         bien &= comprobar(etiqueta == '¿Se te pasó anotar? Registra con retraso: hace…', f'etiqueta de los atajos: «{etiqueta}»')
         visibles = [t.strip() for t in p.locator('.retraso-atajos .atajo').all_inner_texts()]
-        bien &= comprobar(visibles == ['30 min', '1 h', '1 h 30', '2 h', 'Más…'], f'cinco atajos, sin «Un periodo…» (es de otro paso): {visibles}')
+        bien &= comprobar(visibles == ['30 min', '1 h', '1 h 30', '2 h', 'Más…', 'Un periodo…'], f'cinco atajos de «hace…» y «Un periodo…»: {visibles}')
         nombres = [b.get_attribute('aria-label') for b in p.locator('.retraso-atajos .atajo').all()]
-        bien &= comprobar(all(n.startswith('Registrar con retraso: hace ') or n.startswith('Más…') for n in nombres), f'nombres para lectores de pantalla: {nombres}')
+        bien &= comprobar(all(n.startswith('Registrar con retraso: hace ') or n.startswith('Más…') or n.startswith('Un periodo…') for n in nombres), f'nombres para lectores de pantalla: {nombres}')
         alturas = [b.bounding_box()['height'] for b in p.locator('.retraso-atajos .atajo').all()]
         bien &= comprobar(min(alturas) >= 44, f'cada atajo mide 44 px o más de alto: {alturas}')
         p.screenshot(path=str(CAPTURAS / '8b_atajos.png'))
@@ -404,7 +404,7 @@ with servidor() as base:
             # Atajos de retraso: dentro de la pantalla y sin cortar el texto
             atajos = p.locator('.retraso-atajos .atajo').all()
             dentro = all(0 <= a.bounding_box()['x'] and a.bounding_box()['x'] + a.bounding_box()['width'] <= ancho for a in atajos)
-            bien &= comprobar(dentro, f'{ancho}x{alto} a texto {ts}: los cinco atajos de retraso caben a lo ancho')
+            bien &= comprobar(dentro, f'{ancho}x{alto} a texto {ts}: los seis atajos de retraso caben a lo ancho')
             cortados = p.evaluate("[...document.querySelectorAll('.atajo')].filter(b => b.scrollWidth > b.clientWidth).length")
             bien &= comprobar(cortados == 0, f'{ancho}x{alto} a texto {ts}: ningún atajo corta su texto')
             # «Más…» con el valor más largo (23 h 45 min)

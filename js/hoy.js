@@ -1,7 +1,7 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
 // Por ahora: cabecera, tres tarjetas de tendencia, indicador con ritmo propio, «Registrar ahora» (que se queda a la vista aunque Hoy no
 // quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
-// Faltan, en pasos siguientes: «Un periodo…», la franja de contexto y primer día.
+// Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js). Faltan, en pasos siguientes: la franja de contexto y primer día.
 import { el, svg } from './dom.js';
 import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
 import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
@@ -9,6 +9,7 @@ import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { tarjetasDeTendencia } from './tendencias.js';
 import { abrirHoja } from './hojas.js';
+import { hojaDePeriodo } from './hoja-periodo.js';
 import { avisar } from './aviso.js';
 import { iconoAnimo } from './iconos.js';
 import { duracion, fechaCorta, hora, horaConDia, sinSaltos } from './tiempo.js';
@@ -69,7 +70,8 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
       ATAJOS_RETRASO.map(([minutos, texto]) =>
         el('button', { type: 'button', class: 'atajo', 'aria-label': `Registrar con retraso: hace ${duracion(minutos)}`, onclick: () => anotar(minutos) }, texto)
       ),
-      el('button', { type: 'button', class: 'atajo', 'aria-label': 'Más…, elegir cuánto hace', onclick: () => hojaMas() }, 'Más…')
+      el('button', { type: 'button', class: 'atajo', 'aria-label': 'Más…, elegir cuánto hace', onclick: () => hojaMas() }, 'Más…'),
+      el('button', { type: 'button', class: 'atajo periodo', 'aria-label': 'Un periodo…, marcar un rato en el que no anotaste', onclick: () => hojaDePeriodo() }, 'Un periodo…')
     )
   );
 
