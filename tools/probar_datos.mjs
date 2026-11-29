@@ -38,10 +38,15 @@ function nuevoEntorno() {
 
 const datos = await import('../js/datos.js');
 
-test('empieza vacío y con los ajustes de «lo básico»', () => {
+test('empieza vacío y con los ajustes de serie', () => {
   nuevoEntorno();
   assert.deepEqual(datos.leerRegistros('alcohol'), []);
-  assert.deepEqual(datos.leerAjustes(), { habito: 'alcohol', intencion: 'observar' });
+  assert.deepEqual(datos.leerAjustes(), datos.AJUSTES_INICIALES);
+  assert.equal(datos.AJUSTES_INICIALES.habito, 'alcohol');
+  assert.equal(datos.AJUSTES_INICIALES.intencion, 'observar');
+  assert.equal(datos.AJUSTES_INICIALES.guinos, false, 'el humor nace apagado');
+  assert.equal(datos.AJUSTES_INICIALES.chequeo, false, 'el chequeo de la mañana nace apagado');
+  assert.equal(datos.AJUSTES_INICIALES.discreto, false);
 });
 
 test('guarda un registro solo en la clave de Marea y lo devuelve ordenado por hora', () => {
@@ -148,7 +153,7 @@ test('lo que no se entiende se conserva al escribir, aunque no se enseñe', () =
 test('un ajuste guardado con un formato inesperado también se conserva', () => {
   const a = nuevoEntorno();
   a.setItem('marea_ajustes_v1', '[1,2,3]');
-  assert.deepEqual(datos.leerAjustes(), { habito: 'alcohol', intencion: 'observar' });
+  assert.deepEqual(datos.leerAjustes(), datos.AJUSTES_INICIALES);
   assert.equal(a.getItem('marea_ilegible_marea_ajustes_v1'), '[1,2,3]');
 });
 
@@ -157,7 +162,7 @@ test('los ajustes nuevos se mezclan con los guardados sin perder los que no cono
   a.setItem('marea_ajustes_v1', JSON.stringify({ futuro: 42 }));
   datos.guardarAjustes({ intencion: 'moderar' });
   assert.deepEqual(JSON.parse(a.getItem('marea_ajustes_v1')), { futuro: 42, intencion: 'moderar' });
-  assert.deepEqual(datos.leerAjustes(), { habito: 'alcohol', intencion: 'moderar', futuro: 42 });
+  assert.deepEqual(datos.leerAjustes(), { ...datos.AJUSTES_INICIALES, intencion: 'moderar', futuro: 42 });
 });
 
 test('borrar todo quita lo de Marea y las tres claves de «Registro», y nada más', () => {

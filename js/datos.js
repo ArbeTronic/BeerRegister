@@ -15,7 +15,20 @@ const PREFIJO_ILEGIBLE = 'marea_ilegible_';
 
 export const ANIMOS = ['bien', 'normal', 'tenso', 'mal'];
 export const ORIGENES = ['exacta', 'aproximada'];
-export const AJUSTES_INICIALES = { habito: 'alcohol', intencion: 'observar' };
+// Ajustes de serie. «guinos» nace apagado (principio de tono: el humor es opcional y se enciende en Yo). «comunidad» es null hasta que se elige.
+// «chequeoDescartado» guarda el día (AAAA-MM-DD) en que se pulsó «Ahora no» en el chequeo de la mañana. «ultimaCopia» es la hora de la última copia guardada.
+export const AJUSTES_INICIALES = {
+  habito: 'alcohol',
+  intencion: 'observar',
+  escala: 'n',
+  ambiente: 'neutro',
+  guinos: false,
+  chequeo: false,
+  chequeoDescartado: null,
+  discreto: false,
+  comunidad: null,
+  ultimaCopia: null,
+};
 
 // Problemas que han ocurrido en esta sesión, para enseñarlos donde toque.
 const avisos = [];
@@ -195,3 +208,15 @@ export function borrarTodo() {
   }
   return { ok: true, borradas: mias };
 }
+
+// ---------- Herramientas para los módulos de datos de cada pantalla (Rumbo, Apoyo, chequeo, copia de seguridad)
+// Cada módulo guarda lo suyo en su propia clave «marea_…_vN» con estas mismas reglas: lo que no se puede leer se conserva aparte.
+export const CLAVES = {
+  entradas: CLAVE_ENTRADAS,
+  ajustes: CLAVE_AJUSTES,
+  rumbo: 'marea_rumbo_v1',
+  apoyo: 'marea_apoyo_v1',
+  chequeos: 'marea_chequeos_v1',
+  pin: 'marea_pin_v1',
+};
+export { leerLista, leerObjeto, escribir as escribirClave, nuevoId, resultado, almacen };
