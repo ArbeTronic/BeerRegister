@@ -225,6 +225,10 @@ with servidor() as base:
             p = abrir(s, base, CADA_24H, ULTIMO_24H + datetime.timedelta(hours=12))
             p.evaluate(f"document.documentElement.style.setProperty('--ts','{ts}')")
             bien &= comprobar(not p.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth'), f'{ancho}x{alto} a texto {ts}: sin desplazamiento horizontal')
+            p.screenshot(path=str(CAPTURAS / f'6_hoy_{nombre}.png'))
+            # El botón va pegado encima de la barra y, mientras no se desplaza, puede tapar parte del indicador en pantallas pequeñas (a propósito):
+            # el reparto de las cajas se mide con la pantalla desplazada hasta el final, donde cada cosa está en su sitio.
+            p.evaluate("() => { const c = document.querySelector('.hoy-cuerpo'); c.scrollTop = c.scrollHeight; }")
             caja = p.evaluate(
                 """() => {
               const t = document.querySelector('.indicador-texto').getBoundingClientRect();
@@ -235,7 +239,6 @@ with servidor() as base:
             )
             bien &= comprobar(caja['tIzq'] >= caja['iIzq'] - 0.5 and caja['tDer'] <= caja['iDer'] + 0.5, f'{ancho}x{alto} a texto {ts}: las tres líneas caben a lo ancho del indicador')
             bien &= comprobar(caja['tAbajo'] <= caja['botonArriba'], f'{ancho}x{alto} a texto {ts}: el texto del indicador no pisa «Registrar ahora» (queda {caja["botonArriba"] - caja["tAbajo"]:.0f} px)')
-            p.screenshot(path=str(CAPTURAS / f'6_hoy_{nombre}.png'))
 
     # ---------- 7. Tarjetas de tendencia
     ETIQUETAS = ['Cuándo empezaste', 'A qué ritmo', 'Cantidad hoy']
@@ -288,7 +291,7 @@ with servidor() as base:
         bien &= comprobar(s.errores == [], f'sin errores en la consola: {s.errores}')
         bien &= comprobar(s.fuera_de_origen() == [], 'sin peticiones fuera del origen')
 
-    # ---------- 8. Tarjetas en pantallas pequeñas y con texto grande
+    # ---------- 8. Tarjetas y botón «Registrar ahora» en pantallas pequeñas y con texto grande
     MEZCLA = HABITUALES + registros(madrid(11, 16, 22, 10), madrid(11, 16, 22, 40), madrid(11, 16, 23, 10))
     # El último dato de cada tamaño dice si debe verse sin palabras partidas. En 360x640 y 320x568 con texto «Muy grande» no caben
     # tres columnas sin partir «empezaste» o «costumbre»: se mide y se cuenta, pero no se exige hasta decidir cómo se coloca ahí.
@@ -303,9 +306,6 @@ with servidor() as base:
               const fila = document.querySelector('.tarjetas').getBoundingClientRect();
               const cajas = [...document.querySelectorAll('.tarjeta')].map((t) => t.getBoundingClientRect());
               const cortados = [...document.querySelectorAll('.tarjeta-texto, .tarjeta-etiqueta')].filter((e) => e.scrollWidth > e.clientWidth + 0.5).length;
-              const boton = document.querySelector('.registrar').getBoundingClientRect();
-              const atajos = document.querySelector('.retraso-atajos').getBoundingClientRect();
-              const barra = document.querySelector('#pestanas').getBoundingClientRect();
               // cuánto se sale cada caja (etiqueta, flecha, texto) de la zona útil de su tarjeta: dentro del borde y del relleno
               let sobresale = 0;
               for (const t of document.querySelectorAll('.tarjeta')) {
@@ -329,7 +329,7 @@ with servidor() as base:
                   if (new Set([...rango.getClientRects()].map((r) => Math.round(r.top))).size > 1) partidas.push(m[0].replace(/\u00A0/g, ' '));
                 }
               }
-              return { partidas, tops: cajas.map((c) => Math.round(c.top)), lefts: cajas.map((c) => c.left), izq: fila.left, der: fila.right, altos: cajas.map((c) => Math.round(c.height)), cortados, sobresale, botonAbajo: boton.bottom, atajosArriba: atajos.top, atajosAbajo: atajos.bottom, barraArriba: barra.top, alto: innerHeight, horizontal: document.documentElement.scrollWidth > document.documentElement.clientWidth || cuerpo.scrollWidth > cuerpo.clientWidth };
+              return { partidas, tops: cajas.map((c) => Math.round(c.top)), lefts: cajas.map((c) => c.left), izq: fila.left, der: fila.right, altos: cajas.map((c) => Math.round(c.height)), cortados, sobresale, horizontal: document.documentElement.scrollWidth > document.documentElement.clientWidth || cuerpo.scrollWidth > cuerpo.clientWidth };
             }"""
             )
             lab = f'{ancho}x{alto} a texto {ts}'
@@ -342,13 +342,65 @@ with servidor() as base:
                 bien &= comprobar(medidas['partidas'] == [], f'{lab}: ninguna palabra ni «10 min» se parte entre líneas ({medidas["partidas"]})')
             else:
                 print(f'       {lab}: palabras partidas entre líneas (pendiente de decidir): {medidas["partidas"]}')
-            # Solo se cuenta, no se exige: con las tarjetas encima, en pantallas pequeñas o con texto grande el botón y los atajos de retraso
-            # quedan bajo la barra de pestañas (la pantalla se desplaza). Está pendiente de decidir cómo se coloca.
-            def estado(abajo):
-                return 'a la vista' if abajo <= medidas['barraArriba'] else 'TAPADO en parte o del todo'
-            print(f'       {lab}: la barra de pestañas empieza a {medidas["barraArriba"]:.0f} px; «Registrar ahora» termina a {medidas["botonAbajo"]:.0f} ({estado(medidas["botonAbajo"])}); '
-                  f'los atajos de retraso, de {medidas["atajosArriba"]:.0f} a {medidas["atajosAbajo"]:.0f} ({estado(medidas["atajosAbajo"])})')
             p.screenshot(path=str(CAPTURAS / f'8_tarjetas_{nombre}.png'))
+
+            # «Registrar ahora» (principio 1: un toque registra) queda a la vista sin desplazar nada. Si Hoy cabe entero, está en su sitio de siempre,
+            # a 12 px del indicador; si no, pegado a 12 px de la barra de pestañas, con un fondo que tapa lo que pasa por debajo al desplazar.
+            def medir_boton():
+                return p.evaluate(
+                    """() => {
+                  const r = (s) => document.querySelector(s).getBoundingClientRect();
+                  const cuerpo = document.querySelector('.hoy-cuerpo'), zona = document.querySelector('.registrar-zona');
+                  const boton = r('.registrar'), zr = zona.getBoundingClientRect();
+                  const fondo = getComputedStyle(zona, '::before');
+                  const sobre = (x, y) => document.elementFromPoint(x, y);
+                  const ultimo = [...document.querySelectorAll('.retraso-atajos .atajo')].pop().getBoundingClientRect();
+                  return {
+                    desborda: cuerpo.scrollHeight > cuerpo.clientHeight + 1,
+                    cuerpoArriba: cuerpo.getBoundingClientRect().top, cuerpoIzq: cuerpo.getBoundingClientRect().left, cuerpoDer: cuerpo.getBoundingClientRect().right,
+                    botonArriba: boton.top, botonAbajo: boton.bottom, botonAncho: boton.width, filaAncho: r('.tarjetas').width,
+                    indicadorAbajo: r('.indicador').bottom, retrasoArriba: r('.retraso').top, atajosAbajo: r('.retraso-atajos').bottom, barraArriba: r('#pestanas').top,
+                    fondoColor: fondo.backgroundColor, pantallaColor: getComputedStyle(document.body).backgroundColor,
+                    fondoArriba: zr.top + parseFloat(fondo.top), fondoAbajo: zr.bottom - parseFloat(fondo.bottom),
+                    fondoIzq: zr.left + parseFloat(fondo.left), fondoDer: zr.right - parseFloat(fondo.right),
+                    encimaDelBoton: !!sobre(boton.left + boton.width / 2, boton.top - 4)?.closest('.registrar-zona'),
+                    botonRecibeToque: !!sobre(boton.left + boton.width / 2, boton.top + boton.height / 2)?.closest('.registrar'),
+                    ultimoAtajoRecibeToque: !!sobre(ultimo.left + ultimo.width / 2, ultimo.top + ultimo.height / 2)?.closest('.atajo'),
+                  };
+                }"""
+                )
+
+            m = medir_boton()
+            bien &= comprobar(m['botonAbajo'] <= m['barraArriba'] + 0.5 and m['botonArriba'] >= m['cuerpoArriba'], f'{lab}: «Registrar ahora» está a la vista sin desplazar ({m["botonArriba"]:.0f}-{m["botonAbajo"]:.0f} px; la barra empieza a {m["barraArriba"]:.0f})')
+            if m['desborda']:
+                bien &= comprobar(abs(m['barraArriba'] - m['botonAbajo'] - 12) <= 0.5, f'{lab}: Hoy no cabe entero y el botón queda pegado, a 12 px de la barra ({m["barraArriba"] - m["botonAbajo"]:.1f})')
+                # El fondo: 8 px por encima del botón, hasta la barra por debajo y de lado a lado de la zona que se desplaza
+                bien &= comprobar(m['fondoArriba'] <= m['botonArriba'] - 8 + 0.5 and m['fondoAbajo'] >= m['barraArriba'] - 0.5 and m['fondoIzq'] <= m['cuerpoIzq'] + 0.5 and m['fondoDer'] >= m['cuerpoDer'] - 0.5,
+                                  f'{lab}: el fondo cubre 8 px sobre el botón, llega a la barra y ocupa todo el ancho')
+            else:
+                bien &= comprobar(abs(m['botonArriba'] - m['indicadorAbajo'] - 12) <= 0.5, f'{lab}: Hoy cabe entero y el botón sigue en su sitio, a 12 px del indicador ({m["botonArriba"] - m["indicadorAbajo"]:.1f})')
+            bien &= comprobar(abs(m['botonAncho'] - m['filaAncho']) <= 0.5, f'{lab}: el botón ocupa todo el ancho ({m["botonAncho"]:.0f} de {m["filaAncho"]:.0f} px)')
+            bien &= comprobar(m['fondoColor'] == m['pantallaColor'], f'{lab}: el fondo del botón es del color de la pantalla ({m["fondoColor"]})')
+            bien &= comprobar(m['encimaDelBoton'] and m['botonRecibeToque'], f'{lab}: el fondo va por encima de lo que se desplaza y por debajo del botón, que recibe el toque')
+            if not m['desborda']:
+                bien &= comprobar(m['ultimoAtajoRecibeToque'], f'{lab}: Hoy cabe entero y «Más…» recibe el toque')
+            else:
+                # Al llegar al final se ven los atajos enteros, el botón ya no los tapa y «Más…» recibe el toque
+                p.evaluate("() => { const c = document.querySelector('.hoy-cuerpo'); c.scrollTop = c.scrollHeight; }")
+                f = medir_boton()
+                bien &= comprobar(f['atajosAbajo'] <= f['barraArriba'] + 0.5 and f['botonAbajo'] <= f['retrasoArriba'] + 0.5 and f['ultimoAtajoRecibeToque'],
+                                  f'{lab}: al desplazar hasta el final se ven los atajos de retraso enteros, sin que el botón los tape ({f["atajosAbajo"]:.0f} px; la barra empieza a {f["barraArriba"]:.0f})')
+                bien &= comprobar(abs(f['barraArriba'] - f['atajosAbajo'] - 20) <= 0.5, f'{lab}: y quedan 20 px de aire entre los atajos y la barra ({f["barraArriba"] - f["atajosAbajo"]:.1f})')
+                p.screenshot(path=str(CAPTURAS / f'8_tarjetas_{nombre}_final.png'))
+                p.evaluate("() => { document.querySelector('.hoy-cuerpo').scrollTop = 0; }")
+            if nombre == 'pequena_muy_grande':
+                # El peor caso: un toque en «Registrar ahora» sin desplazar nada guarda un registro y abre la hoja de ánimo
+                antes = p.evaluate("JSON.parse(localStorage.getItem('marea_entradas_v1')).length")
+                c = p.locator('.registrar').bounding_box()
+                p.touchscreen.tap(c['x'] + c['width'] / 2, c['y'] + c['height'] / 2)
+                p.wait_for_timeout(400)
+                despues = p.evaluate("JSON.parse(localStorage.getItem('marea_entradas_v1')).length")
+                bien &= comprobar(despues == antes + 1 and p.locator('dialog.hoja[open]').count() == 1, f'{lab}: un toque en «Registrar ahora», sin desplazar, registra y abre la hoja de ánimo ({antes} → {despues})')
 
 print('\nRESULTADO:', 'todo bien' if bien else 'HAY FALLOS')
 sys.exit(0 if bien else 1)

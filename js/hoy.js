@@ -1,6 +1,7 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
-// Por ahora: cabecera, tres tarjetas de tendencia, indicador con ritmo propio, «Registrar ahora», registro con retraso, hoja de ánimo,
-// deshacer y atajo del icono. Faltan, en pasos siguientes: «Un periodo…», la franja de contexto y primer día.
+// Por ahora: cabecera, tres tarjetas de tendencia, indicador con ritmo propio, «Registrar ahora» (que se queda a la vista aunque Hoy no
+// quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
+// Faltan, en pasos siguientes: «Un periodo…», la franja de contexto y primer día.
 import { el, svg } from './dom.js';
 import { guardarRegistro, leerAjustes, leerRegistros, ponerAnimo, quitarEntrada } from './datos.js';
 import { ANIMOS_ETIQUETA, HABITOS, INTENCIONES } from './catalogo.js';
@@ -57,6 +58,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   const tarjetas = [crearTarjeta(), crearTarjeta(), crearTarjeta()];
   const indicador = crearIndicador();
   const botonRegistrar = el('button', { type: 'button', class: 'registrar', onclick: () => anotar() }, 'Registrar ahora');
+  const zonaRegistrar = el('div', { class: 'registrar-zona' }, botonRegistrar);
   const retraso = el(
     'div',
     { class: 'retraso' },
@@ -73,7 +75,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
 
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, el('span', { class: 'chip-habito' }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip), fecha),
-    el('div', { class: 'hoy-cuerpo' }, el('div', { class: 'tarjetas', role: 'group', 'aria-label': 'Tu tendencia de hoy' }, tarjetas.map((t) => t.nodo)), indicador.nodo, botonRegistrar, retraso)
+    el('div', { class: 'hoy-cuerpo' }, el('div', { class: 'tarjetas', role: 'group', 'aria-label': 'Tu tendencia de hoy' }, tarjetas.map((t) => t.nodo)), indicador.nodo, zonaRegistrar, retraso)
   );
   contenedor.replaceChildren(raiz);
 

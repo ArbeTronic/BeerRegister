@@ -13,7 +13,7 @@ node --test tools/probar_datos.mjs tools/probar_tiempo.mjs tools/probar_ritmo.mj
 node tools/comprobar_sw.mjs                                  # que sw.js guarde todos los archivos que la app necesita
 python3 tools/probar_armazon.py                              # pestañas, tamaño de texto, red
 python3 tools/probar_hoy.py                                  # Hoy: registrar, ánimo, deshacer, retraso, hoja «¿Hace cuánto?»
-python3 tools/probar_ritmo_hoy.py                            # Hoy con ritmo propio y tarjetas: aguja, colores, «tu ritmo habitual», tres tarjetas en seis tamaños
+python3 tools/probar_ritmo_hoy.py                            # Hoy con ritmo propio: aguja, colores, «tu ritmo habitual», tarjetas y botón fijo en seis tamaños
 python3 tools/probar_atajo.py                                # atajo del icono (?log=1) y uso sin conexión
 ```
 
