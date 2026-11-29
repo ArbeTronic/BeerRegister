@@ -103,8 +103,9 @@ export const cajaAzul = (texto) => el('div', { class: 'caja-azul' }, texto);
 
 // ---------- Guiño (humor opcional): solo si el usuario lo ha encendido; siempre aparte y con su etiqueta. Nunca en antojos, límites superados,
 // recaídas, ayuda, emergencia, salud, borrado ni PIN: quien llama decide dónde ponerlo, y aquí no se añade en ninguno de esos sitios.
+// Solo un «true» de verdad lo enciende, igual que el interruptor de Yo: un valor raro guardado no puede dejar el humor encendido sin que el interruptor lo diga.
 export const guino = (texto, ajustes) =>
-  ajustes && ajustes.guinos ? el('div', { class: 'guino' }, el('span', { class: 'guino-etiqueta' }, 'Guiño'), el('p', {}, texto)) : null;
+  ajustes && ajustes.guinos === true ? el('div', { class: 'guino' }, el('span', { class: 'guino-etiqueta' }, 'Guiño'), el('p', {}, texto)) : null;
 
 // ---------- Hojas
 export const cabeceraDeHoja = (titulo, sub = null) => el('div', { class: 'hoja-cabecera' }, el('div', { class: 'hoja-titulo' }, titulo), sub ? el('div', { class: 'hoja-sub' }, sub) : null);

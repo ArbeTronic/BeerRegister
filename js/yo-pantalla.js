@@ -12,6 +12,7 @@ import { AMBIENTES, TEXTO_NOTA, ambienteValido, estadoDeAmbiente, textoDeAmbient
 import { bloqueDeAjuste, cabecera, filaDeAjuste, grupoDeBotones, interruptor, parrafo, seccion, separador } from './componentes.js';
 import { MENSAJE_NO_GUARDADO, hojaDeHabito, hojaDeIntencion } from './hojas-ajustes.js';
 import { crearAcerca } from './yo-acerca.js';
+import { crearPrivacidad } from './yo-privacidad.js';
 
 const PISTA_ESCALA = 'Cambia el tamaño de las letras en toda la app.';
 const PISTA_GUINOS = 'Un toque de humor, siempre aparte y marcado como «Guiño». Nunca en antojos, recaídas, ayuda ni mensajes de salud.';
@@ -102,8 +103,9 @@ export function montarYo(contenedor, { irA = null } = {}) {
   const filaPersonas = filaDeAjuste({ nombre: 'Personas de confianza', alPulsar: () => irA && irA('apoyo') });
   const secAyuda = seccion({ id: 'yo-ayuda', etiqueta: 'Ayuda y personas' }, bloqueComunidad.nodo, separador(), filaPersonas.nodo);
 
+  const privacidad = crearPrivacidad({ guardar, actualizar });
   const acerca = crearAcerca();
-  const secciones = [acerca];
+  const secciones = [privacidad, acerca];
 
   contenedor.replaceChildren(
     el('div', { class: 'pantalla-tarjetas yo' }, cabecera('Yo', 'La app, tus ajustes y tus datos. Todo se queda en este móvil.'), secHabito, secPantalla, secAyuda, ...secciones.map((s) => s.nodo))
@@ -133,5 +135,6 @@ export function montarYo(contenedor, { irA = null } = {}) {
   actualizar();
   return () => {
     montada = false;
+    for (const s of secciones) if (s.desmontar) s.desmontar();
   };
 }

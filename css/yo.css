@@ -29,3 +29,22 @@
 .ajuste-etiqueta{font-size:1rem;font-weight:700;line-height:1.25;}
 .ajuste-pista{font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);overflow-wrap:break-word;}
 .ajuste-pista:empty{display:none;}
+
+/* La «Vista previa» del modo discreto: una muestra con borde punteado. Al tocarla (con el modo encendido) enseña un momento lo que oculta. */
+.vista-previa{
+  width:100%;
+  box-sizing:border-box;
+  padding:12px 14px;
+  border:1px dashed #8E887A;
+  border-radius:14px;
+  background:var(--fondo);
+  color:var(--tinta);
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  cursor:pointer;
+}
+.vp-rotulo{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
+.vp-linea{font-size:1rem;line-height:1.4;overflow-wrap:break-word;}
+.vp-pista{font-size:.875rem;line-height:1.35;color:var(--tinta-suave);}

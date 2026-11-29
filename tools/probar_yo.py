@@ -1,6 +1,6 @@
 """Prueba de la pantalla Yo en un Chrome real con pantalla de móvil: orden de las tarjetas y valores de serie, hoja «Cambiar de hábito», intención, tamaño del texto
 (que se aplica a toda la app y se recuerda), ambiente del fondo (su descripción sale de los datos propios), guiños, chequeo de la mañana, comunidad (compartida con la hoja
-de ayuda), personas de confianza, «Acerca de», fallo de guardado y tamaños de pantalla.
+de ayuda), personas de confianza, privacidad (modo discreto y su «Vista previa»), «Acerca de», fallo de guardado y tamaños de pantalla.
 Datos inventados y hora controlada: sábado 28 de noviembre de 2026, 21:30 en Madrid (la hora de la página está parada y solo avanza si la prueba la mueve).
 Todas las cuentas están hechas a mano (ver más abajo).
 Uso: python3 tools/probar_yo.py [carpeta_para_capturas]
@@ -38,6 +38,12 @@ AHORA_UTC = AHORA.astimezone(datetime.timezone.utc)
 UN_SEGUNDO = datetime.timedelta(seconds=1)
 MENSAJE_NO_GUARDADO = 'No se ha podido guardar el cambio. Revisa que el navegador deje a la app guardar datos.'
 PISTA_COMUNIDAD = 'País: España. Se usa solo para enseñarte los recursos de tu zona en «Ayuda profesional». No usa la ubicación del móvil.'
+TEXTO_LOCAL = 'Tus datos viven en este móvil: sin cuenta, sin nube y sin estadísticas de uso. La app no envía nada sobre ti; solo sale un mensaje si tú lo envías a una persona de confianza.'
+TEXTO_SERVIDOR = 'Al abrirla, el móvil puede pedir al servidor que aloja la app las novedades de la propia app. Como en cualquier web, ese servidor ve la petición, pero no recibe tus datos.'
+TEXTO_GUINO = 'Tus datos no tienen ni cuenta, ni nube, ni ganas de viajar: están muy a gusto en tu móvil.'
+TEXTO_SIN_AVISOS = 'Sin avisos ni notificaciones: la app no te escribe por su cuenta. Lo que necesites te espera al abrirla.'
+PISTA_DISCRETO = 'Oculta cifras y palabras tuyas hasta que las tocas. Solo afecta a lo que se ve dentro de la app: no cambia su nombre ni su icono en el móvil.'
+PISTA_VISTA = {'apagado': 'Así se ve ahora. Enciéndelo y toca esta muestra.', 'oculto': 'Toca para ver un momento.', 'visto': 'Se vuelve a ocultar sola.'}
 
 
 def registro(ts, habito='alcohol'):
@@ -192,13 +198,42 @@ def escala_css(p):
     return p.evaluate("[document.documentElement.style.getPropertyValue('--ts'), getComputedStyle(document.documentElement).fontSize]")
 
 
+def discreto_en_raiz(p):
+    """True si la raíz lleva el atributo del modo discreto."""
+    return p.evaluate("document.documentElement.hasAttribute('data-discreto')")
+
+
+def pista_vista(p):
+    return limpio(p.locator('.vp-pista').text_content())
+
+
+def privado(p, i):
+    """El i-ésimo texto «privado» de la «Vista previa»."""
+    return p.locator('.vista-previa .privado').nth(i)
+
+
+def mascara(p, i):
+    """Lo que se pinta detrás de ese privado (el contenido de su ::after; «none» si no hay nada)."""
+    return privado(p, i).evaluate("e => getComputedStyle(e, '::after').content")
+
+
+def a_la_vista(p, i):
+    """True si el texto real de ese privado ocupa sitio a la vista (no está recortado a un punto)."""
+    return privado(p, i).locator('.privado-texto').evaluate("e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; }")
+
+
+def enseñados(p):
+    """Cuántos privados de la «Vista previa» están enseñándose ahora."""
+    return p.locator('.vista-previa .privado.visto').count()
+
+
 with servidor() as base:
     # ======================================================================
     # 1. Pantalla con los ajustes de serie
     # ======================================================================
     with navegador(base) as s:
         p = abrir(s)
-        bien &= comprobar(titulos(p) == ['Mi hábito', 'Mi pantalla', 'Ayuda y personas', 'Acerca de'], f'De serie: las tarjetas, en el orden de la maqueta: {titulos(p)}')
+        bien &= comprobar(titulos(p) == ['Mi hábito', 'Mi pantalla', 'Ayuda y personas', 'Privacidad', 'Acerca de'], f'De serie: las tarjetas, en el orden de la maqueta: {titulos(p)}')
         bien &= comprobar(p.locator('.yo h1').inner_text() == 'Yo' and limpio(p.locator('.pt-sub').inner_text()) == 'La app, tus ajustes y tus datos. Todo se queda en este móvil.', 'cabecera «Yo» y su frase')
         bien &= comprobar(valor_de(p, 'Hábito activo') == 'Alcohol' and valor_de(p, 'Intención') == 'Observar', 'hábito «Alcohol» e intención «Observar»')
         bien &= comprobar('Un hábito activo a la vez; los datos de cada uno se guardan por separado. Cambiar de intención no borra nada.' in limpio(tarjeta(p, 'Mi hábito').inner_text()), 'nota de «Mi hábito»')
@@ -229,14 +264,15 @@ with servidor() as base:
     # ======================================================================
     # 2. Lo guardado que no se entiende: se enseña lo de serie y no se toca lo guardado
     # ======================================================================
-    RARO = {'habito': 'raro', 'intencion': 'rara', 'escala': 'z', 'ambiente': 'rara', 'guinos': 'si', 'chequeo': 1, 'comunidad': 'zz'}
+    RARO = {'habito': 'raro', 'intencion': 'rara', 'escala': 'z', 'ambiente': 'rara', 'guinos': 'si', 'chequeo': 1, 'comunidad': 'zz', 'discreto': 'si'}
     with navegador(base) as s:
         s.contexto.add_init_script(sembrar(ajustes=RARO))
         p = abrir(s)
         bien &= comprobar(valor_de(p, 'Hábito activo') == 'Otro hábito' and valor_de(p, 'Intención') == 'Observar', f'hábito e intención desconocidos: «Otro hábito» y «Observar» ({valor_de(p, "Hábito activo")}, {valor_de(p, "Intención")})')
         bien &= comprobar(pulsadas(grupo(p, 'Tamaño del texto')) == ['Normal'] and escala_css(p)[0] == '1', 'tamaño desconocido: Normal')
         bien &= comprobar(pulsadas(grupo(p, 'Ambiente del fondo')) == ['Neutro'], 'ambiente desconocido: Neutro')
-        bien &= comprobar(not activo(p, 'Guiños (humor)') and not activo(p, 'Chequeo de la mañana'), 'interruptores con valores que no son verdadero: apagados')
+        bien &= comprobar(not activo(p, 'Guiños (humor)') and not activo(p, 'Chequeo de la mañana') and not activo(p, 'Modo discreto'), 'interruptores con valores que no son verdadero: apagados')
+        bien &= comprobar(not discreto_en_raiz(p) and p.locator('.guino').count() == 0, 'modo discreto «si» (texto): no se enciende, y el Guiño no sale con guiños «si»')
         bien &= comprobar(pulsadas(grupo(p, 'Mi comunidad')) == [] and pista_de(p, 'Mi comunidad').endswith('Aún no has elegido.'), 'comunidad desconocida: sin elegir')
         bien &= comprobar(guardado(p) == RARO, 'lo guardado sigue igual (nada se limpia solo)')
 
@@ -420,6 +456,7 @@ with servidor() as base:
             ('ambiente', lambda: boton(p, 'Refleja', grupo(p, 'Ambiente del fondo')).click(), lambda: pulsadas(grupo(p, 'Ambiente del fondo')) == ['Neutro']),
             ('guiños', lambda: interruptor(p, 'Guiños (humor)').click(), lambda: not activo(p, 'Guiños (humor)')),
             ('chequeo', lambda: interruptor(p, 'Chequeo de la mañana').click(), lambda: not activo(p, 'Chequeo de la mañana')),
+            ('modo discreto', lambda: interruptor(p, 'Modo discreto').click(), lambda: not activo(p, 'Modo discreto') and not discreto_en_raiz(p) and enseñados(p) == 0),
             ('comunidad', lambda: boton(p, 'Euskadi', grupo(p, 'Mi comunidad')).click(), lambda: pulsadas(grupo(p, 'Mi comunidad')) == []),
         ]
         for nombre, accion, sigue in casos:
@@ -434,17 +471,122 @@ with servidor() as base:
     # ======================================================================
     for ancho, alto, escala_texto, etiqueta in [(320, 568, 'n', '320×568'), (390, 844, 'x', '390×844 con texto Muy grande'), (320, 568, 'x', '320×568 con texto Muy grande')]:
         with navegador(base, ancho=ancho, alto=alto) as s:
-            s.contexto.add_init_script(sembrar(ajustes={**SERIE, 'escala': escala_texto, 'chequeo': True}, apoyo={'personas': [ANA, BEA]}))
+            s.contexto.add_init_script(sembrar(ajustes={**SERIE, 'escala': escala_texto, 'chequeo': True, 'discreto': True, 'guinos': True}, apoyo={'personas': [ANA, BEA]}))
             p = abrir(s)
             bien &= comprobar(sin_desborde(p), f'{etiqueta}: nada se sale por los lados')
-            pequenos = p.evaluate("""[...document.querySelectorAll('.yo .ajuste-fila, .yo .ficha, .yo .interruptor')].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.slice(0, 30))""")
+            pequenos = p.evaluate("""[...document.querySelectorAll('.yo .ajuste-fila, .yo .ficha, .yo .interruptor, .yo .vista-previa')].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.slice(0, 30))""")
             bien &= comprobar(pequenos == [], f'{etiqueta}: todo lo que se toca mide al menos 44 px de alto ({pequenos})')
-            cortados = p.evaluate("""[...document.querySelectorAll('.yo .ajuste-nombre, .yo .ajuste-valor, .yo .ajuste-pista, .yo .interruptor-pista')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30))""")
+            cortados = p.evaluate("""[...document.querySelectorAll('.yo .ajuste-nombre, .yo .ajuste-valor, .yo .ajuste-pista, .yo .interruptor-pista, .yo .vp-linea, .yo .vp-pista, .yo .guino p')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30))""")
             bien &= comprobar(cortados == [], f'{etiqueta}: ningún texto queda cortado ({cortados})')
             nombre_archivo = re.sub(r'[^a-z0-9]+', '_', etiqueta.lower())
             p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}.png'))
             p.evaluate("document.getElementById('pantalla').scrollTop = 99999")
             p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_abajo.png'))
+            p.locator('.vista-previa').click()
+            bien &= comprobar(enseñados(p) == 2 and sin_desborde(p), f'{etiqueta}: con la muestra enseñada tampoco se sale nada por los lados')
+            p.locator('.vista-previa').scroll_into_view_if_needed()
+            p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_muestra_vista.png'))
+
+    # ======================================================================
+    # 10. Privacidad: lo que dice la app y el modo discreto con su «Vista previa»
+    # ======================================================================
+    with navegador(base) as s:
+        p = abrir(s)
+        priv = tarjeta(p, 'Privacidad')
+        bien &= comprobar(limpio(priv.locator('.sec-titulo').inner_text()) == 'Solo en tu dispositivo', 'Privacidad: subtítulo «Solo en tu dispositivo»')
+        textos = [limpio(x.inner_text()) for x in priv.locator('.sec-texto').all()]
+        bien &= comprobar(textos == [TEXTO_LOCAL, TEXTO_SERVIDOR, TEXTO_SIN_AVISOS], f'Privacidad: los tres textos de la maqueta: {textos}')
+        orden = priv.evaluate("e => [...e.children].map((c) => c.className)")
+        bien &= comprobar(orden == ['sec-cab', 'sec-titulo', 'sec-texto', 'sec-texto pequeno', 'separador', 'interruptor', 'vista-previa', 'separador', 'sec-texto'], f'Privacidad: el orden de la tarjeta: {orden}')
+        bien &= comprobar(priv.locator('.guino').count() == 0, 'con los guiños apagados no hay Guiño en Privacidad')
+        bien &= comprobar(not activo(p, 'Modo discreto') and pista_interruptor(p, 'Modo discreto') == PISTA_DISCRETO, 'Modo discreto: apagado de serie y con su pista')
+        bien &= comprobar(limpio(p.locator('.vp-rotulo').text_content()) == 'Vista previa' and [limpio(x.text_content()) for x in p.locator('.vp-linea').all()] == ['Esta semana: 4 de 10', 'Mi porqué: estar presente con los míos'], 'Vista previa: rótulo y las dos líneas de muestra, con su texto real')
+        bien &= comprobar(pista_vista(p) == PISTA_VISTA['apagado'] and not discreto_en_raiz(p), 'apagado: la muestra dice «Así se ve ahora…» y la raíz no lleva el atributo')
+        bien &= comprobar(mascara(p, 0) == 'none' and a_la_vista(p, 0) and a_la_vista(p, 1), 'apagado: las dos cifras y palabras se ven tal cual, sin puntos')
+        p.locator('.vista-previa').click()
+        bien &= comprobar(enseñados(p) == 0 and pista_vista(p) == PISTA_VISTA['apagado'], 'apagado: tocar la muestra no hace nada')
+        p.screenshot(path=str(CAPTURAS / '10_privacidad_apagado.png'))
+
+        # ---- Encender
+        interruptor(p, 'Modo discreto').click()
+        bien &= comprobar(activo(p, 'Modo discreto') and guardado(p)['discreto'] is True and discreto_en_raiz(p), 'encender: el interruptor, lo guardado y el atributo de la raíz')
+        bien &= comprobar(aviso(p) == (None, None), 'encender: sin aviso (no hace falta)')
+        bien &= comprobar('•• de ••' in mascara(p, 0) and '••••••••••••' in mascara(p, 1), f'encendido: puntos en lugar de la cifra y de las palabras ({mascara(p, 0)}, {mascara(p, 1)})')
+        bien &= comprobar(not a_la_vista(p, 0) and not a_la_vista(p, 1), 'encendido: el texto real queda escondido a la vista')
+        bien &= comprobar([limpio(x.text_content()) for x in p.locator('.vp-linea').all()] == ['Esta semana: 4 de 10', 'Mi porqué: estar presente con los míos'], 'encendido: el texto real sigue en la página, para los lectores de pantalla')
+        heredado = p.locator('.vp-linea').first.evaluate("e => { const a = getComputedStyle(e, '::after'); const b = getComputedStyle(e); return [a.fontSize === b.fontSize, a.color === b.color, a.fontFamily === b.fontFamily]; }")
+        bien &= comprobar(heredado == [True, True, True], f'encendido: los puntos llevan la letra y el color de su línea ({heredado})')
+        bien &= comprobar(pista_vista(p) == PISTA_VISTA['oculto'], 'encendido: «Toca para ver un momento.»')
+        bien &= comprobar(sin_desborde(p), 'encendido: nada se sale por los lados')
+        p.locator('.vista-previa').scroll_into_view_if_needed()
+        p.screenshot(path=str(CAPTURAS / '10_privacidad_oculto.png'))
+
+        # ---- Enseñar un momento
+        p.locator('.vista-previa').click()
+        bien &= comprobar(enseñados(p) == 2 and a_la_vista(p, 0) and a_la_vista(p, 1) and mascara(p, 0) == 'none', 'tocar la muestra: se enseñan las dos líneas (sin puntos)')
+        bien &= comprobar(pista_vista(p) == PISTA_VISTA['visto'], 'y la muestra dice «Se vuelve a ocultar sola.»')
+        p.screenshot(path=str(CAPTURAS / '10_privacidad_visto.png'))
+        p.clock.run_for(2900)
+        bien &= comprobar(enseñados(p) == 2, 'a los 2,9 s sigue enseñándose')
+        p.clock.run_for(200)
+        bien &= comprobar(enseñados(p) == 0 and not a_la_vista(p, 0) and '••' in mascara(p, 0) and pista_vista(p) == PISTA_VISTA['oculto'], 'a los 3,1 s se oculta sola y la muestra vuelve a «Toca para ver un momento.»')
+        p.locator('.vista-previa').click()
+        p.clock.run_for(2000)
+        p.locator('.vista-previa').click()
+        p.clock.run_for(2000)
+        bien &= comprobar(enseñados(p) == 2, 'volver a tocar reinicia la cuenta: a los 4 s del primer toque (2 s del segundo) sigue enseñándose')
+        p.clock.run_for(1100)
+        bien &= comprobar(enseñados(p) == 0, 'y se oculta 3 s después del último toque')
+        p.locator('.yo h1').click()
+        p.locator('.yo .sec-texto').first.click()
+        bien &= comprobar(enseñados(p) == 0, 'tocar otra cosa de la pantalla no enseña nada')
+
+        # ---- Con el teclado
+        p.locator('.vista-previa').focus()
+        p.keyboard.press('Enter')
+        bien &= comprobar(enseñados(p) == 2, 'con el teclado (Intro sobre la muestra) también se enseña')
+        p.clock.run_for(3100)
+        p.keyboard.press('Space')
+        bien &= comprobar(enseñados(p) == 2, 'y con la barra espaciadora')
+        p.clock.run_for(3100)
+
+        # ---- Apagar mientras se enseña, y volver a encender
+        p.locator('.vista-previa').click()
+        bien &= comprobar(enseñados(p) == 2, 'se enseña…')
+        interruptor(p, 'Modo discreto').click()
+        bien &= comprobar(not activo(p, 'Modo discreto') and guardado(p)['discreto'] is False and not discreto_en_raiz(p), 'apagar: interruptor, guardado (false) y atributo quitado')
+        bien &= comprobar(enseñados(p) == 0 and a_la_vista(p, 0) and a_la_vista(p, 1) and pista_vista(p) == PISTA_VISTA['apagado'], 'apagar: lo que se enseñaba deja de estar «enseñado» al momento y la muestra vuelve a «Así se ve ahora…»')
+        interruptor(p, 'Modo discreto').click()
+        bien &= comprobar(enseñados(p) == 0 and not a_la_vista(p, 0) and pista_vista(p) == PISTA_VISTA['oculto'], 'volver a encender: oculto al momento, sin restos de lo enseñado antes')
+
+        # ---- Recargar y cambiar de pestaña
+        p.reload()
+        p.wait_for_selector('.yo')
+        bien &= comprobar(discreto_en_raiz(p) and activo(p, 'Modo discreto') and not a_la_vista(p, 0), 'al recargar, el modo sigue encendido y la muestra, oculta')
+        ir_a(p, 'hoy')
+        bien &= comprobar(discreto_en_raiz(p), 'es de toda la app: en Hoy la raíz lleva el atributo')
+        ir_a(p, 'yo')
+        p.locator('.vista-previa').click()
+        bien &= comprobar(enseñados(p) == 2, 'otra vez en Yo: se enseña')
+        ir_a(p, 'hoy')
+        p.clock.run_for(5000)
+        ir_a(p, 'yo')
+        bien &= comprobar(enseñados(p) == 0 and pista_vista(p) == PISTA_VISTA['oculto'], 'salir de Yo enseñando y volver pasados unos segundos: todo oculto y sin sobras')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+
+    # ---- El Guiño de Privacidad: solo con los guiños encendidos, aparte y con su etiqueta
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(ajustes={'guinos': True}))
+        p = abrir(s)
+        priv = tarjeta(p, 'Privacidad')
+        bien &= comprobar(priv.locator('.guino').count() == 1 and limpio(priv.locator('.guino-etiqueta').inner_text()) == 'Guiño' and limpio(priv.locator('.guino p').inner_text()) == TEXTO_GUINO, 'guiños encendidos: sale el Guiño de Privacidad, con su etiqueta')
+        orden = priv.evaluate("e => [...e.children].map((c) => c.className)")
+        bien &= comprobar(orden == ['sec-cab', 'sec-titulo', 'sec-texto', 'sec-texto pequeno', 'guino', 'separador', 'interruptor', 'vista-previa', 'separador', 'sec-texto'], f'va después de los textos y antes del modo discreto: {orden}')
+        interruptor(p, 'Guiños (humor)').click()
+        bien &= comprobar(priv.locator('.guino').count() == 0, 'al apagar los guiños desaparece al momento')
+        interruptor(p, 'Guiños (humor)').click()
+        bien &= comprobar(priv.locator('.guino').count() == 1, 'y al encenderlos vuelve, una sola vez')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
 
 print('\nRESULTADO: ' + ('todo bien' if bien else 'HAY FALLOS'))
 sys.exit(0 if bien else 1)

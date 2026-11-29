@@ -9,6 +9,7 @@ import { montarApoyo } from './apoyo-pantalla.js';
 import { montarYo } from './yo-pantalla.js';
 import { leerAjustes } from './datos.js';
 import { aplicarEscala } from './escala.js';
+import { aplicarDiscreto, iniciarDiscreto } from './discreto.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -23,6 +24,8 @@ const barra = document.getElementById('pestanas');
 
 // El tamaño del texto que eligió el usuario (Yo → Mi pantalla), antes de pintar nada.
 aplicarEscala(leerAjustes().escala);
+aplicarDiscreto(leerAjustes().discreto);
+iniciarDiscreto();
 
 // Atajo del icono («Registrar ahora»): el manifiesto abre index.html?log=1 y Hoy registra al abrir.
 // La dirección se limpia antes de nada, para que recargar la página no registre otra vez.

@@ -12,6 +12,7 @@ const FILES = [
   './css/pantallas.css',
   './css/apoyo.css',
   './css/yo.css',
+  './css/discreto.css',
   './js/main.js',
   './js/version.js',
   './js/dom.js',
@@ -55,6 +56,8 @@ const FILES = [
   './js/apoyo-pantalla.js',
   './js/escala.js',
   './js/ambiente.js',
+  './js/discreto.js',
+  './js/yo-privacidad.js',
   './js/yo-acerca.js',
   './js/yo-pantalla.js',
 ];

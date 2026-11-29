@@ -1,0 +1,21 @@
+/* Marea · modo discreto (js/discreto.js). Con html[data-discreto], lo que va dentro de un .privado se ve como puntos hasta que se toca (clase «visto»).
+   El texto real se esconde solo a la vista (como el texto «solo para lectores de pantalla»), y los puntos salen de data-mascara con la letra y el color de su sitio.
+   Los puntos llevan texto alternativo vacío donde el navegador lo admite, para que el lector no lea los puntos además del texto. */
+html[data-discreto] .privado{cursor:pointer;}
+html[data-discreto] .privado:not(.visto) .privado-texto{
+  position:absolute;
+  width:1px;
+  height:1px;
+  margin:-1px;
+  padding:0;
+  border:0;
+  overflow:hidden;
+  clip:rect(0 0 0 0);
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+html[data-discreto] .privado:not(.visto)::after{
+  content:attr(data-mascara);
+  content:attr(data-mascara) / "";
+  letter-spacing:.04em;
+}
