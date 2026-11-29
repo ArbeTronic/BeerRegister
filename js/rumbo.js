@@ -8,6 +8,7 @@ import { porDia, porHora } from './espejo-senales.js';
 import { horaDelDia, mediana } from './ritmo.js';
 import { inicioDeSemana, textoDeTotal, totalEntre } from './dias.js';
 import { unidadDe } from './catalogo.js';
+import { fechaMedia } from './tiempo.js';
 
 export const MIN_SEMANAS_MEDIA = 4; // como en periodos.js: con menos de 4 semanas no se afirma una media ni un rango
 export const MAX_SEMANAS_MEDIA = 8;
@@ -74,9 +75,9 @@ export function textoDeMedia(m) {
 
 export function textoSinFijar(intencion, m) {
   if (intencion === 'dejarlo') return 'Aún no has fijado un objetivo. Puedes elegir ya cuántos días confirmados seguidos quieres alcanzar; el número es solo tuyo.';
-  return m.ok
-    ? `Tu media de las ${m.semanas} semanas anteriores: ${dec(m.media)} por semana. Puedes fijar un número a partir de ahí; es solo tuyo.`
-    : 'Aún no hay historial, así que no hay una media de la que partir. Puedes fijar ya un número (es solo tuyo) o esperar unos días y verlo con tus datos.';
+  if (m.ok) return `Tu media de las ${m.semanas} semanas anteriores: ${dec(m.media)} por semana. Puedes fijar un número a partir de ahí; es solo tuyo.`;
+  if (m.semanas) return `Todavía hay pocas semanas completas para una media: hacen falta ${MIN_SEMANAS_MEDIA} (llevas ${m.semanas}). Puedes fijar ya un número (es solo tuyo) o esperar unos días y verlo con tus datos.`;
+  return 'Aún no hay historial, así que no hay una media de la que partir. Puedes fijar ya un número (es solo tuyo) o esperar unos días y verlo con tus datos.';
 }
 
 // «Esta semana»: «4», «4 + ≈2,5 est.» y «de 10».
@@ -153,7 +154,7 @@ export function revision({ intencion, rumbo, habito, registros, periodos, ahora,
       cabecera: 'Tus días',
       resumen: `${d.seguidos} ${d.seguidos === 1 ? 'día confirmado' : 'días confirmados'}${rumbo.objetivo ? ` · objetivo ${rumbo.objetivo}` : ''} · acumulados ${d.acumulados}.`,
       lectura: 'Un tropiezo empieza una cuenta nueva de días seguidos, pero los acumulados se quedan. Es un dato para tus planes, no un veredicto.',
-      ajustar: 'Ajustar mi objetivo',
+      ajustar: rumbo.objetivo ? 'Ajustar mi objetivo' : 'Fijar mi objetivo',
     };
   }
   if (intencion === 'entender') {
@@ -161,7 +162,15 @@ export function revision({ intencion, rumbo, habito, registros, periodos, ahora,
     return { ...base, tipo: 'senales', cabecera: 'Tus señales', resumen: senales || 'Todavía no hay señales que mirar.', lectura: 'Tu pregunta de la semana está en Rumbo. Con varias respuestas se ve más.', ajustar: 'Poner un límite semanal (opcional)' };
   }
   const t = totalEntre(registros, periodos, inicioDeSemana(ahora), ahora + 1);
-  return { ...base, tipo: 'semana', cabecera: 'Tu semana', resumen: `Esta semana, hasta ahora: ${textoDeTotal(t)}.`, lectura: 'Sin objetivo no hay nada que cumplir. Si quieres uno, puedes poner un límite semanal.', ajustar: 'Poner un límite semanal (opcional)' };
+  const opcional = esOpcional(intencion);
+  return {
+    ...base,
+    tipo: 'semana',
+    cabecera: 'Tu semana',
+    resumen: `Esta semana, hasta ahora: ${textoDeTotal(t)}.`,
+    lectura: opcional ? 'Sin objetivo no hay nada que cumplir. Si quieres uno, puedes poner un límite semanal.' : `Aún no has fijado tu ${palabra}. Cuando lo fijes, aquí verás tus semanas frente a él.`,
+    ajustar: opcional ? 'Poner un límite semanal (opcional)' : `Fijar mi ${palabra}`,
+  };
 }
 
 // La frase de «Tus señales» de Espejo, sin repetir el texto: con menos de 7 días no se afirma nada.
@@ -305,3 +314,16 @@ export const claveDeSemana = (ts) => {
   const d = new Date(inicioDeSemana(ts));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+
+// ---------- Mis dudas: frases de ejemplo de la maqueta para empezar (el usuario escribe las suyas; estas solo se añaden si él las toca)
+export const DUDAS_IDEAS = {
+  cambiar: ['Dormiría mejor', 'Estaría más presente con los míos', 'Cuidaría mi salud', 'Ahorraría dinero', 'Tendría la cabeza más clara', 'Me sentiría más libre'],
+  seguir: ['Me relaja', 'Me ayuda a estar con gente', 'Es mi rato para mí', 'Es mi costumbre', 'Ahora no me apetece cambiar', 'Forma parte de celebrar'],
+};
+
+// ¿Ya está esa idea en el texto del porqué? Así tocar dos veces la misma idea no la repite.
+export const tieneIdea = (texto, idea) => (texto || '').toLowerCase().includes(`quiero ${minus(idea)}.`.toLowerCase());
+
+// «Última revisión: lunes 23 nov · seguir igual.» o, si aún no hay ninguna, lo dice.
+export const SALIDAS_TEXTO = { igual: 'seguir igual', ajustar: 'ajustar', cambiar: 'cambiar de intención', apoyo: 'ver apoyo' };
+export const textoDeUltimaRevision = (u) => (u ? `Última revisión: ${fechaMedia(u.ts)} · ${SALIDAS_TEXTO[u.salida]}.` : 'Todavía no has hecho ninguna revisión.');

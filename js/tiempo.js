@@ -63,3 +63,9 @@ export const sinSaltos = (texto) => texto.replace(/ /g, '\u00A0');
 // Une cada cifra con su unidad («1 h», «10 min», «2 días») y deja partir entre ellas: en una tarjeta estrecha «1 h 10 min» baja en dos líneas,
 // pero «10 min» no se parte en «10 mi» y «n».
 export const unirUnidades = (texto) => texto.replace(/(\d) (?=(?:h|min|días)(?!\p{L}))/gu, '$1\u00A0');
+
+// «lunes 23 nov»: día de la semana completo y mes abreviado.
+export function fechaMedia(ts) {
+  const d = new Date(ts);
+  return DIAS_LARGOS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
+}

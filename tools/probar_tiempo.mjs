@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diaEnPlural, duracion, fechaCorta, fechaIso, fechaLarga, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
+import { diaEnPlural, duracion, fechaCorta, fechaIso, fechaLarga, fechaMedia, hora, horaConDia, sinSaltos, unirUnidades } from '../js/tiempo.js';
 
 // Hora local de Madrid (mes 1-12).
 const local = (a, m, d, h = 0, min = 0, s = 0, ms = 0) => new Date(a, m - 1, d, h, min, s, ms).getTime();
@@ -107,4 +107,10 @@ test('fechaIso: el formato de un campo de fecha, con ceros y en hora local', () 
   assert.equal(fechaIso(local(2026, 1, 5, 0, 0)), '2026-01-05');
   assert.equal(fechaIso(local(2026, 12, 31, 23, 59)), '2026-12-31');
   assert.equal(fechaIso(local(2026, 3, 29, 3, 30)), '2026-03-29'); // el día que cambia la hora
+});
+
+test('fechaMedia: día completo y mes abreviado', () => {
+  assert.equal(fechaMedia(local(2026, 11, 23, 9)), 'lunes 23 nov');
+  assert.equal(fechaMedia(local(2026, 1, 1, 0, 0)), 'jueves 1 ene');
+  assert.equal(fechaMedia(local(2026, 12, 31, 23, 59)), 'jueves 31 dic');
 });

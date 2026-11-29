@@ -1,17 +1,17 @@
-// Marea · nombres de los hábitos y de las intenciones (de la maqueta). El «corto» es el que cabe en la etiqueta de Hoy.
+// Marea · nombres de los hábitos y de las intenciones (de la maqueta). El «corto» es el que cabe en la etiqueta de Hoy; el «detalle» es la línea de debajo en las hojas de elegir.
 export const HABITOS = {
-  alcohol: { nombre: 'Alcohol', corto: 'Alcohol' },
-  tabaco: { nombre: 'Tabaco o vapeo', corto: 'Tabaco' },
-  juego: { nombre: 'Juego o apuestas', corto: 'Juego' },
-  otro: { nombre: 'Otro hábito', corto: 'Otro' },
+  alcohol: { nombre: 'Alcohol', corto: 'Alcohol', detalle: 'Perfil completo' },
+  tabaco: { nombre: 'Tabaco o vapeo', corto: 'Tabaco', detalle: 'Perfil básico' },
+  juego: { nombre: 'Juego o apuestas', corto: 'Juego', detalle: 'Perfil básico' },
+  otro: { nombre: 'Otro hábito', corto: 'Otro', detalle: 'Observación neutra' },
 };
 
 export const INTENCIONES = {
-  observar: { nombre: 'Observar', corto: 'Observar' },
-  moderar: { nombre: 'Moderar', corto: 'Moderar' },
-  dejarlo: { nombre: 'Dejarlo', corto: 'Dejarlo' },
-  mantenerme: { nombre: 'Mantenerme', corto: 'Mantenerme' },
-  entender: { nombre: 'Entender mis porqués', corto: 'Entender' },
+  observar: { nombre: 'Observar', corto: 'Observar', detalle: 'Ver mis datos, sin metas.' },
+  moderar: { nombre: 'Moderar', corto: 'Moderar', detalle: 'Bajar, o poner mis propios límites.' },
+  dejarlo: { nombre: 'Dejarlo', corto: 'Dejarlo', detalle: 'Contar días confirmados, con acompañamiento.' },
+  mantenerme: { nombre: 'Mantenerme', corto: 'Mantenerme', detalle: 'Sostener lo que he conseguido.' },
+  entender: { nombre: 'Entender mis porqués', corto: 'Entender', detalle: 'Descubrir patrones y motivos.' },
 };
 
 export const ANIMOS_ETIQUETA = { bien: 'Bien', normal: 'Normal', tenso: 'Tenso', mal: 'Mal' };

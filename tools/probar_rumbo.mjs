@@ -342,6 +342,16 @@ test('mi porqué: las ideas se añaden al texto propio sin tocarlo', () => {
   assert.equal(rumbo.resumenDeDudas({ cambiar: ['a', 'b'], seguir: ['c'] }), 'A favor de cambiar: 2 · A favor de seguir igual: 1.');
 });
 
+test('mi porqué: una idea que ya está en el texto no se repite; las frases de «Mis dudas» son las de la maqueta', () => {
+  assert.equal(rumbo.tieneIdea('Quiero dormir mejor.', 'Dormir mejor'), true);
+  assert.equal(rumbo.tieneIdea('Mi hija. Quiero cuidar mi salud.', 'Cuidar mi salud'), true);
+  assert.equal(rumbo.tieneIdea('Quiero dormir mejor.', 'Ahorrar'), false);
+  assert.equal(rumbo.tieneIdea('', 'Ahorrar'), false);
+  assert.equal(rumbo.DUDAS_IDEAS.cambiar.length, 6);
+  assert.equal(rumbo.DUDAS_IDEAS.seguir.length, 6);
+  assert.ok(Object.values(rumbo.DUDAS_IDEAS).flat().every((f) => f.length <= rumbo.MAX_DUDA));
+});
+
 test('planes: momentos fijos según el hábito y solo con límite el de «Llego a mi límite»', () => {
   assert.deepEqual(rumbo.momentosFijos('alcohol', false).map((m) => m.k), ['ofrecen', 'ganas', 'tenso']);
   assert.deepEqual(rumbo.momentosFijos('alcohol', true).map((m) => m.k), ['ofrecen', 'ganas', 'tenso', 'limite']);
@@ -516,4 +526,28 @@ test('rumbo: lo guardado que no se entiende se conserva al escribir y lo ilegibl
   b.setItem('marea_rumbo_v1', '{no es json');
   assert.deepEqual(rd.leerRumbo('alcohol'), rd.RUMBO_INICIAL);
   assert.equal(b.getItem('marea_ilegible_marea_rumbo_v1'), '{no es json');
+});
+
+test('revisión: la última, con su fecha y lo que se decidió', () => {
+  const lunes23 = new Date(2026, 10, 23, 9, 0).getTime();
+  assert.equal(rumbo.textoDeUltimaRevision({ ts: lunes23, salida: 'igual' }), 'Última revisión: lunes 23 nov · seguir igual.');
+  assert.equal(rumbo.textoDeUltimaRevision({ ts: lunes23, salida: 'cambiar' }), 'Última revisión: lunes 23 nov · cambiar de intención.');
+  assert.equal(rumbo.textoDeUltimaRevision(null), 'Todavía no has hecho ninguna revisión.');
+  assert.deepEqual(Object.keys(rumbo.SALIDAS_TEXTO), ['igual', 'ajustar', 'cambiar', 'apoyo']);
+});
+
+test('sin fijar: con pocas semanas lo dice (no «aún no hay historial»); moderar sin límite no ofrece algo «opcional»', () => {
+  const pocas = rumbo.textoSinFijar('moderar', { ok: false, semanas: 2 });
+  assert.match(pocas, /^Todavía hay pocas semanas completas para una media: hacen falta 4 \(llevas 2\)\./);
+  assert.match(rumbo.textoSinFijar('moderar', { ok: false, semanas: 0 }), /^Aún no hay historial/);
+  const ahora = new Date(2026, 10, 25, 12).getTime();
+  const base = { habito: 'alcohol', registros: [], periodos: [], ahora, dias: null };
+  const mod = rumbo.revision({ ...base, intencion: 'moderar', rumbo: { limite: null, limiteActivo: false, escalera: false, objetivo: null } });
+  assert.equal(mod.tipo, 'semana');
+  assert.equal(mod.ajustar, 'Fijar mi límite');
+  assert.match(mod.lectura, /^Aún no has fijado tu límite\./);
+  const man = rumbo.revision({ ...base, intencion: 'mantenerme', rumbo: { limite: null, limiteActivo: false, escalera: false, objetivo: null } });
+  assert.equal(man.ajustar, 'Fijar mi tope');
+  const dej = rumbo.revision({ ...base, intencion: 'dejarlo', rumbo: { limite: null, limiteActivo: false, escalera: false, objetivo: null }, dias: { seguidos: 0, acumulados: 0 } });
+  assert.equal(dej.ajustar, 'Fijar mi objetivo');
 });
