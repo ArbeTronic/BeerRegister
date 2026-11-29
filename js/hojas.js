@@ -22,5 +22,7 @@ export function abrirHoja({ etiqueta, contenido, alCerrar }) {
   // El foco empieza en la hoja, no en su primer botón: con un aro sobre «Bien», ese ánimo parecería elegido de antemano.
   // Los lectores de pantalla leen el nombre de la hoja y el Tabulador va al primer botón.
   dialogo.focus({ preventScroll: true });
+  // Al abrirse, el navegador acerca a la vista el primer control de la hoja; en las largas (la guía) eso la deja abierta por el final.
+  dialogo.scrollTop = 0;
   return { cerrar, dialogo };
 }
