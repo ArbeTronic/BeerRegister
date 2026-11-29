@@ -10,6 +10,7 @@ const FILES = [
   './css/periodo.css',
   './css/espejo.css',
   './css/pantallas.css',
+  './css/apoyo.css',
   './js/main.js',
   './js/version.js',
   './js/dom.js',
@@ -41,6 +42,16 @@ const FILES = [
   './js/hojas-ajustes.js',
   './js/rumbo-hojas.js',
   './js/rumbo-pantalla.js',
+  './js/apoyo-datos.js',
+  './js/ayuda-datos.js',
+  './js/guia-datos.js',
+  './js/enlaces.js',
+  './js/resumen.js',
+  './js/personas.js',
+  './js/ayuda-hoja.js',
+  './js/apoyo-hojas.js',
+  './js/antojo-hoja.js',
+  './js/apoyo-pantalla.js',
 ];
 
 self.addEventListener('install', (e) => {

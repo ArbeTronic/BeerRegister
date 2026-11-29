@@ -5,6 +5,7 @@ import { iconoPestana } from './iconos.js';
 import { montarHoy } from './hoy.js';
 import { montarEspejo } from './espejo-pantalla.js';
 import { montarRumbo } from './rumbo-pantalla.js';
+import { montarApoyo } from './apoyo-pantalla.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -39,6 +40,9 @@ const PANTALLAS = {
   },
   rumbo(contenedor) {
     return montarRumbo(contenedor, { irA: (id) => mostrar(id, { enfocar: true }) });
+  },
+  apoyo(contenedor) {
+    return montarApoyo(contenedor, { irA: (id) => mostrar(id, { enfocar: true }) });
   },
   yo(contenedor) {
     contenedor.replaceChildren(pendiente('Yo', el('p', { id: 'estado', class: 'estado' })));

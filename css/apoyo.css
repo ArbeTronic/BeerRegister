@@ -1,0 +1,85 @@
+/* Marea · Apoyo (bloque 4 de la maqueta): la pantalla, la hoja «Tengo un antojo ahora», las personas de confianza, el resumen, la guía y la ayuda.
+   Medidas de la maqueta; el texto va en rem. Lo estimado se distingue también por la forma de la raya, no solo por el color (principio 5). */
+
+/* Etiqueta de «espera en curso / terminada» (Apoyo y Hoy). */
+.chip-espera{display:block;width:100%;min-height:56px;padding:8px 16px;border:1px solid var(--marino-borde);border-radius:16px;background:var(--marino-suave);color:var(--tinta);text-align:left;cursor:pointer;}
+.chip-espera[hidden]{display:none;}
+.chip-espera-titulo{display:block;font-size:1rem;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;}
+.chip-espera-sub{display:block;font-size:.875rem;line-height:1.3;color:var(--tinta-suave);}
+
+/* Mis antojos */
+.antojos-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.antojos-lista[hidden]{display:none;}
+.antojo-fila-a{font-size:1rem;font-weight:800;line-height:1.3;}
+.antojo-fila-b{font-size:.9375rem;line-height:1.35;color:var(--tinta-suave);}
+
+/* Enlaces con aspecto de botón («Llamar», «Escribir», «Enviar a…», números de ayuda). */
+a.pildora{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--tinta);}
+a.pildora.marino{color:var(--blanco);}
+
+/* Personas de confianza */
+.personas-lista{display:flex;flex-direction:column;gap:10px;}
+.personas-lista:empty{display:none;}
+.persona-nombre{font-size:1.0625rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere;}
+.persona-mensaje{margin:0;font-size:1rem;line-height:1.4;overflow-wrap:break-word;}
+.persona .fila-botones > .pildora{flex:1 1 0;min-width:0;}
+.persona > .enlace{align-self:flex-start;padding-left:0;}
+.persona-campos{display:flex;flex-direction:column;gap:4px;}
+.persona-campos[hidden]{display:none;}
+.campo-etiqueta{display:block;margin-top:6px;font-size:.875rem;font-weight:700;color:var(--tinta-suave);}
+
+/* Hoja del antojo */
+.antojo-tarjeta [hidden]{display:none;}
+.antojo-tarjeta .fichas{justify-content:center;}
+.antojo-tarjeta > .pildora{align-self:stretch;}
+.ola{display:block;width:100%;max-width:314px;height:auto;}
+.ola-eje{stroke:var(--pista);}
+.ola-curva{stroke:var(--marino);}
+.ola text{font-size:calc(13px * var(--ts));font-weight:700;fill:var(--tinta-suave);}
+/* El anillo crece con la escala de texto de la app: «10:00» tiene que caber dentro. */
+.anillo-caja{position:relative;flex:none;width:calc(150px * var(--ts));height:calc(150px * var(--ts));margin:0 auto;}
+.anillo{position:absolute;left:0;top:0;width:100%;height:100%;}
+.anillo-pista{stroke:var(--pista);}
+.anillo-arco{stroke:var(--marino);}
+.anillo-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.anillo-tiempo{font-size:2rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;}
+.anillo-sub{font-size:.875rem;color:var(--tinta-suave);}
+.antojo-lead{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta-suave);text-align:center;}
+.antojo-respirar{display:flex;flex-direction:column;gap:10px;}
+.antojo-respirar > .pildora{align-self:flex-start;}
+.respira-caja{display:flex;align-items:center;justify-content:center;height:140px;}
+.respira{width:120px;height:120px;border-radius:50%;background:var(--marino-suave);border:2px solid var(--marino);animation:marea-respira 10s ease-in-out infinite;}
+@keyframes marea-respira{0%{transform:scale(.55);}40%{transform:scale(1);}100%{transform:scale(.55);}}
+@media (prefers-reduced-motion:reduce){.respira{animation:none;transform:scale(.8);}}
+.antojo-plan-linea{font-size:1rem;font-weight:700;line-height:1.4;overflow-wrap:break-word;}
+.antojo-porque{margin:0;font-size:1.0625rem;font-weight:600;line-height:1.45;white-space:pre-line;overflow-wrap:break-word;}
+.antojo-personas{display:flex;flex-direction:column;gap:10px;}
+.antojo-personas > .pildora{align-self:flex-start;}
+.antojo-registrar{display:flex;flex-direction:column;gap:6px;}
+.hoja-cuerpo > .pildora,.antojo-registrar > .pildora{width:100%;}
+
+/* Resumen para compartir y «Enviar a» */
+.resumen-interruptores{display:flex;flex-direction:column;}
+.resumen-vista{display:flex;flex-direction:column;gap:6px;}
+.resumen-linea{margin:0;font-size:1rem;line-height:1.4;overflow-wrap:break-word;white-space:pre-line;}
+.resumen-linea.estimada{padding-left:8px;border-left:3px dashed var(--violeta);color:var(--violeta-texto);}
+.resumen-linea.tuya{padding-left:8px;border-left:3px dotted var(--ambar);color:var(--ambar-texto);}
+.envio-zona{display:flex;flex-direction:column;gap:8px;}
+.envio-zona > .pildora{align-self:stretch;min-height:52px;}
+.envio-zona > .pildora:not([href]){cursor:pointer;}
+
+/* Cómo acompañar a alguien */
+.guia-lista{margin:0;padding:0;list-style:none;counter-reset:guia;display:flex;flex-direction:column;gap:12px;}
+.guia-lista li{counter-increment:guia;position:relative;padding-left:40px;}
+.guia-lista li::before{content:counter(guia);position:absolute;left:0;top:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--marino-suave);color:var(--marino);font-size:.9375rem;font-weight:800;}
+.guia-titulo{font-size:1rem;font-weight:800;line-height:1.3;}
+.guia-lista p{margin:2px 0 0;font-size:1rem;line-height:1.45;color:var(--tinta-suave);overflow-wrap:break-word;}
+
+/* Ayuda profesional */
+.ayuda-bloque{display:flex;flex-direction:column;gap:10px;}
+.ayuda-zona{display:flex;flex-direction:column;gap:10px;}
+.ayuda-dato > .pildora{align-self:stretch;min-height:52px;}
+.ayuda-titulo{font-size:1.0625rem;font-weight:800;line-height:1.3;overflow-wrap:break-word;}
+.ayuda-texto{margin:0;font-size:1rem;line-height:1.45;overflow-wrap:break-word;}
+.ayuda-aviso{align-self:flex-start;padding:2px 10px;border-radius:6px;border:1.5px dashed var(--ambar);background:#FBF3E2;color:var(--ambar-texto);font-size:.8125rem;font-weight:700;}
+.ayuda-fuente{margin:0;font-size:.8125rem;line-height:1.4;color:var(--tinta-suave);overflow-wrap:break-word;}

@@ -122,6 +122,9 @@ export function botonesDeHoja({ principal = null, alPrincipal = null, secundario
   );
 }
 
+// El «Cerrar» de abajo de una hoja que solo se lee: un enlace centrado.
+export const enlaceDeCierre = (alPulsar, texto = 'Cerrar') => el('button', { type: 'button', class: 'enlace hoja-enlace', onclick: alPulsar }, texto);
+
 // Una fila elegible de una hoja (intención, hábito): nombre y detalle, con un punto que marca la elegida.
 export function filaDeOpcion({ nombre, detalle = null, elegida = false, alElegir }) {
   return el(

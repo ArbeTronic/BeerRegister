@@ -49,7 +49,7 @@ export const COMUNIDAD = {
       texto: 'Para dudas y consultas médicas, información sobre prevención y autocuidados, y para pedir cita. La web del Gobierno Vasco lo presenta como «teléfono de atención 24 horas».',
       tel: '900203050',
       boton: 'Llamar al 900 20 30 50',
-      etiqueta: 'Llamar al Consejo Sanitario de Osakidetza, 900 20 30 50',
+      etiqueta: 'Llamar al 900 20 30 50, Consejo Sanitario de Osakidetza',
       fuente: 'Fuente: Osakidetza (folleto sobre el uso de los recursos sanitarios) y euskadi.eus.',
     },
     recursos: {
@@ -66,7 +66,7 @@ export const COMUNIDAD = {
       aviso: 'Una sola fuente',
       tel: '944007573',
       boton: 'Llamar al 944 007 573',
-      etiqueta: 'Llamar al teléfono de ayuda para dejar de fumar, 944 007 573',
+      etiqueta: 'Llamar al 944 007 573, teléfono de ayuda para dejar de fumar',
       fuente: 'Fuente: euskadi.eus, página «Dónde buscar ayuda» (última modificación: 20/05/2020).',
       solo: 'tabaco',
     },
@@ -105,7 +105,7 @@ export const HABLAR = {
     aviso: 'Horario sin comprobar',
     tel: '717003717',
     boton: 'Llamar al 717 003 717',
-    etiqueta: 'Llamar al Teléfono de la Esperanza, 717 003 717',
+    etiqueta: 'Llamar al 717 003 717, Teléfono de la Esperanza',
     fuente: 'Fuente: número y coste, folleto del Plan Nacional sobre Drogas; descripción, ficha del Consulado de España en Berna (2018). Su horario no se ha comprobado.',
   },
 };
