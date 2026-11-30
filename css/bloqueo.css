@@ -1,0 +1,100 @@
+/* Marea · bloqueo con PIN (maqueta): el teclado de 4 cifras (en la pantalla de bloqueo y en las hojas de crear y quitar el PIN) y la pantalla de bloqueo.
+   Medidas de la maqueta; el texto va en rem. */
+.pin-teclado{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;}
+.pin-puntos{display:flex;gap:14px;justify-content:center;padding:4px 0;}
+.pin-punto{width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid var(--control);background:transparent;}
+.pin-punto.lleno{border-color:var(--marino);background:var(--marino);}
+.pin-mensaje{min-height:1.25rem;text-align:center;font-size:1rem;font-weight:700;line-height:1.3;color:var(--terracota-texto);}
+.pin-teclas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;}
+.pin-tecla{
+  box-sizing:border-box;
+  height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--control);
+  border-radius:16px;
+  background:var(--blanco);
+  color:var(--tinta);
+  font-size:1.75rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.pin-nota{margin:0;font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);}
+
+/* La pantalla de bloqueo: un <dialog> modal que ocupa todo, con el mismo fondo que la app (sin nada transparente por donde se vea lo de detrás). */
+dialog.bloqueo{
+  position:fixed;
+  inset:0;
+  box-sizing:border-box;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:0;
+  border:0;
+  background:var(--fondo);
+  color:var(--tinta);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+dialog.bloqueo::backdrop{background:var(--fondo);}
+dialog.bloqueo:focus{outline:none;}
+.bloqueo-cuerpo{
+  box-sizing:border-box;
+  width:100%;
+  max-width:380px;
+  min-height:100%;
+  margin:0 auto;
+  padding:max(40px, env(safe-area-inset-top)) 28px max(20px, env(safe-area-inset-bottom));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+}
+.bloqueo-icono{flex:none;}
+.bloqueo-vista{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.bloqueo-vista[hidden]{display:none;}
+.bloqueo-titulo{margin:0;font-size:1.75rem;line-height:1.15;font-weight:800;text-align:center;}
+.bloqueo-titulo:focus{outline:none;}
+.bloqueo-sub{margin:0;font-size:1rem;line-height:1.4;text-align:center;color:var(--tinta-suave);}
+.bloqueo-aviso{
+  margin:0;
+  padding:8px 16px;
+  border:1px solid var(--linea);
+  border-radius:999px;
+  background:var(--blanco);
+  font-size:1rem;
+  font-weight:700;
+  line-height:1.3;
+  text-align:center;
+}
+.bloqueo-aviso.error{border-color:var(--terracota-texto);color:var(--terracota-texto);}
+.bloqueo-olvide{
+  min-height:48px;
+  padding:0 8px;
+  border:0;
+  background:none;
+  color:var(--marino);
+  font-size:1rem;
+  font-weight:700;
+  text-decoration:underline;
+  cursor:pointer;
+}
+.bloqueo-olvido{align-items:stretch;gap:14px;}
+.bloqueo-olvido .bloqueo-titulo{text-align:left;}
+.bloqueo-texto{margin:0;font-size:1rem;line-height:1.5;}
+.bloqueo-nota{margin:0;font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);}
+.bloqueo-botones{display:flex;flex-direction:column;gap:10px;}
+.bloqueo-botones .principal{flex:none;width:100%;}
+.bloqueo-botones .confirmar-ir{width:100%;}
+
+/* Pantallas bajas (320×568): el candado y la cabecera ocupan menos para que quepa el teclado entero. */
+@media (max-height:640px){
+  .bloqueo-cuerpo{padding-top:max(16px, env(safe-area-inset-top));gap:8px;}
+  .bloqueo-icono{width:40px;height:40px;}
+  .bloqueo-vista{gap:8px;}
+  .pin-teclado{gap:8px;}
+  .pin-tecla{height:52px;}
+}

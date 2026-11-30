@@ -10,6 +10,9 @@ import { montarYo } from './yo-pantalla.js';
 import { leerAjustes } from './datos.js';
 import { aplicarEscala } from './escala.js';
 import { aplicarDiscreto, iniciarDiscreto } from './discreto.js';
+import { hayPin } from './pin.js';
+import { bloquear, vigilarSegundoPlano } from './bloqueo.js';
+import { MENSAJE_NO_GUARDADO, guardar } from './registro.js';
 
 const PESTANAS = [
   { id: 'hoy', nombre: 'Hoy' },
@@ -82,7 +85,21 @@ for (const p of PESTANAS) {
     el('button', { type: 'button', 'data-id': p.id, onclick: () => mostrar(p.id, { enfocar: true }) }, iconoPestana(p.id), el('span', {}, p.nombre))
   );
 }
-mostrar(registrarAlAbrir ? 'hoy' : location.hash.slice(1));
+
+// Con PIN, no se monta ninguna pantalla hasta acertarlo: detrás de la pantalla de bloqueo no hay datos del usuario en el documento.
+// El atajo del icono con PIN registra igualmente (un toque registra) y en silencio: solo dice «Registrado ✓». Sin la hoja de ánimo, que enseñaría la hora y pediría un dato sin PIN.
+const abrirApp = () => mostrar(registrarAlAbrir ? 'hoy' : location.hash.slice(1));
+if (hayPin()) {
+  let aviso = null;
+  if (registrarAlAbrir) {
+    registrarAlAbrir = false;
+    aviso = guardar(0) ? { texto: 'Registrado ✓' } : { texto: MENSAJE_NO_GUARDADO, error: true };
+  }
+  bloquear({ aviso, alDesbloquear: abrirApp });
+} else {
+  abrirApp();
+}
+vigilarSegundoPlano();
 
 // Línea de estado de «Acerca de» (Yo): versión, service worker y caché. Sirve para comprobar de un vistazo si la app se ha actualizado.
 async function pintarEstado() {

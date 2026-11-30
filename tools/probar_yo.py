@@ -574,7 +574,7 @@ with servidor() as base:
         textos = [limpio(x.inner_text()) for x in priv.locator('.sec-texto').all()]
         bien &= comprobar(textos == [TEXTO_LOCAL, TEXTO_SERVIDOR, TEXTO_SIN_AVISOS], f'Privacidad: los tres textos de la maqueta: {textos}')
         orden = priv.evaluate("e => [...e.children].map((c) => c.className)")
-        bien &= comprobar(orden == ['sec-cab', 'sec-titulo', 'sec-texto', 'sec-texto pequeno', 'separador', 'interruptor', 'vista-previa', 'separador', 'sec-texto'], f'Privacidad: el orden de la tarjeta: {orden}')
+        bien &= comprobar(orden == ['sec-cab', 'sec-titulo', 'sec-texto', 'sec-texto pequeno', 'separador', 'interruptor', 'vista-previa', 'separador', 'interruptor', 'separador', 'sec-texto'], f'Privacidad: el orden de la tarjeta (modo discreto, vista previa y bloqueo con PIN): {orden}')
         bien &= comprobar(priv.locator('.guino').count() == 0, 'con los guiños apagados no hay Guiño en Privacidad')
         bien &= comprobar(not activo(p, 'Modo discreto') and pista_interruptor(p, 'Modo discreto') == PISTA_DISCRETO, 'Modo discreto: apagado de serie y con su pista')
         bien &= comprobar(limpio(p.locator('.vp-rotulo').text_content()) == 'Vista previa' and [limpio(x.text_content()) for x in p.locator('.vp-linea').all()] == ['Esta semana: 4 de 10', 'Mi porqué: estar presente con los míos'], 'Vista previa: rótulo y las dos líneas de muestra, con su texto real')
@@ -658,7 +658,7 @@ with servidor() as base:
         priv = tarjeta(p, 'Privacidad')
         bien &= comprobar(priv.locator('.guino').count() == 1 and limpio(priv.locator('.guino-etiqueta').inner_text()) == 'Guiño' and limpio(priv.locator('.guino p').inner_text()) == TEXTO_GUINO, 'guiños encendidos: sale el Guiño de Privacidad, con su etiqueta')
         orden = priv.evaluate("e => [...e.children].map((c) => c.className)")
-        bien &= comprobar(orden == ['sec-cab', 'sec-titulo', 'sec-texto', 'sec-texto pequeno', 'guino', 'separador', 'interruptor', 'vista-previa', 'separador', 'sec-texto'], f'va después de los textos y antes del modo discreto: {orden}')
+        bien &= comprobar(orden == ['sec-cab', 'sec-titulo', 'sec-texto', 'sec-texto pequeno', 'guino', 'separador', 'interruptor', 'vista-previa', 'separador', 'interruptor', 'separador', 'sec-texto'], f'va después de los textos y antes del modo discreto: {orden}')
         interruptor(p, 'Guiños (humor)').click()
         bien &= comprobar(priv.locator('.guino').count() == 0, 'al apagar los guiños desaparece al momento')
         interruptor(p, 'Guiños (humor)').click()
