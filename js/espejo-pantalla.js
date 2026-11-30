@@ -1,13 +1,15 @@
 // Marea · pantalla Espejo (bloque 2 de la maqueta).
 // Título y frase según la intención, selector de periodo (Hoy, Semana, Mes y Todo), lectura, gráfica con sus capas y leyenda; debajo,
-// «Tus señales», el índice de autoengaño y la cobertura; y la tarjeta «Reuniendo datos» mientras no hay nada. Faltan el chequeo de la
-// mañana y los botones de ciencia (no hay referencia comprobada todavía).
+// «Tus señales», el índice de autoengaño y la cobertura; y la tarjeta «Reuniendo datos» mientras no hay nada. Al final, la tarjeta del
+// chequeo de la mañana si está encendido en Yo (js/chequeo-tarjetas.js). Faltan los botones de ciencia (no hay referencia comprobada todavía).
 // Las cuentas están en js/espejo.js y js/espejo-senales.js, el dibujo de la gráfica en js/grafica.js y el de las tarjetas en
 // js/espejo-tarjetas.js; aquí solo se leen los datos y se ponen los textos.
 import { el } from './dom.js';
 import { leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { PERIODOS, modeloDe, referencia } from './espejo.js';
 import { animo, cobertura, indice, porDia, porHora } from './espejo-senales.js';
+import { crearTarjetaDeEspejo } from './chequeo-tarjetas.js';
+import { leerChequeos } from './chequeos-datos.js';
 import { crearCobertura, crearIndice, crearSenales } from './espejo-tarjetas.js';
 import { crearGrafica } from './grafica.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
@@ -74,6 +76,7 @@ export function montarEspejo(contenedor) {
   const senales = crearSenales();
   const tarjetaIndice = crearIndice({ alMarcar: () => hojaDePeriodo({ alCambiar: actualizar }) });
   const tarjetaCobertura = crearCobertura();
+  const tarjetaChequeo = crearTarjetaDeEspejo();
   const pantalla = el(
     'div',
     { class: 'espejo' },
@@ -82,7 +85,8 @@ export function montarEspejo(contenedor) {
     tarjeta,
     senales.nodo,
     tarjetaIndice.nodo,
-    tarjetaCobertura.nodo
+    tarjetaCobertura.nodo,
+    tarjetaChequeo.nodo
   );
   contenedor.replaceChildren(pantalla);
 
@@ -101,6 +105,9 @@ export function montarEspejo(contenedor) {
     subtitulo.textContent = vacio ? SUBTITULO_VACIO : SUBTITULOS[ajustes.intencion] || SUBTITULOS.observar;
     reuniendo.hidden = !vacio;
     for (const nodo of [tarjeta, senales.nodo, tarjetaIndice.nodo, tarjetaCobertura.nodo]) nodo.hidden = vacio;
+    // El chequeo no depende de los registros: con él encendido, la tarjeta sale aunque todavía no haya ninguno.
+    const conChequeo = ajustes.chequeo === true;
+    tarjetaChequeo.poner({ activo: conChequeo, cuantos: conChequeo ? leerChequeos().length : 0 });
     if (vacio) return;
     // Con la intención «Entender», lo primero son las señales; con las demás, la gráfica. Se mueve el nodo, no se reordena con CSS,
     // para que el orden de lectura y de tabulación sea el que se ve. Solo se mueve si hace falta (un nodo movido pierde el foco).

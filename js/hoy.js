@@ -1,17 +1,22 @@
 // Marea · pantalla Hoy (bloque 1 de la maqueta).
 // Por ahora: cabecera, tres tarjetas de tendencia, indicador con ritmo propio, «Registrar ahora» (que se queda a la vista aunque Hoy no
 // quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
-// Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js). Faltan, en pasos siguientes: la franja de contexto y primer día.
+// Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js) y la tarjeta del chequeo de la mañana (js/chequeo-*.js), arriba del todo.
+// Faltan, en pasos siguientes: la franja de contexto y primer día.
 import { el, svg } from './dom.js';
-import { leerAjustes, leerRegistros } from './datos.js';
+import { guardarAjustes, leerAjustes, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { tarjetasDeTendencia } from './tendencias.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
+import { avisar } from './aviso.js';
+import { hojaDeChequeo } from './chequeo-hoja.js';
+import { AVISO_AHORA_NO, NO_SE_PUDO_GUARDAR, crearTarjetaDeHoy } from './chequeo-tarjetas.js';
+import { leerChequeos, tocaElChequeo } from './chequeos-datos.js';
 import { MENSAJE_NO_GUARDADO, anotarRegistro, guardar, hojaDeAnimo } from './registro.js';
-import { duracion, fechaCorta, horaConDia } from './tiempo.js';
+import { duracion, fechaCorta, fechaIso, horaConDia } from './tiempo.js';
 
 const GRIS = '#8E887A';
 const TINTA = '#1E2A32';
@@ -73,9 +78,17 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     )
   );
 
+  // Chequeo de la mañana (opcional, se enciende en Yo): una tarjeta arriba del todo, solo por la mañana y mientras no se haya hecho ni descartado hoy.
+  const tarjetaChequeo = crearTarjetaDeHoy({
+    alHacerlo: () => hojaDeChequeo({ alGuardar: actualizar, alCerrar: recolocarFoco }),
+    alAhoraNo: descartarChequeo,
+  });
+  // «tabindex -1»: solo para poder llevarle el foco cuando la tarjeta del chequeo se va (recolocarFoco); no es una parada más del teclado.
+  const tendencias = el('div', { class: 'tarjetas', role: 'group', 'aria-label': 'Tu tendencia de hoy', tabindex: '-1' }, tarjetas.map((t) => t.nodo));
+
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, el('span', { class: 'chip-habito' }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip), fecha),
-    el('div', { class: 'hoy-cuerpo' }, el('div', { class: 'tarjetas', role: 'group', 'aria-label': 'Tu tendencia de hoy' }, tarjetas.map((t) => t.nodo)), indicador.nodo, zonaRegistrar, retraso)
+    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, indicador.nodo, zonaRegistrar, retraso)
   );
   contenedor.replaceChildren(raiz);
 
@@ -86,6 +99,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     const registros = leerRegistros(ajustes.habito);
     const ultimo = registros.length ? registros[registros.length - 1] : null;
     const minutos = ultimo ? Math.max(0, Math.floor((ahora - ultimo.ts) / 60000)) : null;
+    tarjetaChequeo.hidden = !tocaElChequeo({ ahora, ajustes, chequeos: leerChequeos() });
 
     const habito = (HABITOS[ajustes.habito] || {}).corto || 'Hábito';
     const intencion = (INTENCIONES[ajustes.intencion] || {}).corto || 'Intención';
@@ -116,6 +130,25 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
 
   // Un toque: guarda el registro y abre la hoja de ánimo (js/registro.js). Si no se puede guardar, lo dice y no finge que sí.
   const anotar = (minutosAtras = 0) => anotarRegistro(minutosAtras, actualizar);
+
+  // «Ahora no» de la tarjeta del chequeo: hoy no vuelve a aparecer (se guarda el día). Si no se puede guardar, lo dice y la tarjeta se queda.
+  function descartarChequeo() {
+    const r = guardarAjustes({ chequeoDescartado: fechaIso(Date.now()) });
+    if (!r.ok) {
+      avisar(NO_SE_PUDO_GUARDAR);
+      return;
+    }
+    actualizar();
+    recolocarFoco();
+    avisar(AVISO_AHORA_NO);
+  }
+
+  // Si la tarjeta del chequeo se ha ido (hecho o descartado) y con ella el foco, este pasa a «Tu tendencia de hoy»: el teclado y los lectores de pantalla no se quedan sin sitio.
+  function recolocarFoco() {
+    if (!tarjetaChequeo.hidden) return;
+    const activo = document.activeElement;
+    if (!activo || activo === document.body || tarjetaChequeo.contains(activo)) tendencias.focus({ preventScroll: true });
+  }
 
   // «Más…»: de 2 h a 24 h, de 15 en 15 minutos. La hora que se enseña es la que se guarda, así que se fija al abrir la hoja.
   function hojaMas() {

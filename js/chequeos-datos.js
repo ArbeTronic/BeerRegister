@@ -46,4 +46,5 @@ export function quitarChequeo(id) {
 }
 
 // ¿Se enseña la tarjeta en Hoy? Con el chequeo encendido, por la mañana, sin chequeo de hoy y sin «Ahora no» de hoy.
-export const tocaElChequeo = ({ ahora, ajustes, chequeos }) => !!ajustes.chequeo && esPorLaManana(ahora) && ajustes.chequeoDescartado !== fechaIso(ahora) && !chequeos.some((c) => c.dia === fechaIso(ahora));
+// Solo un «true» de verdad lo enciende, igual que el interruptor de Yo: un valor raro guardado no puede dejar la tarjeta saliendo con el interruptor apagado.
+export const tocaElChequeo = ({ ahora, ajustes, chequeos }) => ajustes.chequeo === true && esPorLaManana(ahora) && ajustes.chequeoDescartado !== fechaIso(ahora) && !chequeos.some((c) => c.dia === fechaIso(ahora));

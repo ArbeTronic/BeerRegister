@@ -1,0 +1,27 @@
+/* Marea · chequeo de la mañana (maqueta): la tarjeta de Hoy, la hoja con sus dos preguntas y la tarjeta punteada de Espejo. */
+.chequeo-tarjeta{
+  padding:14px 16px;
+  border:1px solid var(--linea);
+  border-radius:16px;
+  background:var(--blanco);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.chequeo-tarjeta[hidden]{display:none;}
+.chequeo-texto{margin:0;font-size:1rem;line-height:1.4;font-weight:700;}
+.chequeo-botones{display:flex;flex-wrap:wrap;gap:8px;}
+
+.chequeo-pregunta{display:flex;flex-direction:column;gap:8px;}
+
+.chequeo-espejo{
+  padding:14px 16px;
+  border:1.5px dashed var(--control);
+  border-radius:16px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.chequeo-espejo[hidden]{display:none;}
+.chequeo-espejo p{margin:0;font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);}
+.chequeo-espejo p.chequeo-espejo-titulo{font-size:1rem;font-weight:700;color:var(--tinta);}

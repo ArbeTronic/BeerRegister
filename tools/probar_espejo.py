@@ -357,7 +357,7 @@ with servidor() as base:
         #  días: lun 8, mar 8, mié 19, jue 7, vie 21, sáb 21 y dom 8 → 9, 9, 21, 8, 23, 23 y 9 %; destacan mié, vie y sáb (≥ 15,75): 61 de 92 = 66 %.
         #  ánimo: 34 de 92 (37 %) → bien 8 (24 %), normal 8 (24 %), tenso 14 (41 %), mal 4 (12 %).
         tj = p.evaluate(TARJETAS)
-        bien &= comprobar(tj['orden'] == ['espejo-cab', 'reuniendo', 'espejo-tarjeta', 'espejo-senales', 'espejo-indice', 'cobertura'], f'orden de la pantalla: gráfica, señales, índice y cobertura · {tj["orden"]}')
+        bien &= comprobar(tj['orden'] == ['espejo-cab', 'reuniendo', 'espejo-tarjeta', 'espejo-senales', 'espejo-indice', 'cobertura', 'chequeo-espejo'], f'orden de la pantalla: gráfica, señales, índice y cobertura (y al final la tarjeta del chequeo, oculta si está apagado) · {tj["orden"]}')
         bien &= comprobar(tj['visibles'] == [True, True, True], 'las tres tarjetas de debajo se ven')
         se = tj['senales']
         bien &= comprobar([se['sobre'], se['titulo'], se['sub']] == ['Tus señales', 'Cuándo registras', 'Todo tu historial, sin importar el periodo elegido.'], f'señales: cabecera · {se["sobre"]} / {se["titulo"]} / {se["sub"]}')
@@ -435,7 +435,7 @@ with servidor() as base:
         s.contexto.add_init_script(sembrar(historial() + PERIODOS, {'habito': 'alcohol', 'intencion': 'dejarlo'}))
         p = abrir(s)
         bien &= comprobar(limpio(p.locator('.espejo-sub').inner_text()) == 'Tus días y tu tendencia, sin contador a cero.', 'con la intención «Dejarlo», la frase cambia')
-        bien &= comprobar(p.evaluate(TARJETAS)['orden'] == ['espejo-cab', 'reuniendo', 'espejo-tarjeta', 'espejo-senales', 'espejo-indice', 'cobertura'], 'con «Dejarlo» sigue primero la gráfica y luego las señales')
+        bien &= comprobar(p.evaluate(TARJETAS)['orden'] == ['espejo-cab', 'reuniendo', 'espejo-tarjeta', 'espejo-senales', 'espejo-indice', 'cobertura', 'chequeo-espejo'], 'con «Dejarlo» sigue primero la gráfica y luego las señales')
     with navegador(base) as s:
         # «Entender»: las señales van antes que la gráfica (en el propio orden de la pantalla, no solo a la vista). Con un tercer periodo, el índice
         # enseña los tres distintivos: 2–3 nov son 2 registrados (1 el lunes y 1 el martes) frente a tu 1 → «Subestimaste».
@@ -443,7 +443,7 @@ with servidor() as base:
         p = abrir(s)
         bien &= comprobar(limpio(p.locator('.espejo-sub').inner_text()) == 'Tus señales: cuándo y cómo te sientes.', 'con la intención «Entender», la frase cambia')
         tj = p.evaluate(TARJETAS)
-        bien &= comprobar(tj['orden'] == ['espejo-cab', 'reuniendo', 'espejo-senales', 'espejo-tarjeta', 'espejo-indice', 'cobertura'], f'con «Entender» van primero las señales, y en ese orden se leen y se tabulan · {tj["orden"]}')
+        bien &= comprobar(tj['orden'] == ['espejo-cab', 'reuniendo', 'espejo-senales', 'espejo-tarjeta', 'espejo-indice', 'cobertura', 'chequeo-espejo'], f'con «Entender» van primero las señales, y en ese orden se leen y se tabulan · {tj["orden"]}')
         ix = tj['indice']
         bien &= comprobar([f['etiqueta'] for f in ix['filas']] == ['20–21 nov', '2–3 nov', '8–17 oct'] and [f['chip'] for f in ix['filas']] == ['Acertaste', 'Subestimaste', 'Subregistraste'], f'índice con tres periodos: del más reciente al más antiguo, con los tres distintivos · {[(f["etiqueta"], f["chip"]) for f in ix["filas"]]}')
         bien &= comprobar(len(ix['filas']) == 3 and ix['filas'][1]['nota'] == 'Te quedaste 1 por debajo de lo que anotaste en su momento.' and ix['filas'][1]['barras'] == [['Estimaste', '1', '50%', 'relleno ambar'], ['Registraste', '2', '100%', 'relleno marino']], f'«Subestimaste»: 1 frente a 2, con su nota · {ix["filas"][1:2]}')
