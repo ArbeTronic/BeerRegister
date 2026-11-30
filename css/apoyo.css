@@ -83,3 +83,14 @@ a.pildora.marino{color:var(--blanco);}
 .ayuda-texto{margin:0;font-size:1rem;line-height:1.45;overflow-wrap:break-word;}
 .ayuda-aviso{align-self:flex-start;padding:2px 10px;border-radius:6px;border:1.5px dashed var(--ambar);background:#FBF3E2;color:var(--ambar-texto);font-size:.8125rem;font-weight:700;}
 .ayuda-fuente{margin:0;font-size:.8125rem;line-height:1.4;color:var(--tinta-suave);overflow-wrap:break-word;}
+
+/* Mis métodos */
+.metodos-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.metodos-lista[hidden]{display:none;}
+.metodo-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.metodo-nombre{font-size:1rem;line-height:1.35;overflow-wrap:anywhere;}
+.metodos-zona{display:flex;flex-direction:column;gap:10px;}
+.metodos-ejemplos{justify-content:flex-start;}
+.antojo-metodos{display:flex;flex-direction:column;gap:10px;}
+.antojo-metodos .fichas > [aria-pressed="true"]{background:var(--marino-suave);border-color:var(--marino);font-weight:800;}
+.antojo-metodos .fichas > [aria-pressed="true"]::before{content:"✓ ";}

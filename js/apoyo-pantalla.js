@@ -4,7 +4,8 @@
 // (principio 6). Las hojas están en js/antojo-hoja.js, js/personas.js, js/apoyo-hojas.js y js/ayuda-hoja.js; los datos, en js/apoyo-datos.js.
 import { el } from './dom.js';
 import { leerAjustes } from './datos.js';
-import { COMO, MAX_PERSONAS, consolidarEspera, leerApoyo, textoDeMinutos } from './apoyo-datos.js';
+import { COMO, MAX_PERSONAS, consolidarEspera, leerApoyo, leerMetodos, resumenDeMetodos, textoDeMinutos } from './apoyo-datos.js';
+import { hojaDeMetodos, textoDeResumen } from './metodos.js';
 import { boton, cabecera, cajaPunteada, cajaSuave, enlaceCiencia, parrafo, seccion, subtitulo } from './componentes.js';
 import { chipDeEspera, hojaDeAntojo, textoDeBotonDeAntojo } from './antojo-hoja.js';
 import { hojaDePersona, tarjetaDePersona } from './personas.js';
@@ -44,6 +45,22 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     antojosLista,
     antojosMas,
     parrafo('Se guarda solo en tu móvil, también si sales de la app. Es un espejo, no un marcador: sin puntos ni rachas.', { pequeno: true })
+  );
+
+  // ---------- Mis métodos: lo que el usuario hace mientras espera. Con sus propios datos, cuántas veces anotó cada uno y cuántas fue «más suave».
+  const metodosLista = el('ul', { class: 'metodos-lista' });
+  const metodosVacio = parrafo('Todavía no tienes ninguno. Añade ideas tuyas o toca un ejemplo.');
+  const metodosResumenTitulo = el('div', { class: 'mini-etiqueta' }, 'Lo que has anotado');
+  const metodosResumen = el('ul', { class: 'metodos-lista' });
+  const secMetodos = seccion(
+    { id: 'apoyo-metodos', etiqueta: 'Mis métodos' },
+    parrafo('Cosas que haces mientras esperas un antojo. Son ideas tuyas: la app no promete que funcionen. En la espera marcas cuál has probado.'),
+    metodosVacio,
+    metodosLista,
+    metodosResumenTitulo,
+    metodosResumen,
+    boton('Ver y cambiar mis métodos', () => hojaDeMetodos({ habito: leerAjustes().habito, alCambiar: actualizar })),
+    parrafo('Es un espejo, no un marcador: cuenta lo que tú anotas, sin puntos ni rachas ni recomendaciones.', { pequeno: true })
   );
 
   // ---------- Personas de confianza
@@ -92,6 +109,7 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     cabecera('Apoyo', 'Personas y ayuda, a un toque.'),
     secAntojo,
     secAntojos,
+    secMetodos,
     secPersonas,
     secResumen,
     secGuia,
@@ -123,13 +141,23 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
           {},
           cajaSuave(
             el('div', { class: 'antojo-fila-a' }, `${diaRelativo(a.ts, ahora)} · ${hora(a.ts)} · ${textoDeMinutos(a.minutos)}`),
-            el('div', { class: 'antojo-fila-b' }, COMO[a.como])
+            el('div', { class: 'antojo-fila-b' }, a.metodo ? `${COMO[a.como]} Probé: ${a.metodo}.` : COMO[a.como])
           )
         )
       )
     );
     antojosMas.hidden = antojos.length <= ANTOJOS_VISIBLES;
     antojosMas.textContent = antojos.length > ANTOJOS_VISIBLES ? `Y ${antojos.length - ANTOJOS_VISIBLES} más, guardados en tu móvil.` : '';
+
+    // Mis métodos
+    const metodos = leerMetodos(ajustes.habito);
+    metodosVacio.hidden = metodos.length > 0;
+    metodosLista.hidden = metodos.length === 0;
+    metodosLista.replaceChildren(...metodos.map((m) => el('li', { class: 'caja-suave metodo-fila' }, el('span', { class: 'metodo-nombre' }, m.nombre))));
+    const resumen = resumenDeMetodos(ajustes.habito);
+    metodosResumenTitulo.hidden = resumen.length === 0;
+    metodosResumen.hidden = resumen.length === 0;
+    metodosResumen.replaceChildren(...resumen.map((x) => el('li', { class: 'caja-suave metodo-fila' }, el('span', { class: 'metodo-nombre' }, textoDeResumen(x)))));
 
     // Personas de confianza
     const personas = apoyo.personas;

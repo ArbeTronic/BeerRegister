@@ -25,6 +25,7 @@ const FILES = [
   './js/version.js',
   './js/dom.js',
   './js/iconos.js',
+  './js/metodos.js',
   './js/datos.js',
   './js/tiempo.js',
   './js/catalogo.js',

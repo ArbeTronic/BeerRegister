@@ -10,22 +10,27 @@ import { leerAjustes } from './datos.js';
 import {
   DURACIONES_ESPERA,
   INTENSIDADES,
+  METODO_RESPIRAR,
   anotarIntensidad,
+  anotarMetodo,
   cerrarEsperaAntes,
   cerrarEsperaTerminada,
   consolidarEspera,
   empezarEspera,
   estadoDeEspera,
+  leerAntojos,
   leerApoyo,
+  leerMetodos,
   textoDeMinutos,
 } from './apoyo-datos.js';
+import { hojaDeMetodos } from './metodos.js';
 import { leerRumbo } from './rumbo-datos.js';
 import { textoDePlan } from './rumbo.js';
 import { MENSAJE_NO_GUARDADO as MENSAJE_NO_REGISTRADO, guardar, hojaDeAnimo } from './registro.js';
 import { filaDeContacto, hojaDePersona } from './personas.js';
 import { hojaDeAyuda } from './ayuda-hoja.js';
 import { hojaDeCiencia } from './ciencia-hojas.js';
-import { boton, cabeceraDeHoja, enlaceCiencia, enlaceDeCierre, errorDeHoja, grupoDeBotones, parrafo } from './componentes.js';
+import { boton, cabeceraDeHoja, enlace, enlaceCiencia, enlaceDeCierre, errorDeHoja, grupoDeBotones, parrafo } from './componentes.js';
 
 const CIRCUNFERENCIA = 389.6; // 2π · 62: el radio del anillo
 const MENSAJE_NO_GUARDADO = 'No se ha podido guardar. Revisa que el navegador deje a la app guardar datos.';
@@ -196,6 +201,7 @@ export function hojaDeAntojo({ irA = null, alCambiar = () => {} } = {}) {
     espera = leerApoyo().espera;
     cerradaAqui = false;
     alCambiar();
+    pintarMetodos();
     tick();
   }
 
@@ -210,6 +216,7 @@ export function hojaDeAntojo({ irA = null, alCambiar = () => {} } = {}) {
     cerradaAqui = true;
     estadoEspera.textContent = r.minutos === undefined ? 'Espera guardada en tu móvil.' : `Espera guardada en tu móvil: ${textoDeMinutos(r.minutos)}.`;
     alCambiar();
+    pintarMetodos();
     tick();
   }
 
@@ -224,6 +231,7 @@ export function hojaDeAntojo({ irA = null, alCambiar = () => {} } = {}) {
     cerradaAqui = true; // el antojo que acaba de terminar sigue siendo el último: «dime cómo va» se anota en él
     estadoEspera.textContent = '';
     alCambiar();
+    pintarMetodos();
     tick();
   }
 
@@ -301,6 +309,46 @@ export function hojaDeAntojo({ irA = null, alCambiar = () => {} } = {}) {
   }
   pintarPersonas();
 
+  // ---------- ¿Qué has probado? Los métodos del usuario (js/metodos.js) y «Respirar con el círculo». Tocar el elegido lo desmarca.
+  const zonaMetodos = el('div', { class: 'antojo-metodos' });
+  const estadoMetodo = el('p', { class: 'campo-nota', role: 'status' });
+  const metodoActual = () => (espera ? espera.metodo : cerradaAqui ? leerAntojos(habito)[0]?.metodo ?? null : null);
+  function pintarMetodos() {
+    const actual = metodoActual();
+    const nombres = [METODO_RESPIRAR, ...leerMetodos(habito).map((m) => m.nombre)];
+    if (actual && !nombres.includes(actual)) nombres.push(actual); // lo anotado se sigue viendo aunque se haya quitado de la lista
+    zonaMetodos.replaceChildren(
+      el(
+        'div',
+        { class: 'fichas', role: 'group', 'aria-label': 'Qué has probado' },
+        ...nombres.map((n) => {
+          const b = boton(n, () => elegirMetodo(n));
+          b.setAttribute('aria-pressed', String(n === actual));
+          return b;
+        })
+      ),
+      enlace('Añadir o cambiar mis métodos', () => hojaDeMetodos({ habito, alCambiar: pintarMetodos }))
+    );
+  }
+  function elegirMetodo(nombre) {
+    error.textContent = '';
+    if (!espera && !cerradaAqui) {
+      estadoMetodo.textContent = SIN_ESPERA;
+      return;
+    }
+    const quitar = metodoActual() === nombre;
+    const r = anotarMetodo(quitar ? null : nombre);
+    if (!r.ok) {
+      error.textContent = MENSAJE_NO_GUARDADO;
+      return;
+    }
+    espera = leerApoyo().espera;
+    estadoMetodo.textContent = quitar ? 'Quitado.' : `Anotado en este dispositivo: ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}.`;
+    pintarMetodos();
+    alCambiar();
+  }
+  pintarMetodos();
+
   // ---------- Cuando quieras, dime cómo va (opcional)
   const estadoIntensidad = el('p', { class: 'campo-nota', role: 'status' });
   const intensidades = Object.keys(INTENSIDADES).map((clave) =>
@@ -352,6 +400,7 @@ export function hojaDeAntojo({ irA = null, alCambiar = () => {} } = {}) {
       estadoEspera
     ),
     tarjeta('antojo-respirar', 'Mientras esperas', el('div', { class: 'sec-titulo' }, 'Respirar con el círculo'), zonaRespirar),
+    tarjeta('antojo-metodos', '¿Qué has probado?', zonaMetodos, parrafo('Solo para ti. Anotarlo es opcional, y queda en «Mis antojos».', { pequeno: true }), estadoMetodo),
     tarjetaPlan,
     tarjetaPorque,
     tarjeta('antojo-persona', 'Alguien a quien escribir', zonaPersonas),

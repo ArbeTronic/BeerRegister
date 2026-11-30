@@ -210,7 +210,7 @@ with servidor() as base:
     with navegador(base) as s:
         s.contexto.add_init_script(sembrar(ajustes=AJUSTES))
         p = abrir(s)
-        bien &= comprobar(titulos(p) == ['Cuando llega un antojo', 'Mis antojos', 'Personas de confianza', 'Resumen para compartir', 'Para familia y amigos', 'Ayuda profesional'], f'Vacía: las tarjetas, en el orden de la maqueta: {titulos(p)}')
+        bien &= comprobar(titulos(p) == ['Cuando llega un antojo', 'Mis antojos', 'Mis métodos', 'Personas de confianza', 'Resumen para compartir', 'Para familia y amigos', 'Ayuda profesional'], f'Vacía: las tarjetas, en el orden de la maqueta: {titulos(p)}')
         bien &= comprobar(p.locator('.apoyo h1').inner_text() == 'Apoyo' and limpio(p.locator('.pt-sub').inner_text()) == 'Personas y ayuda, a un toque.', 'cabecera «Apoyo» y su frase')
         bien &= comprobar(chip(p).is_hidden(), 'sin espera, la etiqueta de «espera en curso» no se ve')
         bien &= comprobar(boton(p, 'Empezar').count() == 1 and boton(p, 'Volver a la espera').count() == 0, 'el botón del antojo dice «Empezar»')
@@ -436,7 +436,7 @@ with servidor() as base:
         esperar_hoja(p)
         h = hoja(p)
         rotulos = [limpio(t.text_content()) for t in h.locator('h3.mini-etiqueta').all()]
-        bien &= comprobar(rotulos == ['La ola', 'Una pausa para decidir', 'Mientras esperas', 'Tu plan', 'Tu porqué', 'Alguien a quien escribir', 'Cuando quieras, dime cómo va'], f'las tarjetas de la hoja, en el orden de la maqueta: {rotulos}')
+        bien &= comprobar(rotulos == ['La ola', 'Una pausa para decidir', 'Mientras esperas', '¿Qué has probado?', 'Tu plan', 'Tu porqué', 'Alguien a quien escribir', 'Cuando quieras, dime cómo va'], f'las tarjetas de la hoja, en el orden de la maqueta: {rotulos}')
         lineas = [limpio(t.inner_text()) for t in h.locator('.antojo-plan-linea').all()]
         bien &= comprobar(lineas == ['Si son las 20:30, entonces salgo a caminar 10 minutos.', 'Si estoy en casa, entonces bebo un vaso de agua.'], f'«Tu plan» enseña solo los dos primeros: {lineas}')
         bien &= comprobar('Quiero dormir mejor.' in limpio(h.locator('.antojo-porque').inner_text()) and 'La app te lo recuerda porque lo activaste.' in limpio(h.inner_text()), '«Tu porqué» con el texto del usuario y por qué se muestra')
@@ -529,7 +529,7 @@ with servidor() as base:
         s.contexto.add_init_script(sembrar(ajustes={'habito': 'tabaco', 'intencion': 'observar'}, apoyo={'antojos': ANTOJOS}))
         p = abrir(s)
         bien &= comprobar(filas_antojos(p) == [('Ayer · 12:00 · 5 min', 'Terminó el tiempo que elegí.')] and p.locator('.apoyo .antojos-lista + p:not([hidden])').count() == 0, f'tabaco: solo el suyo, sin «Y … más»: {filas_antojos(p)}')
-        bien &= comprobar(titulos(p) == ['Cuando llega un antojo', 'Mis antojos', 'Personas de confianza', 'Resumen para compartir', 'Para familia y amigos', 'Ayuda profesional'], 'las mismas tarjetas con otro hábito')
+        bien &= comprobar(titulos(p) == ['Cuando llega un antojo', 'Mis antojos', 'Mis métodos', 'Personas de confianza', 'Resumen para compartir', 'Para familia y amigos', 'Ayuda profesional'], 'las mismas tarjetas con otro hábito')
         bien &= comprobar(boton(p, 'Leer la guía').count() == 0 and 'La guía se basa en fuentes sobre el alcohol. Para otros hábitos se añadirá cuando se compruebe en fuentes fiables.' in limpio(tarjeta(p, 'Para familia y amigos').inner_text()), 'con otro hábito no hay guía (se basa en fuentes sobre el alcohol) y lo dice, sin inventar una')
         bien &= comprobar('Para otros hábitos' not in limpio(tarjeta(p, 'Cuando llega un antojo').inner_text()), 'el texto del antojo no menciona el alcohol')
 
