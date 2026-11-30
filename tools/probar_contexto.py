@@ -187,7 +187,7 @@ with servidor() as base:
         bien &= comprobar(vista(p) == ('Esta semana', '0 de 10', 'tu límite semanal', 0.0), f'Moderar con límite y sin registros: «0 de 10», barra a cero · {vista(p)}')
     with escena(base, 'moderar', entradas=ESTA_SEMANA + [reg(9, nov(22, 22))], rumbo={'alcohol': {'limite': 10}}) as (s, p):
         bien &= comprobar(vista(p) == ('Esta semana', '4 de 10', 'tu límite semanal', 40.0), f'Moderar con límite 10: «4 de 10» (el domingo 22 es de la semana anterior), barra al 40 % · {vista(p)}')
-        bien &= comprobar(orden(p, '.hoy-cuerpo > *') == ['tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'retraso'], f'la franja va entre las tarjetas y el indicador · {orden(p, ".hoy-cuerpo > *")}')
+        bien &= comprobar(orden(p, '.hoy-cuerpo > *') == ['tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'retraso', 'ciencia-hoy'], f'la franja va entre las tarjetas y el indicador, y la ciencia en pequeño cierra Hoy · {orden(p, ".hoy-cuerpo > *")}')
         bien &= limpia(s, 'Moderar')
     # Más de lo fijado: la misma cifra, la barra no pasa del 100 %.
     pasadas = [reg(50 + i, nov(23, 12, i)) for i in range(12)]

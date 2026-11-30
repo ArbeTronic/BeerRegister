@@ -71,3 +71,6 @@ export function tarjetasDeTendencia(registros, ahora = Date.now()) {
   if (!previas.length) return TARJETAS.map((_, i) => tarjeta(i, 'plana', 'Reuniendo datos'));
   return [cuandoEmpezaste(actual, previas, ventana), aQueRitmo(actual, previas), cantidadHoy(actual, previas)];
 }
+
+// ¿Hay con qué comparar? Con al menos una sesión anterior las tarjetas dicen algo; sin ella, las tres dicen «Reuniendo datos».
+export const hayConQueComparar = (registros, ahora = Date.now()) => sesionesDeHoy(registros, ahora).previas.length > 0;

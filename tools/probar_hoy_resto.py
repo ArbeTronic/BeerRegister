@@ -345,7 +345,7 @@ with servidor() as base:
         s.contexto.add_init_script(sembrar(entradas=REGISTROS, ajustes=SERIE, rumbo=RUMBO))
         p = abrir(s)
         orden = cuerpo(p)
-        bien &= comprobar([c for c, _ in orden] == ['chequeo-tarjeta', 'tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'chip-espera', 'plan-hoy', 'retraso', 'aviso-salud'], f'Hoy, de arriba abajo: …, «Registrar ahora», «Tengo un antojo ahora», etiqueta de la espera, «Tu plan», registro con retraso, «Dato de salud» (oculto) · {[c for c, _ in orden]}')
+        bien &= comprobar([c for c, _ in orden] == ['chequeo-tarjeta', 'tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'chip-espera', 'plan-hoy', 'retraso', 'aviso-salud', 'ciencia-hoy'], f'Hoy, de arriba abajo: …, «Registrar ahora», «Tengo un antojo ahora», etiqueta de la espera, «Tu plan», registro con retraso, «Dato de salud» y «Ciencia en pequeño» (ocultos) · {[c for c, _ in orden]}')
         bien &= comprobar({c: o for c, o in orden if c in ('boton-antojo', 'chip-espera', 'plan-hoy', 'retraso')} == {'boton-antojo': False, 'chip-espera': True, 'plan-hoy': False, 'retraso': False}, 'sin espera, la etiqueta no se ve; el botón, el plan y el registro con retraso sí')
         b = boton_antojo(p)
         bien &= comprobar(b.count() == 1 and b.evaluate('e => e.tagName') == 'BUTTON' and b.get_attribute('type') == 'button', 'El botón del antojo es un botón')
@@ -645,7 +645,7 @@ with servidor() as base:
         s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes=DEJARLO))
         p = abrir(s)
         visibles = [c for c, o in cuerpo(p) if not o]
-        bien &= comprobar(visibles[-2:] == ['retraso', 'aviso-salud'], f'Hoy termina con el registro con retraso y, debajo, el «Dato de salud» · {visibles}')
+        bien &= comprobar(visibles[-3:] == ['retraso', 'aviso-salud', 'ciencia-hoy'], f'Hoy termina con el registro con retraso y, debajo, el «Dato de salud» y la «Ciencia en pequeño» · {visibles}')
         av = aviso_salud(p)
         bien &= comprobar(av.get_attribute('role') == 'note' and p.get_by_role('note', name='Dato de salud', exact=True).count() == 1, 'Es una nota con nombre: «Dato de salud»')
         bien &= comprobar(limpio(av.locator('.mini-etiqueta').text_content()) == 'Dato de salud', 'con su rótulo «Dato de salud»')

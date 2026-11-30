@@ -4,19 +4,21 @@
 // Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js) y la tarjeta del chequeo de la mañana (js/chequeo-*.js), arriba del todo.
 // Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
 // El chip de la cabecera abre «Cambiar de hábito». Con el antojo (js/hoy-antojo.js): «Tengo un antojo ahora», la etiqueta de la espera y «Tu plan».
-// Con el «Dato de salud» (js/hoy-aviso.js) al final, solo cuando los datos del usuario lo justifican. Faltan, en pasos siguientes: la ciencia en pequeño y el primer día.
+// Con el «Dato de salud» (js/hoy-aviso.js), solo cuando los datos del usuario lo justifican, y la «Ciencia en pequeño» (js/hoy-ciencia.js) al final.
+// Faltan, en pasos siguientes: el fondo de ambiente y el primer día.
 import { el, svg } from './dom.js';
 import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
-import { tarjetasDeTendencia } from './tendencias.js';
+import { hayConQueComparar, tarjetasDeTendencia } from './tendencias.js';
 import { franjaDeContexto } from './contexto.js';
 import { crearFranja } from './franja.js';
 import { hojaDeHabito } from './hojas-ajustes.js';
 import { crearAntojoDeHoy } from './hoy-antojo.js';
 import { crearAvisoDeSalud } from './hoy-aviso.js';
 import { tocaElAvisoDeSalud } from './dias.js';
+import { cienciaDeHoy, crearCienciaDeHoy } from './hoy-ciencia.js';
 import { leerRumbo } from './rumbo-datos.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
@@ -101,6 +103,9 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     },
   });
 
+  // «Ciencia en pequeño»: una frase corta con el enlace a su ficha (js/hoy-ciencia.js). Con «Observar» no se ve.
+  const ciencia = crearCienciaDeHoy();
+
   // Chequeo de la mañana (opcional, se enciende en Yo): una tarjeta arriba del todo, solo por la mañana y mientras no se haya hecho ni descartado hoy.
   const tarjetaChequeo = crearTarjetaDeHoy({
     alHacerlo: () => hojaDeChequeo({ alGuardar: actualizar, alCerrar: recolocarFoco }),
@@ -113,7 +118,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
   const chip = el('button', { type: 'button', class: 'chip-habito', onclick: () => hojaDeHabito({ alCambiar: actualizar }) }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip);
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, chip, fecha),
-    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso, avisoDeSalud.nodo)
+    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso, avisoDeSalud.nodo, ciencia.nodo)
   );
   contenedor.replaceChildren(raiz);
 
@@ -132,12 +137,18 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     chip.setAttribute('aria-label', `Cambiar de hábito. Ahora: ${(HABITOS[ajustes.habito] || {}).nombre || 'Hábito'}, intención ${(INTENCIONES[ajustes.intencion] || {}).nombre || 'Intención'}`);
     fecha.textContent = fechaCorta(ahora);
 
-    tarjetasDeTendencia(registros, ahora).forEach((datos, i) => tarjetas[i].poner(datos));
+    const datosTarjetas = tarjetasDeTendencia(registros, ahora);
+    datosTarjetas.forEach((datos, i) => tarjetas[i].poner(datos));
     const periodos = leerPeriodos(ajustes.habito);
     franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos, ahora }));
     antojo.actualizar({ ahora, habito: ajustes.habito });
     repasarSegundo();
     avisoDeSalud.poner(tocaElAvisoDeSalud({ ajustes, registros, periodos, ahora }));
+    // La frase sale de lo que dicen hoy las tres tarjetas (sus flechas) y de si hay con qué comparar; el Guiño solo sin datos y con el humor encendido.
+    ciencia.poner(
+      cienciaDeHoy({ intencion: ajustes.intencion, habito: ajustes.habito, flechas: datosTarjetas.map((t) => t.flecha), hayDatos: hayConQueComparar(registros, ahora) }),
+      { guinos: ajustes.guinos === true }
+    );
 
     // Con ritmo propio (tres sesiones o más) la aguja y el color se miden contra él; sin él, el indicador queda gris y sin arco.
     // «razon» puede ser 0 (acabas de registrar): por eso se compara con null y no con «si hay valor».

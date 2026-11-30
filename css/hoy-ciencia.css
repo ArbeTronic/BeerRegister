@@ -1,0 +1,16 @@
+/* Marea · «Ciencia en pequeño» de Hoy (maqueta, bloque 1): una tarjeta blanca con una frase y, debajo, de qué ciencia sale. */
+.ciencia-hoy{
+  padding:14px 16px;
+  border:1px solid var(--linea);
+  border-radius:16px;
+  background:var(--blanco);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.ciencia-hoy[hidden]{display:none;}
+.ciencia-hoy-texto{margin:0;font-size:1.09375rem;line-height:1.45;color:var(--tinta);}
+.ciencia-hoy .guino{margin-top:2px;}
+.ciencia-hoy .guino[hidden]{display:none;}
+.ciencia-hoy .enlace-ciencia{align-self:flex-start;}
+.ciencia-hoy .enlace-ciencia[hidden]{display:none;}
