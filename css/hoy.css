@@ -3,6 +3,7 @@
   height:100%;
   display:flex;
   flex-direction:column;
+  background:var(--fondo);        /* el ambiente de Yo (Refleja / Acompaña) cambia --fondo solo aquí: js/hoy.js */
   --col:#8E887A;                  /* color de la aguja: lo pone js/hoy.js */
   --col-texto:#1E2A32;
 }

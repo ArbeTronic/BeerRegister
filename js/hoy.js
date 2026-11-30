@@ -5,13 +5,14 @@
 // Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
 // El chip de la cabecera abre «Cambiar de hábito». Con el antojo (js/hoy-antojo.js): «Tengo un antojo ahora», la etiqueta de la espera y «Tu plan».
 // Con el «Dato de salud» (js/hoy-aviso.js), solo cuando los datos del usuario lo justifican, y la «Ciencia en pequeño» (js/hoy-ciencia.js) al final.
-// Faltan, en pasos siguientes: el fondo de ambiente y el primer día.
+// Con el fondo de ambiente de Yo (js/ambiente.js), que solo se ve aquí. Falta, en un paso siguiente: el primer día.
 import { el, svg } from './dom.js';
 import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { hayConQueComparar, tarjetasDeTendencia } from './tendencias.js';
+import { AMBIENTE_INICIAL, ambienteValido, estadoDeAmbiente, fondoDeAmbiente } from './ambiente.js';
 import { franjaDeContexto } from './contexto.js';
 import { crearFranja } from './franja.js';
 import { hojaDeHabito } from './hojas-ajustes.js';
@@ -143,6 +144,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos, ahora }));
     antojo.actualizar({ ahora, habito: ajustes.habito });
     repasarSegundo();
+    ponerFondo(ajustes, registros, periodos, ahora);
     avisoDeSalud.poner(tocaElAvisoDeSalud({ ajustes, registros, periodos, ahora }));
     // La frase sale de lo que dicen hoy las tres tarjetas (sus flechas) y de si hay con qué comparar; el Guiño solo sin datos y con el humor encendido.
     ciencia.poner(
@@ -168,6 +170,18 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
       'aria-label',
       ultimo ? `Registrar ahora. Han pasado ${duracion(minutos)} desde el último registro.` : 'Registrar ahora. Todavía no hay registros.'
     );
+  }
+
+  // Fondo de ambiente (Yo → Mi pantalla): solo se ve en Hoy. «Neutro» no calcula nada ni deja nada puesto; «Refleja» y «Acompaña» lo tiñen según las últimas semanas del propio usuario.
+  // Sin con qué comparar (menos de 4 semanas anteriores), el fondo se queda neutro.
+  function ponerFondo(ajustes, registros, periodos, ahora) {
+    const ambiente = ambienteValido(ajustes.ambiente);
+    if (ambiente === AMBIENTE_INICIAL) {
+      raiz.style.removeProperty('--fondo');
+      return;
+    }
+    const estado = estadoDeAmbiente({ registros, periodos, ahora, habito: ajustes.habito });
+    raiz.style.setProperty('--fondo', fondoDeAmbiente(ambiente, estado));
   }
 
   // La cuenta atrás de la etiqueta de la espera se repinta cada segundo (sin tocar lo guardado) y solo mientras hay una espera en curso: sin espera, no hay temporizador.
