@@ -1,10 +1,12 @@
-const CACHE = 'marea-v5';
+const CACHE = 'marea-v6';
 const FILES = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-512.png',
+  './icon-180.png',
   './css/app.css',
   './css/hoy.css',
   './css/periodo.css',
