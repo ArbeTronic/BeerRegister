@@ -2,12 +2,14 @@
 // Lo que se hace aquí es siempre lo que el usuario pide en ese momento: guardar una copia descarga un archivo, recuperar pide uno y borrar pide confirmación.
 // crearDatos devuelve {nodo, actualizar(ajustes)}. alCambiarDatos(): lo llama después de recuperar o borrar, para que Yo vuelva a leer y a pintar.
 import { avisar } from './aviso.js';
-import { borrarTodo, guardarAjustes } from './datos.js';
+import { borrarTodo, guardarAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { borrarAntojos, leerAntojos } from './apoyo-datos.js';
 import { HABITOS } from './catalogo.js';
 import { MENSAJES_RECUPERAR, TAMANO_MAXIMO, crearCopia, recuperarCopia, textoDeUltimaCopia } from './copia.js';
 import { descargarTexto, pedirArchivo, textoDeArchivo } from './archivo.js';
 import { hojaDeConfirmar } from './confirmar.js';
+import { hojaDeRegistros } from './registros-hoja.js';
+import { textoDeFilaRegistros } from './registros-datos.js';
 import { boton, filaDeAjuste, parrafo, seccion, separador, subtitulo } from './componentes.js';
 import { el } from './dom.js';
 
@@ -122,8 +124,13 @@ export function crearDatos({ alCambiarDatos }) {
       }),
   });
 
+  // ---------- Mis registros: la lista por días, para revisar o quitar
+  const filaRegistros = filaDeAjuste({ nombre: 'Mis registros', alPulsar: () => hojaDeRegistros({ alCambiar: alCambiarDatos }) });
+
   const nodo = seccion(
     { id: 'yo-datos', etiqueta: 'Mis datos' },
+    filaRegistros.nodo,
+    separador(),
     subtitulo('Copia de seguridad'),
     parrafo(TEXTO_COPIA),
     cuando,
@@ -141,6 +148,7 @@ export function crearDatos({ alCambiarDatos }) {
     actualizar(ajustes) {
       cuando.textContent = textoDeUltimaCopia(ajustes.ultimaCopia, Date.now());
       habito = ajustes.habito;
+      filaRegistros.poner(textoDeFilaRegistros(leerRegistros(habito).length + leerPeriodos(habito).length > 0));
       cuantos = leerAntojos(habito).length;
       filaAntojos.poner(textoDeAntojos(cuantos));
     },

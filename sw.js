@@ -63,6 +63,8 @@ const FILES = [
   './js/archivo.js',
   './js/confirmar.js',
   './js/yo-datos.js',
+  './js/registros-datos.js',
+  './js/registros-hoja.js',
   './js/yo-acerca.js',
   './js/yo-pantalla.js',
 ];

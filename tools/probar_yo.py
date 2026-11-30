@@ -1,6 +1,6 @@
 """Prueba de la pantalla Yo en un Chrome real con pantalla de móvil: orden de las tarjetas y valores de serie, hoja «Cambiar de hábito», intención, tamaño del texto
 (que se aplica a toda la app y se recuerda), ambiente del fondo (su descripción sale de los datos propios), guiños, chequeo de la mañana, comunidad (compartida con la hoja
-de ayuda), personas de confianza, privacidad (modo discreto y su «Vista previa»), «Mis datos» (copia de seguridad, recuperar, borrar), «Acerca de», fallo de guardado y tamaños de pantalla.
+de ayuda), personas de confianza, privacidad (modo discreto y su «Vista previa»), «Mis datos» (copia de seguridad, recuperar, borrar), «Mis registros» (por días, quitar), «Acerca de» con «Ciencia en la app», fallo de guardado y tamaños de pantalla.
 Datos inventados y hora controlada: sábado 28 de noviembre de 2026, 21:30 en Madrid (la hora de la página está parada y solo avanza si la prueba la mueve).
 Todas las cuentas están hechas a mano (ver más abajo).
 Uso: python3 tools/probar_yo.py [carpeta_para_capturas]
@@ -75,6 +75,7 @@ DATOS_MEJOR = con_semanas(BASE + [5, 5, 5, 5])
 
 ANA = {'id': 'p1', 'nombre': 'Ana (ejemplo)', 'telefono': '+34600112233', 'mensaje': 'Estoy con un antojo. ¿Puedes hablar conmigo un rato?'}
 BEA = {'id': 'p2', 'nombre': 'Bea (ejemplo)', 'telefono': '+34600445566', 'mensaje': 'Hoy me está costando. ¿Me haces compañía?'}
+SERIE = {'habito': 'alcohol', 'intencion': 'observar'}  # los ajustes de serie de Hábito e Intención
 
 
 def sembrar(entradas=None, ajustes=None, apoyo=None, sin_guardar=False, otros=None, sin_borrar=False):
@@ -189,6 +190,13 @@ def esperar_hojas(p, cuantas):
     p.wait_for_timeout(500)
 
 
+def error_de_hoja(p):
+    """El texto del error que sale dentro de la hoja de arriba (espera a que aparezca)."""
+    loc = hoja(p).locator('.hoja-error')
+    loc.wait_for(state='visible')
+    return limpio(loc.inner_text())
+
+
 def esperar_cierre(p):
     p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 0")
     p.wait_for_timeout(100)
@@ -295,7 +303,6 @@ with servidor() as base:
     # 3. Hábito e intención
     # ======================================================================
     REGISTROS = [registro(ms(2026, 11, 27, 20)), registro(ms(2026, 11, 27, 21)), registro(ms(2026, 11, 28, 19), 'tabaco')]
-    SERIE = {'habito': 'alcohol', 'intencion': 'observar'}
     with navegador(base) as s:
         s.contexto.add_init_script(sembrar(entradas=REGISTROS, ajustes=SERIE))
         p = abrir(s)
@@ -484,9 +491,11 @@ with servidor() as base:
     # ======================================================================
     # 9. Tamaños de pantalla
     # ======================================================================
+    ENTRADAS_TAM = [registro(ms(2026, 11, 28, 19, 5)), registro(ms(2026, 11, 28, 20, 20)), registro(ms(2026, 11, 27, 21, 15)), registro(ms(2026, 11, 25, 20, 40)),
+                    {'id': 'pt', 'tipo': 'periodo', 'habito': 'alcohol', 'ts': ms(2026, 11, 25, 10), 'desde': ms(2026, 11, 24), 'hasta': ms(2026, 11, 25), 'cantidad': 2}]
     for ancho, alto, escala_texto, etiqueta in [(320, 568, 'n', '320×568'), (390, 844, 'x', '390×844 con texto Muy grande'), (320, 568, 'x', '320×568 con texto Muy grande')]:
         with navegador(base, ancho=ancho, alto=alto) as s:
-            s.contexto.add_init_script(sembrar(ajustes={**SERIE, 'escala': escala_texto, 'chequeo': True, 'discreto': True, 'guinos': True}, apoyo={'personas': [ANA, BEA]}))
+            s.contexto.add_init_script(sembrar(ajustes={**SERIE, 'escala': escala_texto, 'chequeo': True, 'discreto': True, 'guinos': True}, apoyo={'personas': [ANA, BEA]}, entradas=ENTRADAS_TAM))
             p = abrir(s)
             bien &= comprobar(sin_desborde(p), f'{etiqueta}: nada se sale por los lados')
             pequenos = p.evaluate("""[...document.querySelectorAll('.yo .ajuste-fila, .yo .ficha, .yo .interruptor, .yo .vista-previa')].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.slice(0, 30))""")
@@ -532,6 +541,25 @@ with servidor() as base:
             bien &= comprobar(lateral and fuera == [] and bajas == [], f'{etiqueta}: «Referencias y DOI» no se sale por los lados (ni los DOI largos) y sus enlaces miden 44 px o más ({fuera}, {bajas})')
             r.evaluate("e => { e.querySelector('a.ref-id[href*=\"10.1046\"]').scrollIntoView({block: 'center'}); }")
             p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_referencias.png'))
+            p.keyboard.press('Escape')
+            p.keyboard.press('Escape')
+            esperar_cierre(p)
+            fila(p, 'Mis registros').scroll_into_view_if_needed()
+            fila(p, 'Mis registros').click()
+            esperar_hojas(p, 1)
+            h = hoja(p)
+            lateral = h.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            bajas = h.evaluate("""e => [...e.querySelectorAll('.reg-quitar, .pildora, .hoja-enlace')].filter((x) => x.getBoundingClientRect().height < 44 || x.getBoundingClientRect().width < 44).map((x) => x.getAttribute('aria-label') || x.textContent.slice(0, 20))""")
+            fuera = h.evaluate("e => [...e.querySelectorAll('.reg-fila *, .reg-dia-cab *, .reg-nota')].filter((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 1).map((x) => x.textContent.slice(0, 20))")
+            bien &= comprobar(lateral and bajas == [] and fuera == [], f'{etiqueta}: «Mis registros» no se sale por los lados y sus botones «Quitar» miden 44 px o más ({bajas}, {fuera})')
+            p.screenshot(path=str(CAPTURAS / f'9_yo_{nombre_archivo}_registros.png'))
+            h.get_by_role('button', name=re.compile('^Quitar el registro de las 19:05')).scroll_into_view_if_needed()
+            h.get_by_role('button', name=re.compile('^Quitar el registro de las 19:05')).click()
+            esperar_hojas(p, 2)
+            c = hoja(p)
+            boton(p, 'Quitar', c).scroll_into_view_if_needed()
+            caja = boton(p, 'Quitar', c).bounding_box()
+            bien &= comprobar(c.evaluate("e => e.scrollWidth <= e.clientWidth + 1") and caja['y'] >= 0 and caja['y'] + caja['height'] <= alto and caja['height'] >= 44, f'{etiqueta}: la confirmación de «Quitar este registro» cabe y su botón se alcanza ({caja})')
             p.keyboard.press('Escape')
             p.keyboard.press('Escape')
             esperar_cierre(p)
@@ -672,11 +700,6 @@ with servidor() as base:
         with p.expect_file_chooser() as fc:
             boton(p, 'Elegir archivo…', hoja(p)).click()
         fc.value.set_files({'name': nombre, 'mimeType': 'application/json', 'buffer': buffer})
-
-    def error_de_hoja(p):
-        loc = hoja(p).locator('.hoja-error')
-        loc.wait_for(state='visible')
-        return limpio(loc.inner_text())
 
     # ---- De serie
     with navegador(base) as s:
@@ -1060,6 +1083,205 @@ with servidor() as base:
         boton(p, 'Volver a la lista', r).click()
         p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
         bien &= comprobar(limpio(hoja(p).locator('.hoja-titulo').inner_text()) == 'Ciencia en la app', '«Volver a la lista» cierra las referencias y deja la lista')
+
+    # ======================================================================
+    # 13. Mis registros: la lista por días, los periodos marcados y quitar con confirmación
+    # ======================================================================
+    SUB_REG = 'Lo que has anotado en este móvil, por días. Si te equivocaste, puedes quitar un registro.'
+    NOTA_FINAL_REG = 'Un día sin registros se confirma solo cuando pasan 42 h desde que acabó, y siempre «según tus datos»: la app no sabe si no hubo consumo o si no lo anotaste. Nunca lo declaras tú.'
+    NOTA_QUITAR_REG = 'No se puede deshacer. Si guardaste una copia de seguridad, sigue en ella. Si te equivocaste con la hora, quita el registro y anota otro con retraso.'
+    NOTA_QUITAR_PER = 'No se puede deshacer. Si guardaste una copia de seguridad, sigue en ella. Si te equivocaste, puedes volver a marcar el periodo.'
+    NO_SE_PUDO_QUITAR = 'No se ha podido quitar: el navegador no deja a la app cambiar lo guardado. No se ha quitado nada.'
+    DIA_CONFIRMADO = 'Día confirmado, según tus datos · automático.'
+    DIA_MARCADO = 'Sin registros. Marcaste un periodo que incluye este día.'
+
+    def reg(id_, ts, animo=None, origen='exacta', habito='alcohol'):
+        return {'id': id_, 'tipo': 'registro', 'habito': habito, 'ts': ts, 'origen': origen, 'animo': animo}
+
+    def per(id_, desde, hasta, cantidad, ts, habito='alcohol'):
+        return {'id': id_, 'tipo': 'hueco' if cantidad is None else 'periodo', 'habito': habito, 'ts': ts, 'desde': desde, 'hasta': hasta, 'cantidad': cantidad}
+
+    ENTRADAS_R = [
+        reg('r1', ms(2026, 11, 28, 19, 5), 'normal'), reg('r2', ms(2026, 11, 28, 20, 20)),
+        reg('r3', ms(2026, 11, 27, 21, 15), 'tenso', 'aproximada'),
+        reg('r4', ms(2026, 11, 25, 22, 10), 'mal'), reg('r5', ms(2026, 11, 25, 20, 40), 'bien'),
+        reg('r6', ms(2026, 11, 20, 18, 55), 'bien'),
+        reg('t1', ms(2026, 11, 27, 9, 0), None, 'exacta', 'tabaco'),
+        per('p1', ms(2026, 11, 24), ms(2026, 11, 25), 2, ms(2026, 11, 25, 10)),
+        per('p2', ms(2026, 11, 22, 19, 30), ms(2026, 11, 22, 21, 30), None, ms(2026, 11, 23, 9)),
+        per('p3', ms(2026, 11, 10), ms(2026, 11, 12), 9, ms(2026, 11, 13, 9)),
+    ]
+    CABECERAS_7 = ['Hoy · sáb 28 nov', 'Ayer · vie 27 nov', 'Jue 26 nov', 'Mié 25 nov', 'Mar 24 nov', 'Lun 23 nov', 'Dom 22 nov']
+
+    def esperar_quitado(p):
+        """Tras pulsar «Quitar» en la confirmación: espera a que se cierre y a que la lista se haya repintado con su aviso (el cierre y el repintado van en dos momentos)."""
+        p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1 && document.querySelector('dialog.hoja[open] .registros-estado').textContent !== ''")
+
+    def abrir_registros(p):
+        fila(p, 'Mis registros').click()
+        esperar_hojas(p, 1)
+        return hoja(p)
+
+    def dias_de(h):
+        """[(cabecera, cuenta, [filas: (hora, etiqueta, sub, botón), …], nota)] de la hoja."""
+        return h.evaluate("""e => [...e.querySelectorAll('.registros > .reg-dia')].filter((d) => d.querySelector('.reg-dia-titulo')).map((d) => [
+            d.querySelector('.reg-dia-titulo').textContent.trim(), d.querySelector('.reg-dia-cuenta').textContent.trim(),
+            [...d.querySelectorAll('.reg-fila')].map((f) => [f.querySelector('.reg-hora').textContent.trim(), f.querySelector('.reg-nombre').textContent.trim(), f.querySelector('.reg-sub').textContent.trim(), f.querySelector('.reg-quitar').getAttribute('aria-label')]),
+            (d.querySelector('.reg-nota') || {textContent: ''}).textContent.trim()])""")
+
+    def periodos_de(h):
+        return h.evaluate("""e => [...e.querySelectorAll('.registros > .reg-dia')].filter((d) => !d.querySelector('.reg-dia-titulo')).flatMap((d) => [...d.querySelectorAll('.reg-fila')].map((f) => [f.querySelector('.reg-nombre').textContent.trim(), f.querySelector('.reg-sub').textContent.trim(), f.querySelector('.reg-quitar').getAttribute('aria-label')]))""")
+
+    def entradas_guardadas(p):
+        return p.evaluate("JSON.parse(localStorage.getItem('marea_entradas_v1') || '[]')")
+
+    # ---- La fila de Yo, arriba de «Mis datos»
+    with navegador(base) as s:
+        p = abrir(s)
+        y_fila = fila(p, 'Mis registros').bounding_box()['y']
+        y_copia = tarjeta(p, 'Mis datos').locator('.sec-titulo', has_text=re.compile('^Copia de seguridad$')).bounding_box()['y']
+        bien &= comprobar(y_fila < y_copia and valor_de(p, 'Mis registros') == 'Todavía no hay registros', 'sin datos: la fila «Mis registros» va arriba de «Mis datos» y dice «Todavía no hay registros»')
+        h = abrir_registros(p)
+        bien &= comprobar(limpio(h.locator('.hoja-titulo').inner_text()) == 'Mis registros' and limpio(h.locator('.hoja-sub').inner_text()) == SUB_REG, 'la hoja se llama «Mis registros» y explica que se puede quitar un registro')
+        bien &= comprobar(limpio(h.locator('.reg-vacio-titulo').text_content()) == 'Sin registros' and limpio(h.locator('.reg-vacio p').text_content()) == 'Todavía no has registrado nada. Cuando lo hagas, aparecerá aquí, día a día.', 'estado vacío: «Sin registros» y su explicación')
+        bien &= comprobar(h.locator('.reg-dia').count() == 0 and h.locator('.guino').count() == 0 and boton(p, 'Ver 7 días más', h).count() == 0, 'sin días, sin «Ver 7 días más» y sin Guiño (aquí se habla de quitar y el humor no entra en borrados)')
+        p.screenshot(path=str(CAPTURAS / '13_registros_vacio.png'))
+        bien &= comprobar(guardado(p) is None and s.errores == [] and s.fuera_de_origen() == [], 'ver el estado vacío no guarda nada ni pide nada a la red')
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=ENTRADAS_R, ajustes={**SERIE}))
+        p = abrir(s)
+        bien &= comprobar(valor_de(p, 'Mis registros') == 'Tus registros por días, para revisar o quitar', 'con datos: «Tus registros por días, para revisar o quitar»')
+        antes = almacenamiento(p)
+        h = abrir_registros(p)
+        dias = dias_de(h)
+        bien &= comprobar([d[0] for d in dias] == CABECERAS_7, f'siete días, de hoy hacia atrás: {[d[0] for d in dias]}')
+        bien &= comprobar([d[1] for d in dias] == ['2 registros', '1 registro', '', '2 registros', '', '', ''], f'cuántos registros tiene cada día: {[d[1] for d in dias]}')
+        bien &= comprobar([[f[0] for f in d[2]] for d in dias] == [['19:05', '20:20'], ['21:15'], [], ['20:40', '22:10'], [], [], []], 'las filas de cada día van por hora')
+        bien &= comprobar(dias[0][2][0][1:3] == ['Bebida', 'Ánimo: Normal'] and dias[0][2][1][1:3] == ['Bebida', 'Sin ánimo anotado'] and dias[1][2][0][1:3] == ['Bebida', 'Ánimo: Tenso · Hora aproximada'] and dias[3][2][0][2] == 'Ánimo: Bien', 'cada fila dice su ánimo, o «Sin ánimo anotado», y si la hora es aproximada')
+        bien &= comprobar(dias[0][2][0][3] == 'Quitar el registro de las 19:05, Hoy · sáb 28 nov' and dias[1][2][0][3] == 'Quitar el registro de las 21:15, Ayer · vie 27 nov', 'cada botón «Quitar» dice de qué registro es (el nombre accesible empieza por «Quitar»)')
+        bien &= comprobar([d[3] for d in dias] == ['', '', DIA_CONFIRMADO, '', DIA_MARCADO, DIA_CONFIRMADO, DIA_MARCADO], f'notas de los días sin registros: {[d[3] for d in dias]}')
+        bien &= comprobar(h.locator('.reg-dia-titulo').first.evaluate("e => e.tagName") == 'H3', 'cada día es un encabezado (los lectores de pantalla saltan de día en día)')
+        bien &= comprobar(periodos_de(h) == [['mar 24 nov', 'Estimación tuya: ~2 bebidas', 'Quitar la estimación: mar 24 nov'], ['dom 22 nov · 19:30–21:30', 'Sin cifra tuya: «No recuerdo cuánto»', 'Quitar el periodo: dom 22 nov · 19:30–21:30'], ['10–11 nov', 'Estimación tuya: ~9 bebidas', 'Quitar la estimación: 10–11 nov']], f'«Periodos que marcaste»: {periodos_de(h)}')
+        bien &= comprobar(limpio(h.locator('.mini-etiqueta').text_content()) == 'Periodos que marcaste', 'con su rótulo')
+        bien &= comprobar(boton(p, 'Ver 7 días más', h).count() == 1 and limpio(h.locator('.sec-texto').last.text_content()) == NOTA_FINAL_REG and boton(p, 'Cerrar', h).count() == 1, '«Ver 7 días más», la nota de las 42 h («según tus datos») y «Cerrar»')
+        bien &= comprobar('Cigarrillo' not in limpio(h.inner_text()), 'lo de otros hábitos no sale (hay un registro de tabaco guardado y el hábito activo es alcohol)')
+        p.screenshot(path=str(CAPTURAS / '13_registros.png'))
+        bien &= comprobar(almacenamiento(p) == antes and s.fuera_de_origen() == [], 'mirar la lista no cambia nada de lo guardado ni pide nada a la red')
+
+        # Ver 7 días más
+        boton(p, 'Ver 7 días más', h).click()
+        dias = dias_de(h)
+        bien &= comprobar([d[0] for d in dias][-2:] == ['Sáb 21 nov', 'Vie 20 nov'] and len(dias) == 9 and dias[-1][1] == '1 registro' and dias[-2][3] == DIA_CONFIRMADO, f'«Ver 7 días más»: salen los dos días que faltan, hasta el primer registro ({[d[0] for d in dias][-3:]})')
+        bien &= comprobar(boton(p, 'Ver 7 días más', h).count() == 0, 'y el botón desaparece porque no hay más')
+        enfocado = p.evaluate("(document.activeElement.textContent || '').trim()")
+        bien &= comprobar(enfocado == 'Sáb 21 nov', f'el foco pasa al primer día nuevo, porque el botón ya no existe ({enfocado})')
+        boton(p, 'Cerrar', h).click()
+        esperar_cierre(p)
+
+    # ---- Quitar un registro
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=ENTRADAS_R, ajustes={**SERIE}))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        h = abrir_registros(p)
+        h.get_by_role('button', name='Quitar el registro de las 19:05, Hoy · sáb 28 nov', exact=True).click()
+        esperar_hojas(p, 2)
+        c = hoja(p)
+        bien &= comprobar(limpio(c.locator('.hoja-titulo').inner_text()) == 'Quitar este registro', 'la confirmación se llama «Quitar este registro»')
+        bien &= comprobar(limpio(c.locator('.confirmar-texto').inner_text()) == 'Se quita el registro de las 19:05 (Hoy · sáb 28 nov) de este móvil y de tus gráficas.', 'dice qué registro se quita')
+        bien &= comprobar(limpio(c.locator('.confirmar-nota').inner_text()) == NOTA_QUITAR_REG, 'y que no se deshace, que la copia de seguridad lo conserva y qué hacer si fue la hora')
+        bien &= comprobar([limpio(b.text_content()) for b in c.locator('.confirmar-botones button').all()] == ['Cancelar', 'Quitar'], 'botones «Cancelar» y «Quitar»')
+        p.screenshot(path=str(CAPTURAS / '13_quitar_registro.png'))
+        boton(p, 'Cancelar', c).click()
+        p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
+        bien &= comprobar(almacenamiento(p) == antes and dias_de(hoja(p))[0][1] == '2 registros', 'Cancelar: no se quita nada')
+        # Escape también cancela
+        h.get_by_role('button', name='Quitar el registro de las 19:05, Hoy · sáb 28 nov', exact=True).click()
+        esperar_hojas(p, 2)
+        p.keyboard.press('Escape')
+        p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
+        bien &= comprobar(almacenamiento(p) == antes, 'Escape tampoco quita nada')
+        h.get_by_role('button', name='Quitar el registro de las 19:05, Hoy · sáb 28 nov', exact=True).click()
+        esperar_hojas(p, 2)
+        boton(p, 'Quitar', hoja(p)).click()
+        esperar_quitado(p)
+        dias = dias_de(hoja(p))
+        bien &= comprobar(dias[0][1] == '1 registro' and [f[0] for f in dias[0][2]] == ['20:20'] and len(dias) == 7, 'Quitar: la lista se repinta sin ese registro y con su cuenta al día')
+        bien &= comprobar(limpio(hoja(p).locator('.registros-estado').text_content()) == 'Registro quitado.' and hoja(p).locator('.registros-estado').get_attribute('role') == 'status', 'y dice «Registro quitado.» en un texto de estado que leen los lectores de pantalla')
+        guardadas = entradas_guardadas(p)
+        bien &= comprobar([e['id'] for e in guardadas] == [e['id'] for e in ENTRADAS_R if e['id'] != 'r1'] and all(e in ENTRADAS_R for e in guardadas), 'en el móvil falta solo ese registro; todo lo demás, tal cual')
+        bien &= comprobar(p.evaluate("document.activeElement === document.querySelector('dialog.hoja[open]') || !!document.activeElement.closest('dialog.hoja[open]')"), 'el foco se queda dentro de la hoja (el botón que se pulsó ya no existe)')
+        boton(p, 'Cerrar', hoja(p)).click()
+        esperar_cierre(p)
+        ir_a(p, 'hoy')
+        texto_hoy = limpio(p.locator('.hoy').inner_text())
+        bien &= comprobar('Cantidad hoy 1 ·' in texto_hoy and 'Cantidad hoy 2' not in texto_hoy, f'Hoy se recalcula solo: «Cantidad hoy» pasa de 2 a 1 ({texto_hoy[texto_hoy.find("Cantidad hoy"):][:40]})')
+        bien &= comprobar(s.errores == [] and s.fuera_de_origen() == [], f'sin errores y sin red ({s.errores}, {s.fuera_de_origen()})')
+
+    # ---- Quitar una estimación y un periodo sin cifra
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=ENTRADAS_R, ajustes={**SERIE}))
+        p = abrir(s)
+        h = abrir_registros(p)
+        h.get_by_role('button', name='Quitar la estimación: mar 24 nov', exact=True).click()
+        esperar_hojas(p, 2)
+        c = hoja(p)
+        bien &= comprobar(limpio(c.locator('.hoja-titulo').inner_text()) == 'Quitar esta estimación' and limpio(c.locator('.confirmar-texto').inner_text()) == 'Se quita tu estimación de «mar 24 nov» de este móvil y de tus gráficas.' and limpio(c.locator('.confirmar-nota').inner_text()) == NOTA_QUITAR_PER, 'estimación: título, texto y nota propios')
+        boton(p, 'Quitar', c).click()
+        esperar_quitado(p)
+        h = hoja(p)
+        bien &= comprobar([x[0] for x in periodos_de(h)] == ['dom 22 nov · 19:30–21:30', '10–11 nov'] and limpio(h.locator('.registros-estado').text_content()) == 'Estimación quitada.', 'la estimación desaparece de la lista y se dice')
+        bien &= comprobar([d[3] for d in dias_de(h)][4] == DIA_CONFIRMADO, 'y el martes 24, que estaba «marcado» por esa estimación, pasa a «Día confirmado, según tus datos»: la app no sabe si no hubo consumo')
+        h.get_by_role('button', name='Quitar el periodo: dom 22 nov · 19:30–21:30', exact=True).click()
+        esperar_hojas(p, 2)
+        c = hoja(p)
+        bien &= comprobar(limpio(c.locator('.hoja-titulo').inner_text()) == 'Quitar este periodo' and limpio(c.locator('.confirmar-texto').inner_text()) == 'Se quita el periodo «dom 22 nov · 19:30–21:30» de este móvil y de tus gráficas.', 'periodo sin cifra: «Quitar este periodo»')
+        boton(p, 'Quitar', c).click()
+        esperar_quitado(p)
+        bien &= comprobar([x[0] for x in periodos_de(hoja(p))] == ['10–11 nov'] and limpio(hoja(p).locator('.registros-estado').text_content()) == 'Periodo quitado.', 'el periodo sin cifra también se quita y se dice')
+        guardadas = entradas_guardadas(p)
+        bien &= comprobar(sorted(e['id'] for e in guardadas) == sorted(e['id'] for e in ENTRADAS_R if e['id'] not in ('p1', 'p2')), 'en el móvil faltan solo esas dos entradas')
+
+    # ---- Quitar el último registro deja el estado vacío; y un día sin registros ni nada
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=[reg('solo', ms(2026, 11, 27, 21, 15))], ajustes={**SERIE}))
+        p = abrir(s)
+        h = abrir_registros(p)
+        dias = dias_de(h)
+        bien &= comprobar([d[0] for d in dias] == ['Hoy · sáb 28 nov', 'Ayer · vie 27 nov'] and dias[0][3] == 'Todavía sin registros hoy. Un día se confirma solo cuando pasan 42 h desde que acaba.', f'hoy sin registros: «Todavía sin registros hoy. Un día se confirma solo cuando pasan 42 h desde que acaba.» ({dias[0][3][:40]})')
+        h.get_by_role('button', name='Quitar el registro de las 21:15, Ayer · vie 27 nov', exact=True).click()
+        esperar_hojas(p, 2)
+        boton(p, 'Quitar', hoja(p)).click()
+        esperar_quitado(p)
+        bien &= comprobar(limpio(hoja(p).locator('.reg-vacio-titulo').text_content()) == 'Sin registros' and hoja(p).locator('.reg-dia').count() == 0, 'sin ningún registro vuelve el estado vacío')
+        boton(p, 'Cerrar', hoja(p)).click()
+        esperar_cierre(p)
+        bien &= comprobar(valor_de(p, 'Mis registros') == 'Todavía no hay registros', 'y la fila de Yo, que estaba detrás, dice «Todavía no hay registros»')
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=[reg('a', ms(2026, 11, 26, 21, 15))], ajustes={**SERIE}))
+        p = abrir(s)
+        dias = dias_de(abrir_registros(p))
+        bien &= comprobar(dias[1][3] == 'Sin registros. Se confirmará solo el dom 29 nov a las 18:00, si no anotas nada. Siempre «según tus datos».', f'ayer sin registros: se dice cuándo se confirmará y que es «según tus datos» ({dias[1][3][:50]})')
+    # Otro hábito
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=ENTRADAS_R, ajustes={**SERIE, 'habito': 'tabaco'}))
+        p = abrir(s)
+        dias = dias_de(abrir_registros(p))
+        bien &= comprobar(len(dias) == 2 and dias[1][2] == [['09:00', 'Cigarrillo', 'Sin ánimo anotado', 'Quitar el registro de las 09:00, Ayer · vie 27 nov']] and periodos_de(hoja(p)) == [], 'con tabaco: solo sus registros, con «Cigarrillo», y nada de los periodos de alcohol')
+    # Sin poder guardar
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=ENTRADAS_R, ajustes={**SERIE}, sin_guardar=True))
+        p = abrir(s)
+        antes = almacenamiento(p)
+        h = abrir_registros(p)
+        h.get_by_role('button', name='Quitar el registro de las 19:05, Hoy · sáb 28 nov', exact=True).click()
+        esperar_hojas(p, 2)
+        boton(p, 'Quitar', hoja(p)).click()
+        texto = error_de_hoja(p)
+        bien &= comprobar(texto == NO_SE_PUDO_QUITAR and p.locator('dialog.hoja[open]').count() == 2 and almacenamiento(p) == antes, f'sin poder guardar: lo dice en la hoja y no se quita nada («{texto}»)')
+        boton(p, 'Cancelar', hoja(p)).click()
+        p.wait_for_function("document.querySelectorAll('dialog.hoja[open]').length === 1")
+        bien &= comprobar(dias_de(hoja(p))[0][1] == '2 registros' and limpio(hoja(p).locator('.registros-estado').text_content()) == '', 'y la lista sigue como estaba, sin decir que se quitó')
 
 print('\nRESULTADO: ' + ('todo bien' if bien else 'HAY FALLOS'))
 sys.exit(0 if bien else 1)
