@@ -147,6 +147,30 @@ export const REFERENCIAS = [
     usos: ['ambiente'],
   },
   {
+    seccion: 'libros',
+    cita: 'Prochaska, J. O. y DiClemente, C. C. (1983). Stages and processes of self-change of smoking: Toward an integrative model of change. Journal of Consulting and Clinical Psychology, 51(3), 390–395.',
+    ids: [{ tipo: 'pmid', valor: '6863699' }],
+    usos: ['etapas'],
+  },
+  {
+    seccion: 'libros',
+    cita: 'Wood, W. y Neal, D. T. (2007). A new look at habits and the habit-goal interface. Psychological Review, 114(4), 843–863.',
+    ids: [{ tipo: 'doi', valor: '10.1037/0033-295X.114.4.843' }, { tipo: 'pmid', valor: '17907866' }],
+    usos: ['habito'],
+  },
+  {
+    seccion: 'libros',
+    cita: 'Bickel, W. K. y Marsch, L. A. (2001). Toward a behavioral economic understanding of drug dependence: Delay discounting processes. Addiction, 96(1), 73–86.',
+    ids: [{ tipo: 'doi', valor: '10.1046/j.1360-0443.2001.961736.x' }],
+    usos: ['descuento'],
+  },
+  {
+    seccion: 'libros',
+    cita: 'Monterosso, J. y Ainslie, G. (2006). The behavioral economics of will in recovery from addiction. Drug and Alcohol Dependence, 90(Suppl. 1), S100–S111.',
+    ids: [{ tipo: 'doi', valor: '10.1016/j.drugalcdep.2006.09.004' }, { tipo: 'pmid', valor: '17034958' }],
+    usos: ['descuento'],
+  },
+  {
     seccion: 'webs',
     cita: 'Lee, K. (2017). Monitor on Psychology (APA), 48(11).',
     ids: [{ tipo: 'web', valor: 'apa.org/monitor/2017/12/underappreciated-intervention' }],
@@ -180,6 +204,9 @@ export const REFERENCIAS = [
 
 // Dónde se usa cada fuente: el título de la ficha (o de la pantalla) que la cita.
 export const NOMBRES_DE_USO = {
+  etapas: 'Etapas del cambio',
+  habito: 'Hábito: contexto y respuesta',
+  descuento: 'Pesar el ahora y el después',
   tropiezo: 'Efecto de violación de la abstinencia',
   surf: 'Surf del impulso',
   plan: 'Intenciones «si pasa X, hago Y»',

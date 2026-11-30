@@ -3,7 +3,10 @@
 // comprobadas el 26 nov 2026; no se añade ninguna sin comprobar autores, año, revista y que lo afirmado coincide con el estudio.
 // "solo" limita una ficha a un hábito (la guía para familia y el aviso de dejar el alcohol de golpe son solo del alcohol).
 
-export const ORDEN_FICHAS = ["senales","memoria","auto","plan","recomp","metas","surf","guia","abst","tropiezo","dudas"];
+export const ORDEN_FICHAS = ["senales","memoria","auto","plan","recomp","metas","surf","guia","abst","tropiezo","dudas","etapas","habito","descuento"];
+
+// Las fichas que llevan un dibujo orientativo (js/dibujos-ciencia.js) y se pueden abrir desde «Cómo funciona», en Apoyo.
+export const CON_DIBUJO = ["surf","tropiezo","etapas","habito","descuento"];
 
 export const FICHAS = {
   senales: {
@@ -84,6 +87,30 @@ export const FICHAS = {
     use: "En Rumbo, «Mis dudas» es una hoja de dos columnas, a favor de cambiar y a favor de seguir igual, con tus palabras. Solo la ves tú y la app no suma ni compara las columnas.",
     source: "Miller y Rollnick, Motivational Interviewing: Helping People Change, 3.ª ed. (Guilford Press). SAMHSA (2019), TIP 35: Enhancing Motivation for Change in Substance Use Disorder Treatment, cap. 3.",
     limit: "Es un estilo de conversación entre personas; la app no lo sustituye, solo ofrece un papel donde escribir.",
+  },
+  etapas: {
+    title: "Etapas del cambio",
+    comprobada: "30 nov 2026",
+    idea: "Prochaska y DiClemente describieron el cambio como una sucesión de etapas: precontemplación, contemplación, acción, mantenimiento y recaída. En su estudio con 872 personas, centrado en el hábito de fumar, cada etapa se asociaba a procesos distintos: por ejemplo, la reevaluación de uno mismo en contemplación y acción, y el control de estímulos y el contracondicionamiento en acción y mantenimiento. Quienes habían recaído respondían como una mezcla de personas en contemplación y en acción.",
+    use: "La app no te coloca en ninguna etapa ni sube de nivel: tu intención (Observar, Moderar, Dejarlo, Mantenerme, Entender mis porqués) la eliges tú y la puedes cambiar cuando quieras, sin perder datos. El dibujo es solo una forma de ver la idea.",
+    source: "Prochaska y DiClemente (1983), «Stages and processes of self-change of smoking: Toward an integrative model of change», Journal of Consulting and Clinical Psychology.",
+    limit: "No dice que se pase por las etapas en orden ni que sean una escala de progreso, y no prueba que ayudar según la etapa dé mejores resultados. Es un estudio de 1983 sobre fumadores: no trata del alcohol ni del juego.",
+  },
+  habito: {
+    title: "Hábito: contexto y respuesta",
+    comprobada: "30 nov 2026",
+    idea: "Según Wood y Neal, un hábito se forma al repetir una respuesta en un mismo contexto: una vez formado, percibir ese contexto activa la respuesta sin un objetivo que medie. Las asociaciones de un hábito se acumulan despacio y no cambian de forma apreciable con la meta del momento ni con algún acto contrario a ese hábito. Entre sus implicaciones para cambiar un hábito, los autores destacan regular las señales que lo activan.",
+    use: "En Espejo, las horas y los días en los que más sueles registrar, para ver tus propios contextos. Y en «Mis métodos» puedes anotar lo que haces para cambiar de sitio o de momento.",
+    source: "Wood y Neal (2007), «A new look at habits and the habit-goal interface», Psychological Review.",
+    limit: "Es un modelo sobre hábitos en general: no trata el alcohol, el tabaco ni el juego en particular, y un hábito no es lo mismo que una dependencia. No dice cuánto tarda un hábito en formarse ni en cambiar.",
+  },
+  descuento: {
+    title: "Pesar el ahora y el después",
+    comprobada: "30 nov 2026",
+    idea: "Bickel y Marsch revisaron cómo el valor de una recompensa baja a medida que se aleja en el tiempo (descuento por demora), y plantearon que esto puede explicar tanto la impulsividad como la pérdida de control en la dependencia de drogas. Estudios de behavioral economics describen ese descuento como proporcional a la demora (descuento hiperbólico): cae deprisa al principio y más despacio después.",
+    use: "La espera de 5, 10 o 15 minutos de «Tengo un antojo ahora» pone tiempo entre el impulso y la decisión. Es una decisión de diseño de la app, no un resultado de estos estudios.",
+    source: "Bickel y Marsch (2001), «Toward a behavioral economic understanding of drug dependence: Delay discounting processes», Addiction. Monterosso y Ainslie (2006), «The behavioral economics of will in recovery from addiction», Drug and Alcohol Dependence.",
+    limit: "Son una revisión y un análisis teórico: no dicen que esperar unos minutos reduzca el consumo ni miden cuánto descuentas tú. La curva es un dibujo sin cifras.",
   },
 };
 

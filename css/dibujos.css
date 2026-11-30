@@ -1,0 +1,11 @@
+/* Marea · dibujos de las fichas de ciencia (js/dibujos-ciencia.js). Esquemas orientativos: se entienden por la forma y las palabras, no solo por el color. */
+.dibujo{display:block;width:100%;max-width:340px;height:auto;margin:4px auto;}
+.dibujo text{font-size:13px;font-weight:700;fill:var(--tinta);}
+.dibujo text.chica{font-size:11.5px;}
+.dibujo text.suave{font-weight:500;fill:var(--tinta-suave);}
+.dibujo .caja{fill:var(--marino-suave);stroke:var(--marino-borde);stroke-width:1.5;}
+.dibujo .linea{fill:none;stroke:var(--marino);stroke-width:2;stroke-linecap:round;}
+.dibujo .punteada{stroke-dasharray:4 4;}
+.dibujo .punta,.dibujo .punto{fill:var(--marino);}
+.dibujo .eje{stroke:var(--pista);stroke-width:2;}
+.dibujo-nota{margin:0;font-size:.875rem;line-height:1.35;color:var(--tinta-suave);}

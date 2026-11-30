@@ -5,6 +5,8 @@ import { abrirHoja } from './hojas.js';
 import { FICHAS } from './ciencia-datos.js';
 import { FECHA_COMPROBACION } from './referencias-datos.js';
 import { bloqueDeHoja } from './componentes.js';
+import { dibujoDeFicha } from './dibujos-ciencia.js';
+import { parrafo } from './componentes.js';
 
 // volverALista: la ficha se abrió desde la lista de Yo; cerrarla vuelve a esa lista, que sigue debajo.
 export function hojaDeCiencia(clave, { volverALista = false } = {}) {
@@ -15,11 +17,12 @@ export function hojaDeCiencia(clave, { volverALista = false } = {}) {
     el(
       'div',
       { class: 'hoja-cabecera con-insignia' },
-      el('span', { class: 'insignia-verde' }, `Referencias comprobadas · ${FECHA_COMPROBACION}`),
+      el('span', { class: 'insignia-verde' }, `Referencias comprobadas · ${ficha.comprobada || FECHA_COMPROBACION}`),
       el('div', { class: 'hoja-titulo' }, '¿De qué ciencia sale esto?'),
       el('div', { class: 'hoja-subtitulo-marino' }, ficha.title)
     ),
     bloqueDeHoja('La idea', ficha.idea),
+    ...(dibujoDeFicha(clave) ? [dibujoDeFicha(clave), parrafo('Dibujo orientativo de la idea: no mide ni promete nada, y no son tus datos.', { pequeno: true })] : []),
     bloqueDeHoja('Cómo la usa la app', ficha.use),
     bloqueDeHoja('De dónde viene', ficha.source),
     bloqueDeHoja('Lo que no dice', ficha.limit),

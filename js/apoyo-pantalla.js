@@ -12,6 +12,7 @@ import { hojaDePersona, tarjetaDePersona } from './personas.js';
 import { hojaDeGuia, hojaDeResumen } from './apoyo-hojas.js';
 import { hojaDeAyuda } from './ayuda-hoja.js';
 import { hojaDeCiencia } from './ciencia-hojas.js';
+import { CON_DIBUJO, FICHAS } from './ciencia-datos.js';
 import { diaRelativo, hora } from './tiempo.js';
 
 const REFRESCO_MS = 60000;
@@ -63,6 +64,14 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     parrafo('Es un espejo, no un marcador: cuenta lo que tú anotas, sin puntos ni rachas ni recomendaciones.', { pequeno: true })
   );
 
+  // ---------- Cómo funciona: un dibujo orientativo por idea (la ola, el desliz, las etapas del cambio, el hábito, el ahora y el después). No son tus datos.
+  const secFunciona = seccion(
+    { id: 'apoyo-funciona', etiqueta: 'Cómo funciona' },
+    parrafo('Ideas de la psicología sobre las ganas y el cambio, dibujadas. Cada una dice de dónde viene y lo que no dice.'),
+    el('div', { class: 'fichas' }, ...CON_DIBUJO.map((clave) => boton(FICHAS[clave].title, () => hojaDeCiencia(clave)))),
+    parrafo('Son dibujos de una idea, no de tus datos: no miden ni prometen nada.', { pequeno: true })
+  );
+
   // ---------- Personas de confianza
   const personasLista = el('div', { class: 'personas-lista' });
   const botonPersona = boton('Elegir persona', () => hojaDePersona({ alCambiar: actualizar }));
@@ -110,6 +119,7 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     secAntojo,
     secAntojos,
     secMetodos,
+    secFunciona,
     secPersonas,
     secResumen,
     secGuia,

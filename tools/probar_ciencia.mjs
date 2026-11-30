@@ -9,8 +9,8 @@ const c = await import('../js/ciencia-datos.js');
 const r = await import('../js/referencias-datos.js');
 const a = await import('../js/ayuda-datos.js');
 
-test('hay 11 fichas, con título, idea, uso, fuente y lo que no dice', () => {
-  assert.equal(c.ORDEN_FICHAS.length, 11);
+test('hay 14 fichas, con título, idea, uso, fuente y lo que no dice', () => {
+  assert.equal(c.ORDEN_FICHAS.length, 14);
   assert.deepEqual([...c.ORDEN_FICHAS].sort(), Object.keys(c.FICHAS).sort());
   for (const k of c.ORDEN_FICHAS) {
     for (const campo of ['title', 'idea', 'use', 'source', 'limit']) {
@@ -23,10 +23,10 @@ test('hay 11 fichas, con título, idea, uso, fuente y lo que no dice', () => {
 test('la guía para familia y el aviso de dejar el alcohol de golpe son solo del alcohol', () => {
   assert.equal(c.FICHAS.guia.solo, 'alcohol');
   assert.equal(c.FICHAS.abst.solo, 'alcohol');
-  assert.equal(c.fichasDe('alcohol').length, 11);
+  assert.equal(c.fichasDe('alcohol').length, 14);
   for (const h of ['tabaco', 'juego', 'otro']) {
     const f = c.fichasDe(h);
-    assert.equal(f.length, 9);
+    assert.equal(f.length, 12);
     assert.ok(!f.includes('guia') && !f.includes('abst'));
   }
   assert.deepEqual(c.fichasDe('alcohol').slice(0, 3), ['senales', 'memoria', 'auto'], 'el orden es el de la maqueta');
@@ -39,9 +39,9 @@ test('los mensajes de Hoy abren una ficha que existe', () => {
   assert.match(c.MENSAJE_SIN_DATOS, /reunir datos/);
 });
 
-test('hay 26 referencias: 21 libros y artículos y 5 páginas', () => {
-  assert.equal(r.REFERENCIAS.length, 26);
-  assert.equal(r.REFERENCIAS.filter((x) => x.seccion === 'libros').length, 21);
+test('hay 30 referencias: 25 libros y artículos y 5 páginas', () => {
+  assert.equal(r.REFERENCIAS.length, 30);
+  assert.equal(r.REFERENCIAS.filter((x) => x.seccion === 'libros').length, 25);
   assert.equal(r.REFERENCIAS.filter((x) => x.seccion === 'webs').length, 5);
   assert.equal(r.FECHA_COMPROBACION, '26 nov 2026');
 });
@@ -134,4 +134,10 @@ test('la lista de comunidades y el texto cuando no se ha elegido ninguna', () =>
   assert.deepEqual(a.COMUNIDADES.map((x) => x.id), ['euskadi', 'otra', 'ninguna']);
   assert.match(a.COMUNIDAD.sinElegir, /no usa la ubicación del móvil/);
   assert.match(a.COMUNIDAD.noDecirlo, /ves solo los recursos de toda España/);
+});
+
+test('los dibujos: cada ficha con dibujo existe y las tres nuevas dicen la fecha de su comprobación', () => {
+  assert.deepEqual(c.CON_DIBUJO, ['surf', 'tropiezo', 'etapas', 'habito', 'descuento']);
+  for (const k of c.CON_DIBUJO) assert.ok(c.FICHAS[k], `${k}: sin ficha`);
+  for (const k of ['etapas', 'habito', 'descuento']) assert.equal(c.FICHAS[k].comprobada, '30 nov 2026');
 });

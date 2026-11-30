@@ -13,7 +13,7 @@ export const TEXTO_SALUD_PENDIENTE = 'Los textos de salud siguen pendientes de r
 const SUB_LISTA = 'Las ideas de las que sale lo que ves. Cada una dice de dónde viene y lo que no dice.';
 const SUB_REFERENCIAS = 'Las fuentes de las fichas, con su identificador cuando se pudo comprobar. Tocar uno abre su página en el navegador, solo si tú lo pulsas.';
 const SIN_IDENTIFICADOR = 'Sin identificador comprobado';
-const NOTA_COMPROBACION = `Comprobadas el ${FECHA_COMPROBACION} contra una ficha, un resumen o el propio texto, en la revista, en una biblioteca o en una web oficial. No se han leído los artículos completos. Lo que no se pudo comprobar (algunos DOI y números) no se muestra. Los datos de «Ayuda profesional» llevan su fuente en su propia ventana.`;
+const NOTA_COMPROBACION = `Comprobadas el ${FECHA_COMPROBACION} (las de «Etapas del cambio», «Hábito» y «Pesar el ahora y el después», el 30 nov 2026) contra una ficha, un resumen o el propio texto, en la revista, en una biblioteca o en una web oficial. No se han leído los artículos completos. Lo que no se pudo comprobar (algunos DOI y números) no se muestra. Los datos de «Ayuda profesional» llevan su fuente en su propia ventana.`;
 
 const cabecera = (titulo, sub) =>
   el(
