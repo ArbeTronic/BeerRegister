@@ -2,13 +2,17 @@
 // Por ahora: cabecera, tres tarjetas de tendencia, indicador con ritmo propio, «Registrar ahora» (que se queda a la vista aunque Hoy no
 // quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
 // Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js) y la tarjeta del chequeo de la mañana (js/chequeo-*.js), arriba del todo.
-// Faltan, en pasos siguientes: la franja de contexto y primer día.
+// Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
+// Faltan, en pasos siguientes: el cambio de hábito desde la cabecera, el antojo, los avisos, la ciencia en pequeño y el primer día.
 import { el, svg } from './dom.js';
-import { guardarAjustes, leerAjustes, leerRegistros } from './datos.js';
+import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
 import { crearIndicador } from './indicador.js';
 import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { tarjetasDeTendencia } from './tendencias.js';
+import { franjaDeContexto } from './contexto.js';
+import { crearFranja } from './franja.js';
+import { leerRumbo } from './rumbo-datos.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
 import { avisar } from './aviso.js';
@@ -60,6 +64,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   const textoChip = el('span', { class: 'texto' });
   const fecha = el('span', { class: 'hoy-fecha' });
   const tarjetas = [crearTarjeta(), crearTarjeta(), crearTarjeta()];
+  const franja = crearFranja();
   const indicador = crearIndicador();
   const botonRegistrar = el('button', { type: 'button', class: 'registrar', onclick: () => anotar() }, 'Registrar ahora');
   const zonaRegistrar = el('div', { class: 'registrar-zona' }, botonRegistrar);
@@ -88,7 +93,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
 
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, el('span', { class: 'chip-habito' }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip), fecha),
-    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, indicador.nodo, zonaRegistrar, retraso)
+    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, retraso)
   );
   contenedor.replaceChildren(raiz);
 
@@ -107,6 +112,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     fecha.textContent = fechaCorta(ahora);
 
     tarjetasDeTendencia(registros, ahora).forEach((datos, i) => tarjetas[i].poner(datos));
+    franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos: leerPeriodos(ajustes.habito), ahora }));
 
     // Con ritmo propio (tres sesiones o más) la aguja y el color se miden contra él; sin él, el indicador queda gris y sin arco.
     // «razon» puede ser 0 (acabas de registrar): por eso se compara con null y no con «si hay valor».

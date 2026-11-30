@@ -9,6 +9,9 @@ import { leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { PERIODOS, modeloDe, referencia } from './espejo.js';
 import { animo, cobertura, indice, porDia, porHora } from './espejo-senales.js';
 import { crearTarjetaDeEspejo } from './chequeo-tarjetas.js';
+import { franjaDeContexto } from './contexto.js';
+import { crearFranja } from './franja.js';
+import { leerRumbo } from './rumbo-datos.js';
 import { leerChequeos } from './chequeos-datos.js';
 import { crearCobertura, crearIndice, crearSenales } from './espejo-tarjetas.js';
 import { crearGrafica } from './grafica.js';
@@ -77,10 +80,12 @@ export function montarEspejo(contenedor) {
   const tarjetaIndice = crearIndice({ alMarcar: () => hojaDePeriodo({ alCambiar: actualizar }) });
   const tarjetaCobertura = crearCobertura();
   const tarjetaChequeo = crearTarjetaDeEspejo();
+  const franja = crearFranja();
   const pantalla = el(
     'div',
     { class: 'espejo' },
     el('header', { class: 'espejo-cab' }, el('h1', {}, 'Espejo'), subtitulo),
+    franja.nodo,
     reuniendo,
     tarjeta,
     senales.nodo,
@@ -104,6 +109,8 @@ export function montarEspejo(contenedor) {
     const vacio = registros.length === 0 && periodos.length === 0;
     subtitulo.textContent = vacio ? SUBTITULO_VACIO : SUBTITULOS[ajustes.intencion] || SUBTITULOS.observar;
     reuniendo.hidden = !vacio;
+    // La franja de la intención va debajo del título, también sin datos (entonces dice «Sin fijar» o «En camino»).
+    franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos, ahora }));
     for (const nodo of [tarjeta, senales.nodo, tarjetaIndice.nodo, tarjetaCobertura.nodo]) nodo.hidden = vacio;
     // El chequeo no depende de los registros: con él encendido, la tarjeta sale aunque todavía no haya ninguno.
     const conChequeo = ajustes.chequeo === true;
