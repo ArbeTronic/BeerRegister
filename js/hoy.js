@@ -3,7 +3,8 @@
 // quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
 // Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js) y la tarjeta del chequeo de la mañana (js/chequeo-*.js), arriba del todo.
 // Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
-// El chip de la cabecera abre «Cambiar de hábito». Faltan, en pasos siguientes: el antojo, los avisos, la ciencia en pequeño y el primer día.
+// El chip de la cabecera abre «Cambiar de hábito». Con el antojo (js/hoy-antojo.js): «Tengo un antojo ahora», la etiqueta de la espera y «Tu plan».
+// Faltan, en pasos siguientes: los avisos, la ciencia en pequeño y el primer día.
 import { el, svg } from './dom.js';
 import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
@@ -13,6 +14,7 @@ import { tarjetasDeTendencia } from './tendencias.js';
 import { franjaDeContexto } from './contexto.js';
 import { crearFranja } from './franja.js';
 import { hojaDeHabito } from './hojas-ajustes.js';
+import { crearAntojoDeHoy } from './hoy-antojo.js';
 import { leerRumbo } from './rumbo-datos.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
@@ -60,7 +62,8 @@ const MAS_MAX = 1440;
 const MAS_PASO = 15;
 
 // registrarAlAbrir: el atajo del icono («Registrar ahora») abre la app y registra en ese momento, como un toque en el botón.
-export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
+// irA(id): para ir a otra pestaña desde Hoy («Ver mis planes» lleva a Rumbo). Sin ella, esos enlaces no se ofrecen.
+export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } = {}) {
   const raiz = el('div', { class: 'hoy' });
   const textoChip = el('span', { class: 'texto' });
   const fecha = el('span', { class: 'hoy-fecha' });
@@ -69,6 +72,9 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   const indicador = crearIndicador();
   const botonRegistrar = el('button', { type: 'button', class: 'registrar', onclick: () => anotar() }, 'Registrar ahora');
   const zonaRegistrar = el('div', { class: 'registrar-zona' }, botonRegistrar);
+  // Lo del antojo va después de «Registrar ahora», que se queda a la vista: no se cuela entre el botón y lo que tiene que estar a mano.
+  const antojo = crearAntojoDeHoy({ irA, alCambiar: actualizar });
+  let segundo = null; // el temporizador de la cuenta atrás (1 s): solo existe mientras haya una espera en curso
   const retraso = el(
     'div',
     { class: 'retraso' },
@@ -96,7 +102,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   const chip = el('button', { type: 'button', class: 'chip-habito', onclick: () => hojaDeHabito({ alCambiar: actualizar }) }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip);
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, chip, fecha),
-    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, retraso)
+    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso)
   );
   contenedor.replaceChildren(raiz);
 
@@ -117,6 +123,8 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
 
     tarjetasDeTendencia(registros, ahora).forEach((datos, i) => tarjetas[i].poner(datos));
     franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos: leerPeriodos(ajustes.habito), ahora }));
+    antojo.actualizar({ ahora, habito: ajustes.habito });
+    repasarSegundo();
 
     // Con ritmo propio (tres sesiones o más) la aguja y el color se miden contra él; sin él, el indicador queda gris y sin arco.
     // «razon» puede ser 0 (acabas de registrar): por eso se compara con null y no con «si hay valor».
@@ -136,6 +144,19 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
       'aria-label',
       ultimo ? `Registrar ahora. Han pasado ${duracion(minutos)} desde el último registro.` : 'Registrar ahora. Todavía no hay registros.'
     );
+  }
+
+  // La cuenta atrás de la etiqueta de la espera se repinta cada segundo (sin tocar lo guardado) y solo mientras hay una espera en curso: sin espera, no hay temporizador.
+  // Si la fase cambia (la espera acaba), se vuelve a leer todo y el temporizador se retira solo.
+  function repasarSegundo() {
+    if (antojo.enCurso() && segundo === null) {
+      segundo = setInterval(() => {
+        if (antojo.segundo()) actualizar();
+      }, 1000);
+    } else if (!antojo.enCurso() && segundo !== null) {
+      clearInterval(segundo);
+      segundo = null;
+    }
   }
 
   // Un toque: guarda el registro y abre la hoja de ánimo (js/registro.js). Si no se puede guardar, lo dice y no finge que sí.
@@ -222,6 +243,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   document.addEventListener('visibilitychange', alVolver);
   if (registrarAlAbrir) anotar();
   return () => {
+    if (segundo !== null) clearInterval(segundo);
     clearInterval(reloj);
     document.removeEventListener('visibilitychange', alVolver);
   };

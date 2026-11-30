@@ -1,0 +1,37 @@
+/* Marea · lo del antojo en Hoy (maqueta, bloque 1): el botón «Tengo un antojo ahora» y la tarjeta «Tu plan». Medidas de la maqueta; el texto va en rem.
+   La etiqueta de «espera en curso» es la de Apoyo (.chip-espera, css/apoyo.css). */
+.boton-antojo{
+  flex:none;
+  box-sizing:border-box;
+  min-height:52px;
+  padding:8px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  border:1.5px solid var(--marino);
+  border-radius:999px;
+  background:var(--blanco);
+  color:var(--marino);
+  font-size:1.0625rem;
+  font-weight:800;
+  line-height:1.25;
+  text-align:center;
+  cursor:pointer;
+}
+.boton-antojo svg{flex:none;}
+
+.plan-hoy{
+  flex:none;
+  box-sizing:border-box;
+  padding:12px 14px;
+  border:1px solid var(--marino-borde);
+  border-radius:14px;
+  background:var(--marino-suave);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.plan-hoy[hidden]{display:none;}
+.plan-hoy-texto{margin:0;font-size:1rem;line-height:1.4;font-weight:700;color:var(--tinta);overflow-wrap:break-word;}
+.plan-hoy .enlace{align-self:flex-start;min-height:44px;padding:0;font-size:.9375rem;}

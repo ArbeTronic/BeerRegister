@@ -45,7 +45,7 @@ const PANTALLAS = {
   hoy(contenedor) {
     const registrar = registrarAlAbrir;
     registrarAlAbrir = false; // solo la primera vez que se monta Hoy
-    return montarHoy(contenedor, { registrarAlAbrir: registrar });
+    return montarHoy(contenedor, { registrarAlAbrir: registrar, irA: (id) => mostrar(id, { enfocar: true }) });
   },
   espejo(contenedor) {
     return montarEspejo(contenedor);

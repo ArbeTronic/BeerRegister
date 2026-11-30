@@ -51,3 +51,11 @@ export const iconoFlecha = () =>
     { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
     svg('path', { d: 'M9 6l6 6-6 6' })
   );
+
+// La ola del botón «Tengo un antojo ahora» (maqueta): un dibujo orientativo, sin más significado.
+export const iconoOla = () =>
+  svg(
+    'svg',
+    { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
+    svg('path', { d: 'M2 15c3.5 0 4-9 7.5-9S13 15 16.5 15 20 9 22 9' })
+  );

@@ -169,7 +169,7 @@ with servidor() as base:
         bien &= comprobar(vista(p) is None, 'Observar sin límite: Hoy no enseña franja')
         bien &= comprobar(p.locator('.franja').count() == 1 and p.locator('.franja').get_attribute('hidden') is not None, 'está en el documento pero oculta (hidden)')
         bien &= comprobar(p.evaluate("getComputedStyle(document.querySelector('.franja')).display") == 'none', 'y no ocupa sitio')
-        bien &= comprobar(orden(p, '.hoy-cuerpo > *') == ['tarjetas', 'indicador', 'registrar-zona', 'retraso'], f'Hoy queda como antes: tarjetas, indicador, «Registrar ahora» y retraso · {orden(p, ".hoy-cuerpo > *")}')
+        bien &= comprobar(orden(p, '.hoy-cuerpo > *') == ['tarjetas', 'indicador', 'registrar-zona', 'boton-antojo', 'retraso'], f'Hoy queda como antes: tarjetas, indicador, «Registrar ahora», antojo y retraso · {orden(p, ".hoy-cuerpo > *")}')
         bien &= limpia(s, 'Observar')
 
     # Observar con el límite opcional puesto: la franja del límite, con el número del usuario.
@@ -187,7 +187,7 @@ with servidor() as base:
         bien &= comprobar(vista(p) == ('Esta semana', '0 de 10', 'tu límite semanal', 0.0), f'Moderar con límite y sin registros: «0 de 10», barra a cero · {vista(p)}')
     with escena(base, 'moderar', entradas=ESTA_SEMANA + [reg(9, nov(22, 22))], rumbo={'alcohol': {'limite': 10}}) as (s, p):
         bien &= comprobar(vista(p) == ('Esta semana', '4 de 10', 'tu límite semanal', 40.0), f'Moderar con límite 10: «4 de 10» (el domingo 22 es de la semana anterior), barra al 40 % · {vista(p)}')
-        bien &= comprobar(orden(p, '.hoy-cuerpo > *') == ['tarjetas', 'franja', 'indicador', 'registrar-zona', 'retraso'], f'la franja va entre las tarjetas y el indicador · {orden(p, ".hoy-cuerpo > *")}')
+        bien &= comprobar(orden(p, '.hoy-cuerpo > *') == ['tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'retraso'], f'la franja va entre las tarjetas y el indicador · {orden(p, ".hoy-cuerpo > *")}')
         bien &= limpia(s, 'Moderar')
     # Más de lo fijado: la misma cifra, la barra no pasa del 100 %.
     pasadas = [reg(50 + i, nov(23, 12, i)) for i in range(12)]
