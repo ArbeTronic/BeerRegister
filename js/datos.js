@@ -17,6 +17,7 @@ export const ANIMOS = ['bien', 'normal', 'tenso', 'mal'];
 export const ORIGENES = ['exacta', 'aproximada'];
 // Ajustes de serie. «guinos» nace apagado (principio de tono: el humor es opcional y se enciende en Yo). «comunidad» es null hasta que se elige.
 // «chequeoDescartado» guarda el día (AAAA-MM-DD) en que se pulsó «Ahora no» en el chequeo de la mañana. «ultimaCopia» es la hora de la última copia guardada.
+// «avisoSaludCerrado» pasa a true cuando se pulsa «Entendido» en el «Dato de salud» de Hoy (js/hoy-aviso.js): ya no sale en Hoy, pero el texto sigue en Apoyo.
 export const AJUSTES_INICIALES = {
   habito: 'alcohol',
   intencion: 'observar',
@@ -25,6 +26,7 @@ export const AJUSTES_INICIALES = {
   guinos: false,
   chequeo: false,
   chequeoDescartado: null,
+  avisoSaludCerrado: false,
   discreto: false,
   comunidad: null,
   ultimaCopia: null,

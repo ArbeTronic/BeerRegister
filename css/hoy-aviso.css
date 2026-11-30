@@ -1,0 +1,19 @@
+/* Marea · el «Dato de salud» de Hoy (maqueta, bloque 1). Medidas y colores de la maqueta; el texto va en rem. */
+.aviso-salud{
+  flex:none;
+  box-sizing:border-box;
+  padding:14px 16px;
+  border:1px solid #DDD5C6;
+  border-radius:16px;
+  background:#EAE3D3;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.aviso-salud[hidden]{display:none;}
+.aviso-salud .mini-etiqueta{color:var(--tinta);}
+.aviso-salud-texto{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta);}
+.aviso-salud-botones{display:flex;flex-wrap:wrap;gap:8px;}   /* con letra «Muy grande» los dos botones bajan a otra línea en vez de salirse */
+.aviso-salud-botones button{min-height:44px;padding:0 16px;border-radius:999px;font-size:1rem;font-weight:700;cursor:pointer;}
+.aviso-ayuda{border:0;background:var(--marino);color:var(--blanco);}
+.aviso-cerrar{border:1px solid #8E887A;background:var(--blanco);color:var(--tinta);}

@@ -139,3 +139,8 @@ export function casiADiario(registros, periodos, ahora) {
   for (let d = inicioDeDia(hoy, -DIAS_AVISO); d < hoy; d = inicioDeDia(d, 1)) if (con.has(d) || diaMarcado(d, periodos)) conConsumo += 1;
   return { ok: conConsumo >= MIN_DIAS_AVISO, conConsumo, dias: DIAS_AVISO, hayDatos: true };
 }
+
+// Si el «Dato de salud» sale en Hoy: solo con alcohol y la intención «Dejarlo», con datos del propio usuario que lo justifiquen y mientras no lo haya
+// cerrado («Entendido»). Solo el true de verdad cuenta como cerrado: un valor raro guardado no esconde un aviso que los datos justifican.
+export const tocaElAvisoDeSalud = ({ ajustes, registros, periodos, ahora }) =>
+  ajustes.habito === 'alcohol' && ajustes.intencion === 'dejarlo' && ajustes.avisoSaludCerrado !== true && casiADiario(registros, periodos, ahora).ok;

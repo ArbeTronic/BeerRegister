@@ -4,6 +4,8 @@
   2. El antojo: el botón «Tengo un antojo ahora» (después de «Registrar ahora»), la etiqueta de una espera en curso o terminada con su cuenta atrás, lo que pasa
      cuando la espera termina (también con la app cerrada), «He bebido: registrarlo» desde la hoja, la tarjeta «Tu plan» con el primer plan de cada hábito
      y «Ver mis planes» (lleva a Rumbo), con el humor apagado de verdad aunque el usuario lo haya encendido, en tres tamaños y sin dejar nada corriendo al salir de Hoy.
+  3. El «Dato de salud»: solo con alcohol, «Dejarlo» y 4 semanas de datos casi diarios; «Ver ayuda» lleva a Apoyo y abre la ayuda; «Entendido» lo cierra para siempre
+     (y dice dónde volver a leerlo), sin humor y en tres tamaños.
 Datos inventados y hora controlada: miércoles 25 de noviembre de 2026, 10:00 en Madrid (la hora de la página está parada y solo avanza si la prueba la mueve).
 Todas las cuentas están hechas a mano (ver más abajo).
 Uso: python3 tools/probar_hoy_resto.py [carpeta_para_capturas]
@@ -60,6 +62,17 @@ SERIE = {'habito': 'alcohol', 'intencion': 'observar'}
 NO_SE_PUDO_GUARDAR = 'No se ha podido guardar el cambio. Revisa que el navegador deje a la app guardar datos.'
 MIN = 60000
 T0 = int(AHORA.astimezone(datetime.timezone.utc).timestamp() * 1000) + 1000  # la hora de la página nada más abrirla: 10:00:01
+DEJARLO = {'habito': 'alcohol', 'intencion': 'dejarlo'}
+TEXTO_AVISO = 'Si has bebido casi a diario durante mucho tiempo, dejarlo de golpe puede provocar síntomas de abstinencia. Es mejor hacerlo con apoyo médico.'
+AVISO_CERRADO = 'Vale. Lo puedes volver a leer en Apoyo, en «Ayuda profesional».'
+
+
+def cada_dia(habito='alcohol', dias=36):
+    """Un registro cada día a las 21:00, del 20 de octubre al 24 de noviembre (36 días seguidos: más de las 4 semanas completas de datos que pide el aviso)."""
+    ini = datetime.datetime(2026, 10, 20, 21, tzinfo=MADRID)
+    return [reg(100 + i, int((ini + datetime.timedelta(days=i)).timestamp() * 1000), habito) for i in range(dias)]
+
+
 PLAN_1 = {'id': 'pl1', 'cuando': 'me apetezca una cerveza al salir del trabajo', 'entonces': 'daré un paseo de diez minutos', 'origen': 'propio'}
 PLAN_2 = {'id': 'pl2', 'cuando': 'esté nervioso', 'entonces': 'llamaré a alguien', 'origen': 'propio'}
 PLAN_TABACO = {'id': 'pl3', 'cuando': 'quiera fumar tras el café', 'entonces': 'mastico chicle', 'origen': 'propio'}
@@ -177,6 +190,10 @@ def texto_espera(p):
 
 def plan_hoy(p):
     return p.locator('.plan-hoy')
+
+
+def aviso_salud(p):
+    return p.locator('.aviso-salud')
 
 
 def foco_en(p, selector):
@@ -328,7 +345,7 @@ with servidor() as base:
         s.contexto.add_init_script(sembrar(entradas=REGISTROS, ajustes=SERIE, rumbo=RUMBO))
         p = abrir(s)
         orden = cuerpo(p)
-        bien &= comprobar([c for c, _ in orden] == ['chequeo-tarjeta', 'tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'chip-espera', 'plan-hoy', 'retraso'], f'Hoy, de arriba abajo: …, «Registrar ahora», «Tengo un antojo ahora», etiqueta de la espera, «Tu plan», registro con retraso · {[c for c, _ in orden]}')
+        bien &= comprobar([c for c, _ in orden] == ['chequeo-tarjeta', 'tarjetas', 'franja', 'indicador', 'registrar-zona', 'boton-antojo', 'chip-espera', 'plan-hoy', 'retraso', 'aviso-salud'], f'Hoy, de arriba abajo: …, «Registrar ahora», «Tengo un antojo ahora», etiqueta de la espera, «Tu plan», registro con retraso, «Dato de salud» (oculto) · {[c for c, _ in orden]}')
         bien &= comprobar({c: o for c, o in orden if c in ('boton-antojo', 'chip-espera', 'plan-hoy', 'retraso')} == {'boton-antojo': False, 'chip-espera': True, 'plan-hoy': False, 'retraso': False}, 'sin espera, la etiqueta no se ve; el botón, el plan y el registro con retraso sí')
         b = boton_antojo(p)
         bien &= comprobar(b.count() == 1 and b.evaluate('e => e.tagName') == 'BUTTON' and b.get_attribute('type') == 'button', 'El botón del antojo es un botón')
@@ -619,6 +636,163 @@ with servidor() as base:
             if ancho == 320:
                 p.screenshot(path=str(CAPTURAS / '2_antojo_320_muy_grande_final.png'))
             bien &= limpia(s, f'antojo {ancho}×{alto}')
+
+    # ======================================================================
+    # 3. El «Dato de salud» de Hoy: solo con alcohol, «Dejarlo» y datos que lo justifiquen
+    # ======================================================================
+    # 3a. Con 36 días seguidos de registros: sale al final, con su texto y sus dos botones
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes=DEJARLO))
+        p = abrir(s)
+        visibles = [c for c, o in cuerpo(p) if not o]
+        bien &= comprobar(visibles[-2:] == ['retraso', 'aviso-salud'], f'Hoy termina con el registro con retraso y, debajo, el «Dato de salud» · {visibles}')
+        av = aviso_salud(p)
+        bien &= comprobar(av.get_attribute('role') == 'note' and p.get_by_role('note', name='Dato de salud', exact=True).count() == 1, 'Es una nota con nombre: «Dato de salud»')
+        bien &= comprobar(limpio(av.locator('.mini-etiqueta').text_content()) == 'Dato de salud', 'con su rótulo «Dato de salud»')
+        bien &= comprobar(limpio(av.locator('.aviso-salud-texto').inner_text()) == TEXTO_AVISO, f'y el texto, tal cual · {limpio(av.locator(".aviso-salud-texto").inner_text())}')
+        ayuda_b, entendido_b = boton(p, 'Ver ayuda', av), boton(p, 'Entendido', av)
+        bien &= comprobar(ayuda_b.count() == 1 and entendido_b.count() == 1 and ayuda_b.get_attribute('type') == 'button' and entendido_b.get_attribute('type') == 'button', 'Dos botones: «Ver ayuda» y «Entendido»')
+        bien &= comprobar(ayuda_b.bounding_box()['height'] >= 44 and entendido_b.bounding_box()['height'] >= 44 and ayuda_b.evaluate('e => getComputedStyle(e).cursor') == 'pointer', 'miden 44 px o más y tienen el cursor de botón')
+        bien &= comprobar(ayuda_b.evaluate('e => getComputedStyle(e).backgroundColor') == 'rgb(36, 72, 90)' and ayuda_b.evaluate('e => getComputedStyle(e).color') == 'rgb(255, 255, 255)' and entendido_b.evaluate('e => getComputedStyle(e).backgroundColor') == 'rgb(255, 255, 255)', '«Ver ayuda» es el botón principal (azul marino) y «Entendido» el secundario (blanco)')
+        bien &= comprobar(av.evaluate('e => getComputedStyle(e).backgroundColor') == 'rgb(234, 227, 211)', 'sobre el fondo de nota de la maqueta')
+        bien &= comprobar(av.locator('.guino').count() == 0 and sin_desborde(p), 'sin humor (es salud) y sin desbordar por los lados')
+        p.locator('.retraso .periodo').focus()
+        p.keyboard.press('Tab')
+        bien &= comprobar(p.evaluate("document.activeElement.classList.contains('aviso-ayuda')"), 'Con el teclado, tras el registro con retraso viene «Ver ayuda»')
+        p.keyboard.press('Tab')
+        bien &= comprobar(p.evaluate("document.activeElement.classList.contains('aviso-cerrar')"), 'y luego «Entendido»')
+        p.screenshot(path=str(CAPTURAS / '3_dato_de_salud.png'))
+        bien &= limpia(s, 'dato de salud visible')
+
+    # 3b. «Ver ayuda» lleva a Apoyo y abre la ayuda; no cierra el aviso
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes=DEJARLO))
+        p = abrir(s)
+        boton(p, 'Ver ayuda', aviso_salud(p)).click()
+        esperar_hoja(p)
+        h = hoja(p)
+        bien &= comprobar(p.evaluate('location.hash') == '#apoyo' and p.locator('.apoyo').count() == 1 and p.locator('.hoy').count() == 0 and p.locator('button[data-id="apoyo"]').get_attribute('aria-current') == 'page', '«Ver ayuda» abre Apoyo (y la barra de abajo lo marca)')
+        bien &= comprobar(h.get_attribute('aria-label') == 'Ayuda profesional', f'y encima, la hoja «Ayuda profesional» · {h.get_attribute("aria-label")}')
+        bien &= comprobar('Casos graves' in limpio(h.text_content()) and 'Es mejor hacerlo con apoyo médico' in limpio(h.text_content()), 'que con alcohol enseña «Casos graves»')
+        p.keyboard.press('Escape')
+        esperar_cierre(p)
+        bien &= comprobar(foco_en(p, '#pantalla'), 'Al cerrar la hoja, el foco se queda en la pantalla de Apoyo')
+        bien &= comprobar(guardado(p) == DEJARLO, 'abrir la ayuda no guarda nada')
+        ir_a(p, 'hoy')
+        bien &= comprobar(aviso_salud(p).is_visible(), 'al volver a Hoy el aviso sigue ahí: «Ver ayuda» no lo cierra')
+        bien &= limpia(s, 'ver ayuda')
+
+    # 3c. «Entendido» lo cierra para siempre, con el foco bien puesto; el texto sigue en Apoyo
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes=DEJARLO))
+        p = abrir(s)
+        boton(p, 'Entendido', aviso_salud(p)).click()
+        textos = aviso(p)
+        bien &= comprobar(aviso_salud(p).is_hidden(), '«Entendido» quita el aviso en el momento')
+        bien &= comprobar(guardado(p) == {**DEJARLO, 'avisoSaludCerrado': True}, f'y se guarda en los ajustes, sin tocar lo demás · {guardado(p)}')
+        bien &= comprobar(textos == AVISO_CERRADO, f'con un aviso que dice dónde volver a leerlo · {textos}')
+        bien &= comprobar(p.evaluate("document.activeElement.classList.contains('periodo')"), 'el foco pasa a «Un periodo…», el botón de justo antes (no se queda en el vacío)')
+        p.reload()
+        p.wait_for_selector('.hoy')
+        bien &= comprobar(aviso_salud(p).is_hidden(), 'al recargar sigue cerrado')
+        ir_a(p, 'espejo')
+        ir_a(p, 'hoy')
+        bien &= comprobar(aviso_salud(p).is_hidden(), 'y al salir de Hoy y volver')
+        ir_a(p, 'apoyo')
+        boton(p, 'Ver recursos').click()
+        esperar_hoja(p)
+        bien &= comprobar('Casos graves' in limpio(hoja(p).text_content()) and 'Es mejor hacerlo con apoyo médico' in limpio(hoja(p).text_content()), 'En Apoyo → Ayuda profesional, «Casos graves» sigue diciendo lo mismo')
+        bien &= limpia(s, 'entendido')
+
+    # 3d. Si no se puede guardar, lo dice, el aviso se queda y el foco no se mueve
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes=DEJARLO, sin_guardar=True))
+        p = abrir(s)
+        boton(p, 'Entendido', aviso_salud(p)).click()
+        textos = aviso(p)
+        bien &= comprobar(textos == NO_SE_PUDO_GUARDAR, f'Sin poder guardar, lo dice · {textos}')
+        bien &= comprobar(aviso_salud(p).is_visible() and guardado(p) == DEJARLO, 'el aviso se queda y no se finge que se cerró')
+        bien &= comprobar(p.evaluate("document.activeElement.classList.contains('aviso-cerrar')"), 'el foco sigue en «Entendido»')
+        bien &= limpia(s, 'entendido sin poder guardar')
+
+    # 3e. Cuándo no sale: otra intención, otro hábito, pocos datos o ya cerrado; y se reajusta al cambiar de hábito
+    sin_aviso = [
+        ('con la intención «Observar»', cada_dia(), {'habito': 'alcohol', 'intencion': 'observar'}),
+        ('con «Moderar»', cada_dia(), {'habito': 'alcohol', 'intencion': 'moderar'}),
+        ('con Tabaco y «Dejarlo» (aunque tenga el mismo ritmo de registros)', cada_dia('tabaco'), {'habito': 'tabaco', 'intencion': 'dejarlo'}),
+        ('con solo 10 días de registros', cada_dia()[-10:], DEJARLO),
+        ('sin ningún registro', [], DEJARLO),
+        ('ya cerrado', cada_dia(), {**DEJARLO, 'avisoSaludCerrado': True}),
+    ]
+    for nombre, entradas, ajustes in sin_aviso:
+        with navegador(base) as s:
+            s.contexto.add_init_script(sembrar(entradas=entradas, ajustes=ajustes))
+            p = abrir(s)
+            bien &= comprobar(aviso_salud(p).is_hidden() and p.get_by_role('note', name='Dato de salud', exact=True).count() == 0, f'No sale {nombre}')
+    # Lo que el usuario marca también cuenta: con 7 días sin nada (ni registro ni marca) entre los últimos 28 no sale; con esos días marcados («No recuerdo cuánto»), sí
+    ini = datetime.datetime(2026, 10, 20, 21, tzinfo=MADRID)
+
+    def ts_dia(i, h=0):
+        return int((ini + datetime.timedelta(days=i, hours=h)).timestamp() * 1000)
+
+    sin_dias = (10, 12, 14, 16, 18, 20, 22)  # días (contados desde el 20 de octubre) que quedan dentro de las 4 semanas completas
+    faltan = [e for i, e in enumerate(cada_dia()) if i not in sin_dias]
+    huecos = [{'id': f'h{i}', 'tipo': 'hueco', 'habito': 'alcohol', 'ts': ts_dia(i), 'desde': ts_dia(i, -1), 'hasta': ts_dia(i, 1), 'cantidad': None} for i in sin_dias]
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=faltan, ajustes=DEJARLO))
+        p = abrir(s)
+        bien &= comprobar(aviso_salud(p).is_hidden(), 'Con 7 días sin nada entre los últimos 28, no sale')
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=faltan + huecos, ajustes=DEJARLO))
+        p = abrir(s)
+        bien &= comprobar(aviso_salud(p).is_visible(), 'Con esos mismos 7 días marcados por el usuario («No recuerdo cuánto»), sí sale: lo que él dice también cuenta')
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=cada_dia() + cada_dia('tabaco'), ajustes=DEJARLO))
+        p = abrir(s)
+        bien &= comprobar(aviso_salud(p).is_visible(), 'Con Alcohol y «Dejarlo» sale')
+        chip(p).click()
+        esperar_hoja(p)
+        hoja(p).locator('.fila-opcion', has_text='Tabaco o vapeo').click()
+        esperar_cierre(p)
+        bien &= comprobar(aviso_salud(p).is_hidden(), 'Al cambiar a Tabaco desaparece al momento (es solo del alcohol)')
+        chip(p).click()
+        esperar_hoja(p)
+        hoja(p).locator('.fila-opcion', has_text='Alcohol').click()
+        esperar_cierre(p)
+        bien &= comprobar(aviso_salud(p).is_visible() and (guardado(p) or {}).get('avisoSaludCerrado') is not True, 'y al volver a Alcohol vuelve a salir: cambiar de hábito no lo cierra')
+        bien &= limpia(s, 'cambio de hábito y aviso')
+
+    # 3f. Con el humor encendido sigue sin haber «Guiño»; sin «ir a», «Ver ayuda» abre la hoja donde está
+    with navegador(base) as s:
+        s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes={**DEJARLO, 'guinos': True}))
+        p = abrir(s)
+        bien &= comprobar(aviso_salud(p).is_visible() and aviso_salud(p).locator('.guino').count() == 0, 'Con el humor encendido, el «Dato de salud» no lleva «Guiño»')
+        p.evaluate("import('/js/hoy-aviso.js').then((m) => { const a = m.crearAvisoDeSalud({}); a.poner(true); a.nodo.id = 'aviso-suelto'; document.body.append(a.nodo); })")
+        p.wait_for_selector('#aviso-suelto .aviso-ayuda', state='attached')
+        p.locator('#aviso-suelto .aviso-ayuda').evaluate('e => e.click()')
+        esperar_hoja(p)
+        bien &= comprobar(hoja(p).get_attribute('aria-label') == 'Ayuda profesional' and p.evaluate('location.hash') == '#hoy', 'Sin «ir a», «Ver ayuda» abre la hoja de ayuda donde está y no cambia de pantalla')
+        bien &= limpia(s, 'aviso sin ir a')
+
+    # 3g. Tamaños
+    for ancho, alto, escala, nombre in [(320, 568, 'x', 'Muy grande'), (390, 844, 'g', 'Grande'), (1024, 768, 'n', 'Normal')]:
+        with navegador(base, ancho=ancho, alto=alto) as s:
+            s.contexto.add_init_script(sembrar(entradas=cada_dia(), ajustes={**DEJARLO, 'escala': escala}))
+            p = abrir(s)
+            p.evaluate("document.querySelector('.hoy-cuerpo').scrollTop = 99999")
+            m = p.evaluate("""(() => {
+                const caja = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { izq: r.left, der: r.right, arriba: r.top, abajo: r.bottom, alto: r.height }; };
+                const texto = document.querySelector('.aviso-salud-texto');
+                return { aviso: caja('.aviso-salud'), ayuda: caja('.aviso-ayuda'), cerrar: caja('.aviso-cerrar'), barra: caja('#pestanas'), ancho: window.innerWidth, textoCabe: texto.scrollWidth <= texto.clientWidth + 1 };
+            })()""")
+            dentro = all(m[k]['izq'] >= -0.5 and m[k]['der'] <= m['ancho'] + 0.5 for k in ('aviso', 'ayuda', 'cerrar'))
+            bien &= comprobar(dentro and m['textoCabe'] and sin_desborde(p), f'{ancho}×{alto}, letra {nombre}: el aviso y sus botones caben, sin desbordar · {m}')
+            bien &= comprobar(44 <= m['ayuda']['alto'] <= 46 and 44 <= m['cerrar']['alto'] <= 46, f'{ancho}×{alto}, letra {nombre}: los botones miden 44 px (o poco más) de alto: cada etiqueta cabe en una sola línea · {m["ayuda"]["alto"]}, {m["cerrar"]["alto"]}')
+            bien &= comprobar(m['aviso']['abajo'] <= m['barra']['arriba'] + 1, f'{ancho}×{alto}, letra {nombre}: al llegar al final se ve el aviso entero por encima de la barra')
+            bien &= comprobar(m['ayuda']['izq'] >= m['aviso']['izq'] - 0.5 and m['ayuda']['der'] <= m['aviso']['der'] + 0.5 and m['cerrar']['izq'] >= m['aviso']['izq'] - 0.5 and m['cerrar']['der'] <= m['aviso']['der'] + 0.5, f'{ancho}×{alto}, letra {nombre}: los dos botones quedan dentro de la caja del aviso (si no caben en una fila, el segundo baja a otra) · caja hasta {m["aviso"]["der"]:.1f}, botones hasta {m["ayuda"]["der"]:.1f} y {m["cerrar"]["der"]:.1f}')
+            if ancho == 320:
+                p.screenshot(path=str(CAPTURAS / '3_dato_de_salud_320_muy_grande.png'))
+            bien &= limpia(s, f'dato de salud {ancho}×{alto}')
 
 print('\nRESULTADO:', 'TODO BIEN' if bien else 'HAY FALLOS')
 sys.exit(0 if bien else 1)

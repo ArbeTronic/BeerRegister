@@ -4,7 +4,7 @@
 // Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js) y la tarjeta del chequeo de la mañana (js/chequeo-*.js), arriba del todo.
 // Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
 // El chip de la cabecera abre «Cambiar de hábito». Con el antojo (js/hoy-antojo.js): «Tengo un antojo ahora», la etiqueta de la espera y «Tu plan».
-// Faltan, en pasos siguientes: los avisos, la ciencia en pequeño y el primer día.
+// Con el «Dato de salud» (js/hoy-aviso.js) al final, solo cuando los datos del usuario lo justifican. Faltan, en pasos siguientes: la ciencia en pequeño y el primer día.
 import { el, svg } from './dom.js';
 import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
@@ -15,6 +15,8 @@ import { franjaDeContexto } from './contexto.js';
 import { crearFranja } from './franja.js';
 import { hojaDeHabito } from './hojas-ajustes.js';
 import { crearAntojoDeHoy } from './hoy-antojo.js';
+import { crearAvisoDeSalud } from './hoy-aviso.js';
+import { tocaElAvisoDeSalud } from './dias.js';
 import { leerRumbo } from './rumbo-datos.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
@@ -90,6 +92,15 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     )
   );
 
+  // «Dato de salud» (solo alcohol y «Dejarlo», con datos que lo justifiquen): al final, tras el registro con retraso. «Entendido» lo cierra para siempre.
+  const avisoDeSalud = crearAvisoDeSalud({
+    irA,
+    alCerrar: () => {
+      actualizar();
+      recolocarTrasAviso();
+    },
+  });
+
   // Chequeo de la mañana (opcional, se enciende en Yo): una tarjeta arriba del todo, solo por la mañana y mientras no se haya hecho ni descartado hoy.
   const tarjetaChequeo = crearTarjetaDeHoy({
     alHacerlo: () => hojaDeChequeo({ alGuardar: actualizar, alCerrar: recolocarFoco }),
@@ -102,7 +113,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
   const chip = el('button', { type: 'button', class: 'chip-habito', onclick: () => hojaDeHabito({ alCambiar: actualizar }) }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip);
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, chip, fecha),
-    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso)
+    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso, avisoDeSalud.nodo)
   );
   contenedor.replaceChildren(raiz);
 
@@ -122,9 +133,11 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     fecha.textContent = fechaCorta(ahora);
 
     tarjetasDeTendencia(registros, ahora).forEach((datos, i) => tarjetas[i].poner(datos));
-    franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos: leerPeriodos(ajustes.habito), ahora }));
+    const periodos = leerPeriodos(ajustes.habito);
+    franja.poner(franjaDeContexto({ intencion: ajustes.intencion, rumbo: leerRumbo(ajustes.habito), registros, periodos, ahora }));
     antojo.actualizar({ ahora, habito: ajustes.habito });
     repasarSegundo();
+    avisoDeSalud.poner(tocaElAvisoDeSalud({ ajustes, registros, periodos, ahora }));
 
     // Con ritmo propio (tres sesiones o más) la aguja y el color se miden contra él; sin él, el indicador queda gris y sin arco.
     // «razon» puede ser 0 (acabas de registrar): por eso se compara con null y no con «si hay valor».
@@ -179,6 +192,13 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     if (!tarjetaChequeo.hidden) return;
     const activo = document.activeElement;
     if (!activo || activo === document.body || tarjetaChequeo.contains(activo)) tendencias.focus({ preventScroll: true });
+  }
+
+  // Si el «Dato de salud» se ha ido (cerrado) y con él el foco, este pasa al último botón de lo de antes (el registro con retraso): el teclado y los lectores de pantalla no se quedan sin sitio.
+  function recolocarTrasAviso() {
+    if (!avisoDeSalud.nodo.hidden) return;
+    const activo = document.activeElement;
+    if (!activo || activo === document.body || avisoDeSalud.nodo.contains(activo)) retraso.querySelector('.periodo').focus({ preventScroll: true });
   }
 
   // «Más…»: de 2 h a 24 h, de 15 en 15 minutos. La hora que se enseña es la que se guarda, así que se fija al abrir la hoja.
