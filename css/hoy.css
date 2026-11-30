@@ -29,6 +29,7 @@
   background:var(--blanco);
   font-size:1rem;
   font-weight:700;
+  cursor:pointer;
 }
 .chip-habito .punto{flex:none;width:10px;height:10px;border-radius:50%;background:var(--col);}
 .chip-habito .texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

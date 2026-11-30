@@ -3,7 +3,7 @@
 // quepa en pantalla), registro con retraso, hoja de ánimo, deshacer y atajo del icono.
 // Con «Un periodo…» (hoja «Marcar un periodo», js/hoja-periodo.js) y la tarjeta del chequeo de la mañana (js/chequeo-*.js), arriba del todo.
 // Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
-// Faltan, en pasos siguientes: el cambio de hábito desde la cabecera, el antojo, los avisos, la ciencia en pequeño y el primer día.
+// El chip de la cabecera abre «Cambiar de hábito». Faltan, en pasos siguientes: el antojo, los avisos, la ciencia en pequeño y el primer día.
 import { el, svg } from './dom.js';
 import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
@@ -12,6 +12,7 @@ import { colorAguja, colorTexto, ritmoActual } from './ritmo.js';
 import { tarjetasDeTendencia } from './tendencias.js';
 import { franjaDeContexto } from './contexto.js';
 import { crearFranja } from './franja.js';
+import { hojaDeHabito } from './hojas-ajustes.js';
 import { leerRumbo } from './rumbo-datos.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
@@ -91,8 +92,10 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
   // «tabindex -1»: solo para poder llevarle el foco cuando la tarjeta del chequeo se va (recolocarFoco); no es una parada más del teclado.
   const tendencias = el('div', { class: 'tarjetas', role: 'group', 'aria-label': 'Tu tendencia de hoy', tabindex: '-1' }, tarjetas.map((t) => t.nodo));
 
+  // El chip de la cabecera es un botón: abre «Cambiar de hábito» (la misma hoja que en Yo). Su nombre para lectores de pantalla dice hábito e intención.
+  const chip = el('button', { type: 'button', class: 'chip-habito', onclick: () => hojaDeHabito({ alCambiar: actualizar }) }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip);
   raiz.append(
-    el('div', { class: 'hoy-cabecera' }, el('span', { class: 'chip-habito' }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip), fecha),
+    el('div', { class: 'hoy-cabecera' }, chip, fecha),
     el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, retraso)
   );
   contenedor.replaceChildren(raiz);
@@ -109,6 +112,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false } = {}) {
     const habito = (HABITOS[ajustes.habito] || {}).corto || 'Hábito';
     const intencion = (INTENCIONES[ajustes.intencion] || {}).corto || 'Intención';
     textoChip.textContent = `${habito} · ${intencion}`;
+    chip.setAttribute('aria-label', `Cambiar de hábito. Ahora: ${(HABITOS[ajustes.habito] || {}).nombre || 'Hábito'}, intención ${(INTENCIONES[ajustes.intencion] || {}).nombre || 'Intención'}`);
     fecha.textContent = fechaCorta(ahora);
 
     tarjetasDeTendencia(registros, ahora).forEach((datos, i) => tarjetas[i].poner(datos));
