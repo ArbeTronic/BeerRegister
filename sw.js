@@ -1,4 +1,4 @@
-const CACHE = 'marea-v6';
+const CACHE = 'marea-v7';
 const FILES = [
   './',
   './index.html',
