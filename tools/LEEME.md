@@ -38,3 +38,5 @@ node --test tools/probar_rutinas_hoja.mjs     # la hoja de rutinas, la tarjeta d
 node --test tools/probar_primera_vez.mjs      # la primera vez: cuándo sale, saltarla, elegir y qué se guarda
 ```
 `tools/dom_falso.mjs` es un DOM mínimo para ejecutar en Node el código que construye pantallas y hojas: sirve para comprobar que no lanza errores y para «pulsar» botones y escribir en campos desde las pruebas. **No** mide nada visual (aspecto, tamaños, teclado del móvil, foco real, lectores de pantalla) ni sustituye a mirar las peticiones reales en un navegador: eso exige las pruebas de navegador o un Android real.
+
+**Pruebas de Chrome desactualizadas:** `probar_yo.py` y `probar_pin.py` todavía hablan del «Modo discreto» y de su «Vista previa» (el modo se quitó en `marea`). Hay que quitar esas comprobaciones y ajustar el número de interruptores de Privacidad (ahora solo el PIN) antes de volver a pasarlas.

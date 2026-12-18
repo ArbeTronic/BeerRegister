@@ -46,7 +46,7 @@ test('empieza vacío y con los ajustes de serie', () => {
   assert.equal(datos.AJUSTES_INICIALES.intencion, 'observar');
   assert.equal(datos.AJUSTES_INICIALES.guinos, false, 'el humor nace apagado');
   assert.equal(datos.AJUSTES_INICIALES.chequeo, false, 'el chequeo de la mañana nace apagado');
-  assert.equal(datos.AJUSTES_INICIALES.discreto, false);
+  assert.ok(!Object.hasOwn(datos.AJUSTES_INICIALES, 'discreto'), 'el modo discreto ya no existe');
 });
 
 test('guarda un registro solo en la clave de Marea y lo devuelve ordenado por hora', () => {

@@ -1,4 +1,4 @@
-/* Marea · pantalla Yo (bloque 5 de la maqueta): filas de ajustes, bloques con fichas y la muestra del modo discreto. Medidas de la maqueta; el texto va en rem.
+/* Marea · pantalla Yo (bloque 5 de la maqueta): filas de ajustes y bloques con fichas. Medidas de la maqueta; el texto va en rem.
    Las tarjetas, los interruptores y las fichas son las compartidas de css/pantallas.css. */
 
 /* Una fila de ajustes: nombre y valor a la izquierda, flecha a la derecha. */
@@ -29,25 +29,6 @@
 .ajuste-etiqueta{font-size:1rem;font-weight:700;line-height:1.25;}
 .ajuste-pista{font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);overflow-wrap:break-word;}
 .ajuste-pista:empty{display:none;}
-
-/* La «Vista previa» del modo discreto: una muestra con borde punteado. Al tocarla (con el modo encendido) enseña un momento lo que oculta. */
-.vista-previa{
-  width:100%;
-  box-sizing:border-box;
-  padding:12px 14px;
-  border:1px dashed #8E887A;
-  border-radius:14px;
-  background:var(--fondo);
-  color:var(--tinta);
-  text-align:left;
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  cursor:pointer;
-}
-.vp-rotulo{font-size:.8125rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-suave);}
-.vp-linea{font-size:1rem;line-height:1.4;overflow-wrap:break-word;}
-.vp-pista{font-size:.875rem;line-height:1.35;color:var(--tinta-suave);}
 
 /* «Mis datos»: los botones de la copia ocupan todo el ancho y «Última copia» va en negrita. */
 .yo .sec > .pildora{align-self:stretch;}

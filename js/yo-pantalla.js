@@ -14,7 +14,6 @@ import { MENSAJE_NO_GUARDADO, hojaDeHabito, hojaDeIntencion } from './hojas-ajus
 import { crearAcerca } from './yo-acerca.js';
 import { crearPrivacidad } from './yo-privacidad.js';
 import { crearDatos } from './yo-datos.js';
-import { aplicarDiscreto } from './discreto.js';
 
 const PISTA_ESCALA = 'Cambia el tamaño de las letras en toda la app.';
 const PISTA_GUINOS = 'Un toque de humor, siempre aparte y marcado como «Guiño». Nunca en antojos, recaídas, ayuda ni mensajes de salud.';
@@ -105,7 +104,7 @@ export function montarYo(contenedor, { irA = null } = {}) {
   const filaPersonas = filaDeAjuste({ nombre: 'Personas de confianza', alPulsar: () => irA && irA('apoyo') });
   const secAyuda = seccion({ id: 'yo-ayuda', etiqueta: 'Ayuda y personas' }, bloqueComunidad.nodo, separador(), filaPersonas.nodo);
 
-  const privacidad = crearPrivacidad({ guardar, actualizar });
+  const privacidad = crearPrivacidad({ actualizar });
   const datos = crearDatos({ alCambiarDatos: tras });
   const acerca = crearAcerca();
   const secciones = [privacidad, datos, acerca];
@@ -114,11 +113,10 @@ export function montarYo(contenedor, { irA = null } = {}) {
     el('div', { class: 'pantalla-tarjetas yo' }, cabecera('Yo', 'La app, tus ajustes y tus datos. Todo se queda en este móvil.'), secHabito, secPantalla, secAyuda, ...secciones.map((s) => s.nodo))
   );
 
-  // Tras recuperar una copia o borrar todo, los ajustes de pantalla pueden ser otros (tamaño del texto, modo discreto): se aplican y se vuelve a pintar.
+  // Tras recuperar una copia o borrar todo, los ajustes de pantalla pueden ser otros (tamaño del texto): se aplican y se vuelve a pintar.
   function tras() {
     const ajustes = leerAjustes();
     aplicarEscala(ajustes.escala);
-    aplicarDiscreto(ajustes.discreto);
     actualizar();
   }
 

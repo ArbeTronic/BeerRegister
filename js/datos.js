@@ -27,7 +27,6 @@ export const AJUSTES_INICIALES = {
   chequeo: false,
   chequeoDescartado: null,
   avisoSaludCerrado: false,
-  discreto: false,
   comunidad: null,
   ultimaCopia: null,
 };

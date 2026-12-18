@@ -219,3 +219,17 @@ test('Hoy: sin rutinas, o fuera de la franja, la tarjeta no sale', async () => {
     globalThis.setInterval = intervalo;
   }
 });
+
+test('Yo: la pantalla monta sin el modo discreto, con Privacidad y su PIN, y un ajuste «discreto» antiguo no estorba', async () => {
+  nuevoEntorno();
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  datos.guardarAjustes({ discreto: true }); // lo que dejó una versión anterior
+  const { montarYo } = await import('../js/yo-pantalla.js');
+  const contenedor = new cuerpo.constructor('div');
+  const desmontar = montarYo(contenedor, { irA() {} });
+  const t = contenedor.textContent;
+  assert.ok(t.includes('Privacidad') && t.includes('Bloqueo con PIN'));
+  assert.ok(!/modo discreto|vista previa/i.test(t), 'ya no hay modo discreto ni vista previa');
+  assert.equal(datos.leerAjustes().discreto, true, 'lo que había guardado no se toca (principio 3)');
+  if (typeof desmontar === 'function') desmontar();
+});
