@@ -59,3 +59,15 @@ export const iconoOla = () =>
     { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
     svg('path', { d: 'M2 15c3.5 0 4-9 7.5-9S13 15 16.5 15 20 9 22 9' })
   );
+
+// La primera vez (maqueta): el logo de Marea, un candado para «tus datos se quedan aquí» y la flecha de «Atrás».
+export const iconoMarca = () =>
+  svg(
+    'svg',
+    { width: 60, height: 60, viewBox: '0 0 72 72', 'aria-hidden': 'true', focusable: 'false' },
+    svg('rect', { x: 0, y: 0, width: 72, height: 72, rx: 20, fill: '#24485A' }),
+    svg('path', { d: 'M14 33 C 22 25, 30 25, 36 33 S 50 41, 58 33', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 4.5, 'stroke-linecap': 'round' }),
+    svg('path', { d: 'M14 47 C 22 39, 30 39, 36 47 S 50 55, 58 47', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 4.5, 'stroke-linecap': 'round', opacity: 0.6 })
+  );
+export const iconoCandado = () => dibujo([['rect', { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ['path', { d: 'M8 11V8a4 4 0 0 1 8 0v3' }]], 1.9);
+export const iconoAtras = () => dibujo([['path', { d: 'M15 6l-6 6 6 6' }]], 2.2);

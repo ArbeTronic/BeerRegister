@@ -222,3 +222,15 @@ export const CLAVES = {
   pin: 'marea_pin_v1',
 };
 export { leerLista, leerObjeto, escribir as escribirClave, nuevoId, resultado, almacen, conservarIlegible };
+
+// ¿Es la primera vez que se abre la app? Sin ajustes guardados y sin ninguna entrada (registro, periodo ni hueco): nadie ha usado Marea todavía.
+// Sin almacenamiento (el navegador no deja guardar) no se pregunta nada: no habría dónde dejar las respuestas y se repetiría en cada apertura.
+export function esLaPrimeraVez() {
+  const a = almacen();
+  if (!a) return false;
+  try {
+    return a.getItem(CLAVE_AJUSTES) === null && a.getItem(CLAVE_ENTRADAS) === null;
+  } catch {
+    return false;
+  }
+}

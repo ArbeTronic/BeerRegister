@@ -160,3 +160,4 @@ dialog.hoja[open]{animation:sin-toques 0s linear 400ms backwards;}
 /* Mismo truco que en las hojas: un doble toque en «Guardar» no debe caer sobre «Deshacer», que sale justo debajo del dedo.
    Durante los primeros 400 ms el botón no recibe toques (el aviso sí, así que el toque no atraviesa hacia lo de debajo). El teclado no se retrasa. */
 .aviso-accion{animation:sin-toques 0s linear 400ms backwards;}
+#pestanas[hidden]{display:none;}

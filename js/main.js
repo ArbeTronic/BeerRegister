@@ -7,7 +7,8 @@ import { montarEspejo } from './espejo-pantalla.js';
 import { montarRumbo } from './rumbo-pantalla.js';
 import { montarApoyo } from './apoyo-pantalla.js';
 import { montarYo } from './yo-pantalla.js';
-import { leerAjustes } from './datos.js';
+import { esLaPrimeraVez, leerAjustes } from './datos.js';
+import { montarPrimeraVez } from './primera-vez.js';
 import { aplicarEscala } from './escala.js';
 import { aplicarDiscreto, iniciarDiscreto } from './discreto.js';
 import { hayPin } from './pin.js';
@@ -89,7 +90,18 @@ for (const p of PESTANAS) {
 // Con PIN, no se monta ninguna pantalla hasta acertarlo: detrás de la pantalla de bloqueo no hay datos del usuario en el documento.
 // El atajo del icono con PIN registra igualmente (un toque registra) y en silencio: solo dice «Registrado ✓». Sin la hoja de ánimo, que enseñaría la hora y pediría un dato sin PIN.
 const abrirApp = () => mostrar(registrarAlAbrir ? 'hoy' : location.hash.slice(1));
-if (hayPin()) {
+// La primera vez (js/primera-vez.js): solo si no hay nada guardado. Con el atajo del icono («Registrar ahora») no se pregunta nada: un toque registra.
+if (!registrarAlAbrir && !hayPin() && esLaPrimeraVez()) {
+  barra.hidden = true;
+  montarPrimeraVez(pantalla, {
+    alTerminar: () => {
+      barra.hidden = false;
+      aplicarEscala(leerAjustes().escala);
+      abrirApp();
+      pantalla.focus({ preventScroll: true });
+    },
+  });
+} else if (hayPin()) {
   let aviso = null;
   if (registrarAlAbrir) {
     registrarAlAbrir = false;

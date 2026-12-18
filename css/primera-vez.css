@@ -1,0 +1,32 @@
+/* Marea · la primera vez (js/primera-vez.js): cuatro pasos a pantalla completa, sin la barra de pestañas. El texto va en rem. */
+.primera{min-height:100%;display:flex;flex-direction:column;background:var(--fondo);}
+.primera-cuerpo{flex:1;display:flex;flex-direction:column;gap:14px;padding:20px 20px 12px;}
+.primera-bienvenida{justify-content:center;gap:16px;}
+.primera-marca{display:flex;align-items:center;gap:12px;}
+.primera-marca-nombre{font-size:1.5rem;font-weight:800;color:var(--marino);}
+.primera-titulo{margin:0;font-size:1.625rem;line-height:1.2;font-weight:800;outline:none;}
+.primera-intro,.primera-texto{margin:0;font-size:1.0625rem;line-height:1.45;color:var(--tinta-suave);}
+.primera-privacidad{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--marino-borde);border-radius:14px;background:var(--marino-suave);color:var(--tinta);}
+.primera-privacidad svg{flex:none;width:22px;height:22px;margin-top:2px;stroke:var(--marino);fill:none;}
+.primera-privacidad p{margin:0;font-size:1rem;line-height:1.4;}
+.primera-superior{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.primera-atras{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--marino);font-size:1rem;font-weight:700;cursor:pointer;}
+.primera-atras svg{width:22px;height:22px;stroke:currentColor;fill:none;}
+.primera-paso{font-size:.875rem;color:var(--tinta-suave);}
+.primera-progreso{display:flex;gap:6px;}
+.primera-progreso span{flex:1;height:5px;border-radius:3px;background:var(--pista);}
+.primera-progreso span.hecho{background:var(--marino);}
+.primera-titular{display:flex;flex-direction:column;gap:6px;}
+.primera-pie{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 20px calc(16px + env(safe-area-inset-bottom));}
+.primera-aviso{margin:0;font-size:.875rem;line-height:1.35;color:var(--tinta-suave);text-align:center;}
+.primera-error{margin:0;font-size:.9375rem;color:var(--terracota-texto);font-weight:700;}
+.primera-error[hidden]{display:none;}
+.primera-continuar{min-height:52px;padding:0 20px;border:1.5px solid var(--marino);border-radius:999px;background:var(--marino);color:var(--blanco);font-size:1.0625rem;font-weight:800;cursor:pointer;}
+.primera-continuar[aria-disabled="true"]{border-color:var(--pista);background:var(--pista);color:#4F5C64;cursor:default;}
+.primera-enlace{min-height:44px;border:0;background:none;color:var(--marino);font-size:1rem;font-weight:700;text-decoration:underline;cursor:pointer;}
+.primera-ajuste{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:12px 14px;border:1.5px solid var(--control);border-radius:14px;background:var(--blanco);text-align:left;cursor:pointer;}
+.primera-ajuste .opcion-textos{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.primera-ajuste .opcion-nombre{font-size:1.0625rem;font-weight:800;line-height:1.25;}
+.primera-ajuste .opcion-detalle{font-size:.9375rem;line-height:1.35;color:var(--tinta-suave);}
+.primera-estado{flex:none;font-size:.9375rem;font-weight:700;color:var(--tinta-suave);}
+.primera-estado.hecho{color:var(--marino);}
