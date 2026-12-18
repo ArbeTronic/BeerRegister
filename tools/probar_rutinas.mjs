@@ -202,3 +202,20 @@ test('rutinas: viajan en la copia de seguridad y «Borrar todos mis datos» se l
   datos.borrarTodo();
   assert.deepEqual(ru.leerRutinas('alcohol'), []);
 });
+
+test('tarjeta de Hoy: los textos dicen dónde estás, tu dato y la invitación, sin humor ni cifras ajenas', async () => {
+  nuevoEntorno();
+  const h = await import('../js/hoy-rutina.js');
+  const r = rutina();
+  const sin = h.textosDeRutina({ rutina: r, dato: { registros: 0, dias: 0 } }, a(7, 13, 10));
+  assert.equal(sin.donde, 'Tu franja empieza a las 13:30 (de 13:30 a 14:30).');
+  assert.equal(sin.cuantos, 'Todavía no hay registros tuyos en esta franja.');
+  assert.equal(sin.invitacion, 'Si no cambias nada, la rutina sigue igual. ¿Pruebas otra cosa hoy?');
+  const dentro = h.textosDeRutina({ rutina: r, dato: { registros: 1, dias: 1 } }, a(7, 13, 45));
+  assert.equal(dentro.donde, 'Estás en tu franja de 13:30 a 14:30.');
+  assert.equal(dentro.cuantos, 'En los últimos 28 días hay 1 registro tuyo en esta franja, en 1 día.');
+  const varios = h.textosDeRutina({ rutina: r, dato: { registros: 7, dias: 5 } }, a(7, 14, 0));
+  assert.equal(varios.cuantos, 'En los últimos 28 días hay 7 registros tuyos en esta franja, en 5 días.');
+  assert.equal(h.avisoDeElegida('Comer primero'), 'Anotado: «Comer primero». Es solo una nota tuya.');
+  for (const t of [...Object.values(sin), h.TEXTO_SIN_ALTERNATIVAS, h.AVISO_AHORA_NO]) assert.ok(!/guiño|jaja|!/i.test(t), 'sin humor ni admiraciones: ' + t);
+});

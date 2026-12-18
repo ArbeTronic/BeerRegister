@@ -1,0 +1,19 @@
+/* Marea · «Tu rutina» en Hoy: una tarjeta en azul marino suave, como lo registrado (no es un aviso de alarma). El texto va en rem. */
+.rutina-hoy{
+  flex:none;
+  box-sizing:border-box;
+  padding:14px 16px;
+  border:1px solid var(--marino-borde);
+  border-radius:16px;
+  background:var(--marino-suave);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.rutina-hoy[hidden]{display:none;}
+.rutina-hoy .mini-etiqueta{color:var(--tinta);}
+.rutina-hoy-titulo{font-size:1.125rem;font-weight:800;line-height:1.25;color:var(--tinta);}
+.rutina-hoy-texto{margin:0;font-size:1rem;line-height:1.45;color:var(--tinta);}
+.rutina-hoy-invitacion{font-weight:700;}
+.rutina-hoy-opciones[hidden]{display:none;}
+.rutina-hoy-botones{display:flex;flex-wrap:wrap;gap:4px 16px;}
