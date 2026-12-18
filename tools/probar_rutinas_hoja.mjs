@@ -175,3 +175,47 @@ test('tarjeta de Hoy: sin alternativas lo dice y no ofrece botones de alternativ
   assert.ok(tarjeta.nodo.textContent.includes(TEXTO_SIN_ALTERNATIVAS));
   assert.equal(botones(tarjeta.nodo, 'Pruebo').length, 0);
 });
+
+test('Hoy: monta la pantalla entera con una rutina en su franja; elegir una alternativa la anota y quita la tarjeta', async () => {
+  nuevoEntorno();
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const intervalo = globalThis.setInterval;
+  globalThis.setInterval = () => 0; // sin el refresco cada 30 s, para que el proceso termine
+  try {
+    const ahora = new Date();
+    const m = ahora.getHours() * 60 + ahora.getMinutes();
+    const r = ru.guardarRutina({ habito: 'alcohol', nombre: 'Ahora mismo', desde: m, hasta: (m + 30) % 1440, antes: 15 }).rutina;
+    ru.guardarAlternativa({ rutinaId: r.id, texto: 'Comer primero' });
+    const { montarHoy } = await import('../js/hoy.js');
+    const contenedor = new cuerpo.constructor('div');
+    montarHoy(contenedor, {});
+    const tarjeta = contenedor.todos((n) => n.atributos.role === 'group' && (n.atributos.class || '').includes('rutina-hoy'))[0];
+    assert.equal(tarjeta.hidden, false, 'la tarjeta sale en su franja');
+    assert.ok(tarjeta.textContent.includes('Ahora mismo'));
+    botones(tarjeta, 'Comer primero')[0].click();
+    assert.equal(tarjeta.hidden, true, 'tras elegir, se va');
+    assert.deepEqual(ru.leerElecciones('alcohol').map((e) => e.alternativa), ['Comer primero']);
+    assert.equal(globalThis.document.getElementById('aviso').textContent, 'Anotado: «Comer primero». Es solo una nota tuya.');
+  } finally {
+    globalThis.setInterval = intervalo;
+  }
+});
+
+test('Hoy: sin rutinas, o fuera de la franja, la tarjeta no sale', async () => {
+  nuevoEntorno();
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const intervalo = globalThis.setInterval;
+  globalThis.setInterval = () => 0;
+  try {
+    const ahora = new Date();
+    const m = ahora.getHours() * 60 + ahora.getMinutes();
+    ru.guardarRutina({ habito: 'alcohol', nombre: 'Más tarde', desde: (m + 180) % 1440, hasta: (m + 240) % 1440 });
+    const { montarHoy } = await import('../js/hoy.js');
+    const contenedor = new cuerpo.constructor('div');
+    montarHoy(contenedor, {});
+    const tarjeta = contenedor.todos((n) => n.atributos.role === 'group' && (n.atributos.class || '').includes('rutina-hoy'))[0];
+    assert.equal(tarjeta.hidden, true);
+  } finally {
+    globalThis.setInterval = intervalo;
+  }
+});

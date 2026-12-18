@@ -5,6 +5,7 @@
 // Con la franja de contexto de la intención (js/contexto.js, js/franja.js) entre las tarjetas y el indicador.
 // El chip de la cabecera abre «Cambiar de hábito». Con el antojo (js/hoy-antojo.js): «Tengo un antojo ahora», la etiqueta de la espera y «Tu plan».
 // Con el «Dato de salud» (js/hoy-aviso.js), solo cuando los datos del usuario lo justifican, y la «Ciencia en pequeño» (js/hoy-ciencia.js) al final.
+// Con «Tu rutina» (js/hoy-rutina.js): si abres la app en una franja tuya, tu dato y tus alternativas (sin notificaciones).
 // Con el fondo de ambiente de Yo (js/ambiente.js), que solo se ve aquí. Falta, en un paso siguiente: el primer día.
 import { el, svg } from './dom.js';
 import { guardarAjustes, leerAjustes, leerPeriodos, leerRegistros } from './datos.js';
@@ -20,6 +21,9 @@ import { crearAntojoDeHoy } from './hoy-antojo.js';
 import { crearAvisoDeSalud } from './hoy-aviso.js';
 import { tocaElAvisoDeSalud } from './dias.js';
 import { cienciaDeHoy, crearCienciaDeHoy } from './hoy-ciencia.js';
+import { AVISO_AHORA_NO as AVISO_RUTINA_AHORA_NO, MENSAJE_NO_GUARDADO as RUTINA_NO_GUARDADA, avisoDeElegida, crearRutinaDeHoy } from './hoy-rutina.js';
+import { elegirAlternativa, leerRutinas, rutinaDeHoy, silenciarRutina } from './rutinas-datos.js';
+import { hojaDeRutinas } from './rutinas-hoja.js';
 import { leerRumbo } from './rumbo-datos.js';
 import { abrirHoja } from './hojas.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
@@ -107,6 +111,29 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
   // «Ciencia en pequeño»: una frase corta con el enlace a su ficha (js/hoy-ciencia.js). Con «Observar» no se ve.
   const ciencia = crearCienciaDeHoy();
 
+  // «Tu rutina» (js/hoy-rutina.js): si abres la app en una de tus franjas, o poco antes, tu propio dato y tus alternativas. Sin notificaciones: solo se ve al abrir.
+  const rutina = crearRutinaDeHoy({
+    alElegir: (r, alternativa) => {
+      if (!elegirAlternativa({ rutinaId: r.id, texto: alternativa.texto }).ok) {
+        avisar(RUTINA_NO_GUARDADA);
+        return;
+      }
+      actualizar();
+      recolocarTrasRutina();
+      avisar(avisoDeElegida(alternativa.texto));
+    },
+    alAhoraNo: (r, inicio) => {
+      if (!silenciarRutina(r.id, inicio).ok) {
+        avisar(RUTINA_NO_GUARDADA);
+        return;
+      }
+      actualizar();
+      recolocarTrasRutina();
+      avisar(AVISO_RUTINA_AHORA_NO);
+    },
+    alEditar: (r) => hojaDeRutinas({ habito: leerAjustes().habito, rutinaId: r.id, alCambiar: actualizar }),
+  });
+
   // Chequeo de la mañana (opcional, se enciende en Yo): una tarjeta arriba del todo, solo por la mañana y mientras no se haya hecho ni descartado hoy.
   const tarjetaChequeo = crearTarjetaDeHoy({
     alHacerlo: () => hojaDeChequeo({ alGuardar: actualizar, alCerrar: recolocarFoco }),
@@ -119,7 +146,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
   const chip = el('button', { type: 'button', class: 'chip-habito', onclick: () => hojaDeHabito({ alCambiar: actualizar }) }, el('span', { class: 'punto', 'aria-hidden': 'true' }), textoChip);
   raiz.append(
     el('div', { class: 'hoy-cabecera' }, chip, fecha),
-    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso, avisoDeSalud.nodo, ciencia.nodo)
+    el('div', { class: 'hoy-cuerpo' }, tarjetaChequeo, rutina.nodo, tendencias, franja.nodo, indicador.nodo, zonaRegistrar, antojo.nodos, retraso, avisoDeSalud.nodo, ciencia.nodo)
   );
   contenedor.replaceChildren(raiz);
 
@@ -146,6 +173,7 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     repasarSegundo();
     ponerFondo(ajustes, registros, periodos, ahora);
     avisoDeSalud.poner(tocaElAvisoDeSalud({ ajustes, registros, periodos, ahora }));
+    rutina.poner(rutinaDeHoy({ rutinas: leerRutinas(ajustes.habito), registros, ahora }), ahora);
     // La frase sale de lo que dicen hoy las tres tarjetas (sus flechas) y de si hay con qué comparar; el Guiño solo sin datos y con el humor encendido.
     ciencia.poner(
       cienciaDeHoy({ intencion: ajustes.intencion, habito: ajustes.habito, flechas: datosTarjetas.map((t) => t.flecha), hayDatos: hayConQueComparar(registros, ahora) }),
@@ -217,6 +245,13 @@ export function montarHoy(contenedor, { registrarAlAbrir = false, irA = null } =
     if (!tarjetaChequeo.hidden) return;
     const activo = document.activeElement;
     if (!activo || activo === document.body || tarjetaChequeo.contains(activo)) tendencias.focus({ preventScroll: true });
+  }
+
+  // Si «Tu rutina» se ha ido (elegiste una alternativa o «Ahora no») y con ella el foco, este pasa a «Tu tendencia de hoy».
+  function recolocarTrasRutina() {
+    if (!rutina.nodo.hidden) return;
+    const activo = document.activeElement;
+    if (!activo || activo === document.body || rutina.nodo.contains(activo)) tendencias.focus({ preventScroll: true });
   }
 
   // Si el «Dato de salud» se ha ido (cerrado) y con él el foco, este pasa al último botón de lo de antes (el registro con retraso): el teclado y los lectores de pantalla no se quedan sin sitio.

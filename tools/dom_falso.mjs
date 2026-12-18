@@ -13,7 +13,7 @@ export class Nodo {
     this.value = '';
     this.open = false;
     this.dataset = {};
-    this.style = { setProperty() {} };
+    this.style = { setProperty() {}, removeProperty() {}, getPropertyValue() { return ''; } };
     this.scrollTop = 0;
     const clases = () => new Set((this.atributos.class || '').split(/\s+/).filter(Boolean));
     const poner = (c) => this.setAttribute('class', [...c].join(' '));
@@ -38,7 +38,12 @@ export class Nodo {
   remove() { if (this.padre) this.padre.hijos = this.padre.hijos.filter((x) => x !== this); this.padre = null; }
   get textContent() { return this.etiqueta === '#texto' ? this._texto : this.hijos.length ? this.hijos.map((h) => h.textContent).join('') : this._texto; }
   set textContent(v) { this.hijos = []; this._texto = String(v); }
-  focus() {}
+  focus() { globalThis.document.activeElement = this; }
+  contains(n) { for (let x = n; x; x = x.padre) if (x === this) return true; return false; }
+  querySelector(sel) { const c = sel.startsWith('.') ? sel.slice(1) : null; return this.todos((n) => n !== this && c && (n.atributos.class || '').split(/\s+/).includes(c))[0] ?? null; }
+  querySelectorAll(sel) { const c = sel.startsWith('.') ? sel.slice(1) : null; return this.todos((n) => n !== this && c && (n.atributos.class || '').split(/\s+/).includes(c)); }
+  getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; }
+  scrollIntoView() {}
   showModal() { this.open = true; }
   close() { if (this.open) { this.open = false; (this.oyentes.close || []).forEach((f) => f()); } }
   click() { (this.oyentes.click || []).forEach((f) => f({ target: this })); if (this.atributos.onclick) this.atributos.onclick(); }
@@ -57,6 +62,7 @@ export function instalarDomFalso() {
     getElementById: (id) => (id === 'aviso' ? aviso : cuerpo.todos((n) => n.atributos.id === id)[0] ?? null),
     body: cuerpo,
     visibilityState: 'visible',
+    activeElement: null,
     createElement: (t) => new Nodo(t),
     createElementNS: (_n, t) => new Nodo(t),
     addEventListener() {},
