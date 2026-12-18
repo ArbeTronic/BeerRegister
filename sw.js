@@ -45,6 +45,7 @@ const FILES = [
   './js/hoy-aviso.js',
   './js/hoy-rutina.js',
   './js/rutinas-datos.js',
+  './js/rutinas-hoja.js',
   './js/hoy-ciencia.js',
   './js/espejo.js',
   './js/grafica.js',

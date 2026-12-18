@@ -6,6 +6,8 @@ import { el } from './dom.js';
 import { leerAjustes } from './datos.js';
 import { COMO, MAX_PERSONAS, consolidarEspera, leerApoyo, leerMetodos, resumenDeMetodos, textoDeMinutos } from './apoyo-datos.js';
 import { hojaDeMetodos, textoDeResumen } from './metodos.js';
+import { hojaDeRutinas } from './rutinas-hoja.js';
+import { leerRutinas, textoDeFranja } from './rutinas-datos.js';
 import { boton, cabecera, cajaPunteada, cajaSuave, enlaceCiencia, parrafo, seccion, subtitulo } from './componentes.js';
 import { chipDeEspera, hojaDeAntojo, textoDeBotonDeAntojo } from './antojo-hoja.js';
 import { hojaDePersona, tarjetaDePersona } from './personas.js';
@@ -64,6 +66,18 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     parrafo('Es un espejo, no un marcador: cuenta lo que tú anotas, sin puntos ni rachas ni recomendaciones.', { pequeno: true })
   );
 
+  // ---------- Mis rutinas: las situaciones en las que sueles empezar, con su franja y tus alternativas. Hoy te lo recuerda al abrir la app (sin notificaciones).
+  const rutinasLista = el('ul', { class: 'metodos-lista' });
+  const rutinasVacio = parrafo('Todavía no tienes ninguna. Crea una con tu franja o mira lo que propone la app según tus registros.');
+  const secRutinas = seccion(
+    { id: 'apoyo-rutinas', etiqueta: 'Mis rutinas' },
+    parrafo('Situaciones en las que sueles empezar (antes de comer, al salir del trabajo…). Pones la franja y tus alternativas; si abres la app en ese momento, Hoy te lo recuerda con tus propios datos.'),
+    rutinasVacio,
+    rutinasLista,
+    boton('Ver y cambiar mis rutinas', () => hojaDeRutinas({ habito: leerAjustes().habito, alCambiar: actualizar })),
+    parrafo('La app no envía avisos: solo mira la hora cuando la abres. Son ideas tuyas, no un tratamiento.', { pequeno: true })
+  );
+
   // ---------- Cómo funciona: un dibujo orientativo por idea (la ola, el desliz, las etapas del cambio, el hábito, el ahora y el después). No son tus datos.
   const secFunciona = seccion(
     { id: 'apoyo-funciona', etiqueta: 'Cómo funciona' },
@@ -119,6 +133,7 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     secAntojo,
     secAntojos,
     secMetodos,
+    secRutinas,
     secFunciona,
     secPersonas,
     secResumen,
@@ -168,6 +183,12 @@ export function montarApoyo(contenedor, { irA = null } = {}) {
     metodosResumenTitulo.hidden = resumen.length === 0;
     metodosResumen.hidden = resumen.length === 0;
     metodosResumen.replaceChildren(...resumen.map((x) => el('li', { class: 'caja-suave metodo-fila' }, el('span', { class: 'metodo-nombre' }, textoDeResumen(x)))));
+
+    // Mis rutinas
+    const rutinas = leerRutinas(ajustes.habito);
+    rutinasVacio.hidden = rutinas.length > 0;
+    rutinasLista.hidden = rutinas.length === 0;
+    rutinasLista.replaceChildren(...rutinas.map((r) => el('li', { class: 'caja-suave metodo-fila' }, el('span', { class: 'metodo-nombre' }, `${r.nombre} · ${textoDeFranja(r)}`))));
 
     // Personas de confianza
     const personas = apoyo.personas;

@@ -94,3 +94,13 @@ a.pildora.marino{color:var(--blanco);}
 .antojo-metodos{display:flex;flex-direction:column;gap:10px;}
 .antojo-metodos .fichas > [aria-pressed="true"]{background:var(--marino-suave);border-color:var(--marino);font-weight:800;}
 .antojo-metodos .fichas > [aria-pressed="true"]::before{content:"✓ ";}
+
+/* Mis rutinas */
+.rutinas-zona{display:flex;flex-direction:column;gap:10px;}
+.rutinas-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.rutina-fila{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+.rutina-nombre{font-size:1rem;font-weight:800;line-height:1.3;overflow-wrap:anywhere;}
+.rutina-detalle{font-size:.9375rem;line-height:1.4;color:var(--tinta-suave);overflow-wrap:anywhere;}
+.rutina-horas{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.rutina-horas .campo-linea{margin-top:4px;}
+.rutinas-alternativas{display:flex;flex-direction:column;gap:10px;}
