@@ -1,5 +1,6 @@
 // Marea · armazón: pestañas y arranque. Sin red (solo los archivos de su propio origen) y sin leer las claves de «Registro».
 import { VERSION } from './version.js';
+import { NOMBRE } from './nombre.js';
 import { el } from './dom.js';
 import { iconoPestana } from './iconos.js';
 import { montarHoy } from './hoy.js';
@@ -124,7 +125,7 @@ async function pintarEstado() {
   } catch {
     cache = '';
   }
-  estado.textContent = `Marea ${VERSION} · ${sw} · caché: ${cache || 'ninguna'}`;
+  estado.textContent = `${NOMBRE} ${VERSION} · ${sw} · caché: ${cache || 'ninguna'}`;
 }
 
 if ('serviceWorker' in navigator) {

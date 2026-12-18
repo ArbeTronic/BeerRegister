@@ -201,7 +201,7 @@ test('leerCopia: lo que no es JSON o no es un objeto', () => {
 test('leerCopia: la copia de la app anterior («Registro») no se lee, ni con la forma completa', () => {
   assert.equal(motivo({ app: FORMATO_ANTIGUO, version: 1, exportedAt: '2026-01-01', entries: [], settings: {} }), 'antigua');
   assert.equal(motivo({ ...copiaBuena(), app: FORMATO_ANTIGUO }), 'antigua');
-  assert.ok(MENSAJES_RECUPERAR.antigua.includes('Registro'));
+  assert.ok(MENSAJES_RECUPERAR.antigua.includes('versión anterior'));
 });
 
 test('leerCopia: otra aplicación, o sin el nombre', () => {

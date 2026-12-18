@@ -3,7 +3,7 @@
 Este archivo vive en un repositorio público: no lleva datos personales ni enlaces privados, y no debe llevarlos.
 
 ## Qué es
-App web instalable (PWA) y privada para registrar y reflejar el consumo de un hábito, con el alcohol primero. Hoy se llama «Registro» (un solo index.html, sin dependencias). El rediseño se llama «Marea», que es el nombre de la app; la URL no cambia, así que se instala y se actualiza en la misma dirección (la comprobación de marca está pendiente antes de publicar). Todo el texto de la app y todas las respuestas, en español de España, tuteando.
+App web instalable (PWA) y privada para registrar y reflejar el consumo de un hábito, con el alcohol primero. Hoy se llama «Registro» (un solo index.html, sin dependencias). El rediseño se llama «Marea», que es el nombre de la app (de momento, desde el 18 dic 2026 y por decisión del usuario, la app se muestra con el nombre «Registro»: está en `js/nombre.js`, `manifest.json` e `index.html`; «Marea» queda pendiente de decidir); la URL no cambia, así que se instala y se actualiza en la misma dirección (la comprobación de marca está pendiente antes de publicar). Todo el texto de la app y todas las respuestas, en español de España, tuteando.
 
 ## Principios (no se negocian)
 1. Un toque registra. Lo rápido gana a lo completo. En Android, el acceso instantáneo es prioridad (el atajo «Registrar ahora» del icono).

@@ -2,6 +2,7 @@
 // el navegador deja inertes y ocultas a los lectores de pantalla las demás cosas mientras está. No cierra nada de lo de debajo: al acertar el PIN, todo sigue como estaba.
 // Sale al abrir la app (si hay PIN) y cuando se vuelve a ella tras más de un minuto fuera (RELOCK_MS). Escape no la cierra.
 // El candado es solo para la pantalla: no cifra nada (el PIN solo evita que alguien abra la app por curiosidad).
+import { NOMBRE } from './nombre.js';
 import { el, svg } from './dom.js';
 import { borrarTodo } from './datos.js';
 import { hojaDeConfirmar } from './confirmar.js';
@@ -9,7 +10,7 @@ import { hayPin, comprobarPin } from './pin.js';
 import { crearTeclado } from './pin-teclado.js';
 
 export const RELOCK_MS = 60000;
-export const TITULO = 'Marea está bloqueada';
+export const TITULO = `${NOMBRE} está bloqueada`;
 export const SUB = 'Escribe tu PIN para abrirla.';
 export const OLVIDE = 'Olvidé mi PIN';
 export const TITULO_OLVIDO = 'Si no recuerdas el PIN';
@@ -69,14 +70,14 @@ export function bloquear({ aviso = null, alDesbloquear = () => {} } = {}) {
   );
   vistaOlvido.hidden = true;
 
-  const dialogo = el('dialog', { class: 'bloqueo', 'aria-label': 'Marea bloqueada', tabindex: '-1' }, el('div', { class: 'bloqueo-cuerpo' }, icono(), vistaPin, vistaOlvido));
+  const dialogo = el('dialog', { class: 'bloqueo', 'aria-label': `${NOMBRE} bloqueada`, tabindex: '-1' }, el('div', { class: 'bloqueo-cuerpo' }, icono(), vistaPin, vistaOlvido));
   abierta = dialogo;
 
   function ver(cual) {
     const olvido = cual === 'olvido';
     vistaPin.hidden = olvido;
     vistaOlvido.hidden = !olvido;
-    dialogo.setAttribute('aria-label', olvido ? TITULO_OLVIDO : 'Marea bloqueada');
+    dialogo.setAttribute('aria-label', olvido ? TITULO_OLVIDO : `${NOMBRE} bloqueada`);
     (olvido ? tituloOlvido : titulo).focus({ preventScroll: true });
     teclado.reiniciar();
   }

@@ -1,6 +1,7 @@
 // Marea · el texto del «Resumen para compartir» (hoja de Apoyo). Funciones puras: reciben los datos y la hora y devuelven líneas de texto.
 // Solo entra lo que el usuario marca; todo sale de sus propios datos (principio 4); lo que estima la app o lo que estima el propio usuario
 // se dice siempre y aparte (principio 5). Este módulo no envía ni abre nada: la hoja enseña el texto y el usuario decide (principio 6).
+import { NOMBRE } from './nombre.js';
 import { HABITOS, INTENCIONES, contar, registradasDe, unidadDe } from './catalogo.js';
 import { totalEntre } from './dias.js';
 import { MIN_DIAS_REFERENCIA, dec, primerDia, referencia } from './espejo.js';
@@ -74,7 +75,7 @@ export function construirResumen({ habito, intencion, registros, periodos = [], 
   const vacio = registros.length === 0;
   const algo = PARTES.some((p) => incluir[p.clave]);
   const lineas = [
-    { clave: 'cabecera', texto: `Resumen de Marea · ${fechaConAnio(ahora)}` },
+    { clave: 'cabecera', texto: `Resumen de ${NOMBRE} · ${fechaConAnio(ahora)}` },
     { clave: 'habito', texto: `Hábito: ${(HABITOS[habito] || HABITOS.otro).nombre}.` },
   ];
   if (incluir.reg) {

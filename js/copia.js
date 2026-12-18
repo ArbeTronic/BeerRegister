@@ -6,6 +6,7 @@
 //  · Recuperar sustituye lo que hay en el móvil por lo del archivo, solo en las claves de arriba; si algo falla al escribir, todo vuelve a como estaba.
 //  · Lo que no se pueda leer no se pierde: va aparte («ilegibles») y al recuperar se guarda aparte, como hace la app con lo ilegible (js/datos.js).
 // Si el formato cambia, sube VERSION_COPIA y se sigue leyendo la versión vieja sin tocarla.
+import { NOMBRE } from './nombre.js';
 import { CLAVES, almacen, conservarIlegible } from './datos.js';
 import { diaRelativo, fechaConAnio, fechaIso, hora } from './tiempo.js';
 
@@ -143,11 +144,11 @@ export function recuperarCopia(texto) {
 
 // Lo que se le dice al usuario cuando una copia no se puede recuperar. Va dentro de la hoja.
 export const MENSAJES_RECUPERAR = {
-  ilegible: 'Ese archivo no se puede leer como copia de Marea. Elige otro.',
-  formato: 'Ese archivo no tiene el formato de una copia de Marea. Elige otro.',
-  antigua: 'Ese archivo es una copia de la app anterior («Registro»). Marea empieza de cero y no la lee.',
-  nueva: 'Ese archivo es de una versión más nueva de Marea. Actualiza la app y vuelve a probar.',
-  grande: 'Ese archivo es demasiado grande para ser una copia de Marea. Elige otro.',
+  ilegible: `Ese archivo no se puede leer como copia de ${NOMBRE}. Elige otro.`,
+  formato: `Ese archivo no tiene el formato de una copia de ${NOMBRE}. Elige otro.`,
+  antigua: 'Ese archivo es una copia de la versión anterior de la app. Esta versión empieza de cero y no la lee.',
+  nueva: `Ese archivo es de una versión más nueva de ${NOMBRE}. Actualiza la app y vuelve a probar.`,
+  grande: `Ese archivo es demasiado grande para ser una copia de ${NOMBRE}. Elige otro.`,
   'no-guardado': 'No se ha podido recuperar la copia: el navegador no deja a la app guardar datos. Lo que había en este móvil sigue igual.',
   'sin-lectura': 'No se ha podido abrir ese archivo. Lo que había en este móvil sigue igual.',
 };

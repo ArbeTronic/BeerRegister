@@ -1,4 +1,4 @@
-const CACHE = 'marea-v8';
+const CACHE = 'marea-v9';
 const FILES = [
   './',
   './index.html',
@@ -44,6 +44,7 @@ const FILES = [
   './js/hoy-antojo.js',
   './js/hoy-aviso.js',
   './js/hoy-rutina.js',
+  './js/nombre.js',
   './js/rutinas-datos.js',
   './js/primera-vez.js',
   './js/rutinas-hoja.js',

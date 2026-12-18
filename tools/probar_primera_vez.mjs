@@ -45,11 +45,11 @@ test('primera vez: sale solo cuando no hay nada guardado', () => {
   assert.equal(datos.esLaPrimeraVez(), false, 'sin almacenamiento no se pregunta nada');
 });
 
-test('primera vez: «Marea», privacidad y aviso de salud a la vista, y sin preguntar cuánto consumes', () => {
+test('primera vez: el nombre de la app, privacidad y aviso de salud a la vista, y sin preguntar cuánto consumes', () => {
   nuevoEntorno();
   const { contenedor } = montar();
   const t = contenedor.textContent;
-  assert.ok(t.includes('Marea') && t.includes(pv.TEXTOS.privacidad) && t.includes(pv.TEXTOS.aviso));
+  assert.ok(t.includes('Registro') && t.includes(pv.TEXTOS.privacidad) && t.includes(pv.TEXTOS.aviso));
   assert.ok(!/cu[áa]nto (bebes|consumes|fumas)/i.test(t));
   pulsar(contenedor, 'Continuar');
   pulsar(contenedor, 'Alcohol');
@@ -133,4 +133,16 @@ test('primera vez: el ajuste opcional es la persona de confianza (sin aviso diar
   assert.ok(hojaAbierta(cuerpo), 'abre la hoja de la persona');
   pulsar(contenedor, 'Empezar');
   assert.equal(termino(), 1);
+});
+
+test('el nombre de la app es el mismo en js/nombre.js, manifest.json e index.html (de momento, «Registro»)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { NOMBRE } = await import('../js/nombre.js');
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal(NOMBRE, 'Registro');
+  assert.equal(manifest.name, NOMBRE);
+  assert.equal(manifest.short_name, NOMBRE);
+  assert.ok(html.includes(`<title>${NOMBRE}</title>`));
+  assert.ok(html.includes(`<p>${NOMBRE} necesita JavaScript`));
 });

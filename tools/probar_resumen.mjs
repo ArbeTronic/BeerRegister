@@ -44,7 +44,7 @@ test('las cuatro partes son las de la maqueta, con sus textos', () => {
 test('escenario A, con las cuatro partes: el texto completo, línea a línea', () => {
   const r = construirResumen({ habito: 'alcohol', intencion: 'moderar', registros: A, periodos: [], rumbo: { ...RUMBO0, limite: 7, porque: ' Quiero dormir mejor. ' }, incluir: TODO, ahora: AHORA });
   assert.deepEqual(textos(r), [
-    'Resumen de Marea · 29 nov 2026',
+    'Resumen de Registro · 29 nov 2026',
     'Hábito: Alcohol.',
     'Últimas 4 semanas: 12 bebidas.', // el registro del 12 de octubre queda fuera de las 4 semanas (desde el 2 de noviembre)
     'Suelo registrar sobre todo de 20 a 22 h y en viernes y sábado.', // las señales usan todo el historial; el del 12 de octubre no destaca
@@ -77,7 +77,7 @@ test('solo entra lo que se marca: la cabecera, el hábito y el pie van siempre',
 
 test('sin registros: «Todavía no hay registros que resumir.» y no se puede enviar', () => {
   const r = construirResumen({ habito: 'alcohol', intencion: 'observar', registros: [], periodos: [], rumbo: RUMBO0, incluir: TODO, ahora: AHORA });
-  assert.deepEqual(textos(r), ['Resumen de Marea · 29 nov 2026', 'Hábito: Alcohol.', SIN_REGISTROS, 'Mi intención: Observar.', 'Anotado por mí en la app. No es un diagnóstico.']);
+  assert.deepEqual(textos(r), ['Resumen de Registro · 29 nov 2026', 'Hábito: Alcohol.', SIN_REGISTROS, 'Mi intención: Observar.', 'Anotado por mí en la app. No es un diagnóstico.']);
   assert.equal(r.vacio, true);
   assert.equal(r.enviable, false);
   assert.equal(SIN_REGISTROS, 'Todavía no hay registros que resumir.');
@@ -93,7 +93,7 @@ test('lo estimado por la app se dice aparte, y lo que estimas tú, también, sin
   const p = periodo(local(2026, 11, 12, 18, 0), local(2026, 11, 12, 23, 0), 3);
   const r = construirResumen({ habito: 'alcohol', intencion: 'observar', registros, periodos: [h, p], rumbo: RUMBO0, incluir: { ...NADA, reg: true }, ahora: AHORA });
   assert.deepEqual(textos(r), [
-    'Resumen de Marea · 29 nov 2026',
+    'Resumen de Registro · 29 nov 2026',
     'Hábito: Alcohol.',
     'Últimas 4 semanas: 4,5 bebidas.', // 4 registradas + ≈0,5 estimadas por la app; lo tuyo (3) no suma
     'De ellas, ≈0,5 bebidas estimadas por la app. Las cifras estimadas se marcan siempre.',

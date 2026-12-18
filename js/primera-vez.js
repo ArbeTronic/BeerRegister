@@ -4,6 +4,7 @@
 // La maqueta traía tres ajustes opcionales en el último paso y aquí queda uno, la persona de confianza: el «Aviso diario» choca con el principio 6 (sin notificaciones)
 // y «Mi bebida habitual» no tiene todavía dónde guardarse. Sin Guiño: el humor nace apagado y esta pantalla solo sale antes de que nadie lo encienda.
 import { el } from './dom.js';
+import { NOMBRE } from './nombre.js';
 import { AJUSTES_INICIALES, guardarAjustes } from './datos.js';
 import { HABITOS, INTENCIONES } from './catalogo.js';
 import { filaDeOpcion } from './componentes.js';
@@ -14,7 +15,7 @@ import { MENSAJE_NO_GUARDADO } from './hojas-ajustes.js';
 import { iconoAtras, iconoCandado, iconoMarca } from './iconos.js';
 
 export const TEXTOS = {
-  marca: 'Marea',
+  marca: NOMBRE,
   titulo: 'Un espejo para tus hábitos',
   intro: 'Registra en un toque, mira tus tendencias y decide qué quieres que haga esta app por ti.',
   privacidad: 'Tus datos se quedan en este dispositivo. Sin cuenta, sin nube.',
