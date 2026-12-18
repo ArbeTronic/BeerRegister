@@ -100,9 +100,9 @@ export const FICHAS = {
     title: "Hábito: contexto y respuesta",
     comprobada: "30 nov 2026",
     idea: "Según Wood y Neal, un hábito se forma al repetir una respuesta en un mismo contexto: una vez formado, percibir ese contexto activa la respuesta sin un objetivo que medie. Las asociaciones de un hábito se acumulan despacio y no cambian de forma apreciable con la meta del momento ni con algún acto contrario a ese hábito. Entre sus implicaciones para cambiar un hábito, los autores destacan regular las señales que lo activan.",
-    use: "En Espejo, las horas y los días en los que más sueles registrar, para ver tus propios contextos. Y en «Mis métodos» puedes anotar lo que haces para cambiar de sitio o de momento.",
+    use: "En Espejo, las horas y los días en los que más sueles registrar, para ver tus propios contextos. En «Mis rutinas» (Apoyo) tú nombras una situación con su franja horaria y tus alternativas, y si abres la app en ese momento, Hoy te lo recuerda con tus datos. Esa función es una decisión de diseño de la app, no un resultado del estudio.",
     source: "Wood y Neal (2007), «A new look at habits and the habit-goal interface», Psychological Review.",
-    limit: "Es un modelo sobre hábitos en general: no trata el alcohol, el tabaco ni el juego en particular, y un hábito no es lo mismo que una dependencia. No dice cuánto tarda un hábito en formarse ni en cambiar.",
+    limit: "Es un modelo sobre hábitos en general: no trata el alcohol, el tabaco ni el juego en particular, y un hábito no es lo mismo que una dependencia. No dice cuánto tarda un hábito en formarse ni en cambiar, ni que recordar un contexto u ofrecer alternativas lo cambie.",
   },
   descuento: {
     title: "Pesar el ahora y el después",

@@ -1,6 +1,6 @@
 // Marea · copia de seguridad (Yo → Mis datos): un archivo JSON con todo lo del usuario, que él guarda donde quiera y con el que puede recuperarlo o cambiar de móvil.
 // Formato: { app: 'marea-copia', version: 1, creada: «fecha ISO», datos: { «clave de localStorage»: valor, … }, ilegibles?: { «clave»: «texto tal cual» } }.
-//  · Lleva los datos del usuario: registros y periodos, ajustes, Rumbo, Apoyo (personas, antojos, espera) y chequeos. No lleva el PIN (es de este móvil y no cifra nada).
+//  · Lleva los datos del usuario: registros y periodos, ajustes, Rumbo, Apoyo (personas, antojos, espera, métodos, rutinas y lo que elegiste en ellas) y chequeos. No lleva el PIN (es de este móvil y no cifra nada).
 //  · El archivo no va cifrado: quien lo tenga puede leerlo. Eso se le dice al usuario donde se guarda y donde se recupera.
 //  · Marea no lee las copias de la app anterior («Registro», app «registro-backup»): decisión del usuario, Marea empieza de cero.
 //  · Recuperar sustituye lo que hay en el móvil por lo del archivo, solo en las claves de arriba; si algo falla al escribir, todo vuelve a como estaba.
