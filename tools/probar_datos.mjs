@@ -255,7 +255,7 @@ test('lo que no cuadra es un error de programación y no escribe nada', () => {
     { ts: NaN },
     { cantidad: undefined }, // falta: no puede convertirse en hueco
     { cantidad: -1 },
-    { cantidad: 100 },
+    { cantidad: 10000 },
     { cantidad: 2.5 },
     { cantidad: '3' },
     { cantidad: NaN },
@@ -284,7 +284,7 @@ test('un periodo mal formado no se enseña pero se conserva al escribir', () => 
     { id: 'm2', tipo: 'periodo', habito: 'alcohol', ts: 1, desde: 10, hasta: 20, cantidad: null }, // un periodo sin cifra no existe
     { id: 'm3', tipo: 'hueco', habito: 'alcohol', ts: 1, desde: 10, hasta: 20, cantidad: 3 }, // un hueco con cifra tampoco
     { id: 'm4', tipo: 'hueco', habito: 'alcohol', ts: 1, desde: 20, hasta: 10, cantidad: null }, // al revés
-    { id: 'm5', tipo: 'periodo', habito: 'alcohol', ts: 1, desde: 10, hasta: 20, cantidad: 500 },
+    { id: 'm5', tipo: 'periodo', habito: 'alcohol', ts: 1, desde: 10, hasta: 20, cantidad: 10000 },
     { id: 'm6', tipo: 'periodo', habito: 'alcohol', ts: 1, desde: '10', hasta: 20, cantidad: 1 },
   ];
   const bueno = { id: 'b', tipo: 'periodo', habito: 'alcohol', ts: 1, desde: 10, hasta: 20, cantidad: 1 };
