@@ -1,12 +1,19 @@
-// Marea · la primera vez (maqueta, «primera vez»): bienvenida, hábito, intención y un ajuste opcional, en cuatro pasos.
+// Marea · la primera vez (maqueta, «primera vez»): bienvenida, hábito, intención, punto de partida y un ajuste opcional, en cinco pasos.
 // Solo sale cuando no hay nada guardado (js/datos.js: esLaPrimeraVez). Se puede saltar entera: «Saltar todo y empezar» y «Empezar con lo básico» entran con
-// «Observar» y sin preguntar nada más. No se pregunta cuánto consume ni si «tiene un problema» (principio 2: espejo, no examen).
+// «Observar» y sin preguntar nada más. Nunca se pregunta si «tiene un problema» (principio 2: espejo, no examen).
+// «Punto de partida» (decisión del usuario, 19 dic): opcional, y a elección del usuario: empezar de cero, cargar una copia de seguridad o registrar una pauta
+// anterior (uno o varios periodos, con su cifra escrita por él). Lo que se registra es una estimación suya (ámbar), nunca un dato de la app, y se puede hacer luego desde Espejo.
 // La maqueta traía tres ajustes opcionales en el último paso y aquí queda uno, la persona de confianza: el «Aviso diario» choca con el principio 6 (sin notificaciones)
 // y «Mi bebida habitual» no tiene todavía dónde guardarse. Sin Guiño: el humor nace apagado y esta pantalla solo sale antes de que nadie lo encienda.
 import { el } from './dom.js';
 import { NOMBRE } from './nombre.js';
-import { AJUSTES_INICIALES, guardarAjustes } from './datos.js';
-import { HABITOS, INTENCIONES } from './catalogo.js';
+import { AJUSTES_INICIALES, guardarAjustes, leerPeriodos, quitarEntrada } from './datos.js';
+import { HABITOS, INTENCIONES, contar } from './catalogo.js';
+import { fechaLarga } from './tiempo.js';
+import { TAMANO_MAXIMO, MENSAJES_RECUPERAR, recuperarCopia } from './copia.js';
+import { pedirArchivo, textoDeArchivo } from './archivo.js';
+import { hojaDeConfirmar } from './confirmar.js';
+import { hojaDePeriodo } from './hoja-periodo.js';
 import { filaDeOpcion } from './componentes.js';
 import { avisar } from './aviso.js';
 import { leerApoyo } from './apoyo-datos.js';
@@ -30,8 +37,17 @@ export const TEXTOS = {
   habitoAviso: 'Elige un hábito para continuar, o empieza con lo básico.',
   intencionTitulo: '¿Qué quieres que haga la app por ti?',
   intencionSub: 'Elige lo que buscas. Puedes cambiarlo cuando quieras y no se pierde ningún dato.',
-  intencionNota: 'No te preguntamos cuánto consumes ni si «tienes un problema».',
   intencionAviso: 'Elige una opción para continuar, o empieza con lo básico.',
+  partidaTitulo: '¿Desde dónde partes?',
+  partidaSub: 'Es opcional. Si quieres, dile a la app cuánto calculas que consumías antes: será tu referencia para las gráficas desde el primer día. Se verá como estimación tuya, distinta de lo que registres, y podrás compararlas.',
+  partidaCero: 'Empezar de cero',
+  partidaCopiaNombre: 'Cargar una copia de seguridad',
+  partidaCopiaPista: 'Un archivo de copia que guardaste. Trae sus registros y ajustes.',
+  partidaPautaNombre: 'Registrar una pauta anterior',
+  partidaPautaPista: 'Cuánto calculas que consumías en un tiempo anterior: días, semanas, meses o años. Puedes añadir varios periodos.',
+  partidaLista: 'Tus estimaciones de antes',
+  partidaQuitar: 'Quitar',
+  partidaLuego: 'Todo esto se puede hacer luego: las estimaciones, desde Espejo; la copia, desde Yo.',
   ajusteTitulo: 'Un ajuste opcional',
   ajusteSub: 'Puedes dejarlo para luego.',
   personaNombre: 'Persona de confianza',
@@ -39,7 +55,8 @@ export const TEXTOS = {
   personaPendiente: 'Pendiente',
 };
 
-export const PASOS = ['bienvenida', 'habito', 'intencion', 'ajuste'];
+export const PASOS = ['bienvenida', 'habito', 'intencion', 'partida', 'ajuste'];
+const PASOS_TOTAL = PASOS.length;
 
 // contenedor: donde se pinta cada paso. alTerminar(): se llama cuando los ajustes elegidos ya están guardados y hay que entrar en la app.
 export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
@@ -78,13 +95,13 @@ export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
     return { nodo: b, poner };
   }
 
-  const progreso = (n) => el('div', { class: 'primera-progreso', 'aria-hidden': 'true' }, [1, 2, 3, 4].map((i) => el('span', { class: i <= n ? 'hecho' : '' })));
+  const progreso = (n) => el('div', { class: 'primera-progreso', 'aria-hidden': 'true' }, Array.from({ length: PASOS_TOTAL }, (_, k) => k + 1).map((i) => el('span', { class: i <= n ? 'hecho' : '' })));
   const superior = (n, alVolver) =>
     el(
       'div',
       { class: 'primera-superior' },
       el('button', { type: 'button', class: 'primera-atras', onclick: alVolver }, iconoAtras(), TEXTOS.atras),
-      el('span', { class: 'primera-paso' }, `Paso ${n} de 4`)
+      el('span', { class: 'primera-paso' }, `Paso ${n} de ${PASOS_TOTAL}`)
     );
   const titular = (titulo, sub) => el('div', { class: 'primera-titular' }, el('h1', { class: 'primera-titulo', tabindex: '-1' }, titulo), el('p', { class: 'primera-texto' }, sub));
 
@@ -155,7 +172,7 @@ export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
           continuar.poner();
         }
       );
-      const continuar = botonContinuar({ elegido: () => intencion !== null, textoAviso: TEXTOS.intencionAviso, alPulsar: () => ir('ajuste') });
+      const continuar = botonContinuar({ elegido: () => intencion !== null, textoAviso: TEXTOS.intencionAviso, alPulsar: () => ir('partida') });
       return el(
         'section',
         { class: 'primera', 'aria-label': 'Elige una intención' },
@@ -165,11 +182,98 @@ export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
           superior(3, () => ir('habito')),
           progreso(3),
           titular(TEXTOS.intencionTitulo, TEXTOS.intencionSub),
-          el('div', { class: 'opciones-lista', role: 'group', 'aria-label': 'Intención' }, filas.nodos),
-          el('p', { class: 'primera-texto' }, TEXTOS.intencionNota)
+          el('div', { class: 'opciones-lista', role: 'group', 'aria-label': 'Intención' }, filas.nodos)
         ),
         el('div', { class: 'primera-pie' }, aviso(), continuar.nodo, enlace(TEXTOS.basico, () => empezar(habito, null)))
       );
+    },
+
+    partida() {
+      const elHabito = () => habito || AJUSTES_INICIALES.habito;
+      const lista = el('div', { class: 'primera-periodos', role: 'group', 'aria-label': TEXTOS.partidaLista });
+      const principal = botonPrincipal(TEXTOS.partidaCero, () => ir('ajuste'));
+      const fila = (nombre, pista, alPulsar) =>
+        el('button', { type: 'button', class: 'primera-ajuste', onclick: alPulsar }, el('span', { class: 'opcion-textos' }, el('span', { class: 'opcion-nombre' }, nombre), el('span', { class: 'opcion-detalle' }, pista)));
+
+      const quitar = (id) => {
+        if (!quitarEntrada(id).ok) avisar('No se ha podido quitar el periodo.');
+        pintar();
+      };
+      function pintar() {
+        const ps = leerPeriodos(elHabito()).filter((p) => p.tipo === 'periodo');
+        lista.replaceChildren(
+          el('div', { class: 'mini-etiqueta' }, TEXTOS.partidaLista),
+          ...ps.map((p) =>
+            el(
+              'div',
+              { class: 'primera-periodo' },
+              el('span', {}, `Del ${fechaLarga(p.desde)} al ${fechaLarga(p.hasta - 1)}: ${contar(elHabito(), p.cantidad)}`),
+              el('button', { type: 'button', class: 'primera-enlace', 'aria-label': `Quitar el periodo del ${fechaLarga(p.desde)} al ${fechaLarga(p.hasta - 1)}`, onclick: () => quitar(p.id) }, TEXTOS.partidaQuitar)
+            )
+          )
+        );
+        lista.hidden = ps.length === 0;
+        principal.textContent = ps.length ? TEXTOS.continuar : TEXTOS.partidaCero;
+      }
+
+      // El hábito elegido hay que dejarlo guardado antes de marcar nada: los periodos son de un hábito y la hoja lee el de los ajustes.
+      const fijarHabito = () => {
+        const r = guardarAjustes({ habito: elHabito() });
+        if (!r.ok && error) {
+          error.textContent = MENSAJE_NO_GUARDADO;
+          error.hidden = false;
+        }
+        return r.ok;
+      };
+      const abrirPauta = () => {
+        if (fijarHabito()) hojaDePeriodo({ anterior: true, alCambiar: pintar });
+      };
+      const abrirCopia = () =>
+        hojaDeConfirmar({
+          titulo: TEXTOS.partidaCopiaNombre,
+          texto: 'Elige un archivo de copia de seguridad. Lo que traiga el archivo (registros, ajustes y estimaciones) sustituye a lo que haya ahora en este móvil.',
+          ir: 'Elegir archivo…',
+          alIr: (hoja) =>
+            pedirArchivo(async (archivo) => {
+              if (archivo.size > TAMANO_MAXIMO) {
+                hoja.error(MENSAJES_RECUPERAR.grande);
+                return;
+              }
+              let texto;
+              try {
+                texto = await textoDeArchivo(archivo);
+              } catch {
+                hoja.error(MENSAJES_RECUPERAR['sin-lectura']);
+                return;
+              }
+              const r = recuperarCopia(texto);
+              if (!r.ok) {
+                hoja.error(MENSAJES_RECUPERAR[r.motivo] || MENSAJES_RECUPERAR.formato);
+                return;
+              }
+              hoja.cerrar();
+              avisar('Copia cargada. Ahora ves lo que traía el archivo.');
+              alTerminar();
+            }),
+        });
+
+      const paso = el(
+        'section',
+        { class: 'primera', 'aria-label': 'Punto de partida' },
+        el(
+          'div',
+          { class: 'primera-cuerpo' },
+          superior(4, () => ir('intencion')),
+          progreso(4),
+          titular(TEXTOS.partidaTitulo, TEXTOS.partidaSub),
+          el('div', { class: 'opciones-lista' }, fila(TEXTOS.partidaPautaNombre, TEXTOS.partidaPautaPista, abrirPauta), fila(TEXTOS.partidaCopiaNombre, TEXTOS.partidaCopiaPista, abrirCopia)),
+          lista,
+          el('p', { class: 'primera-texto' }, TEXTOS.partidaLuego)
+        ),
+        el('div', { class: 'primera-pie' }, aviso(), principal)
+      );
+      pintar();
+      return paso;
     },
 
     ajuste() {
@@ -196,8 +300,8 @@ export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
         el(
           'div',
           { class: 'primera-cuerpo' },
-          superior(4, () => ir('intencion')),
-          progreso(4),
+          superior(5, () => ir('partida')),
+          progreso(5),
           titular(TEXTOS.ajusteTitulo, TEXTOS.ajusteSub),
           el('div', { class: 'opciones-lista' }, fila)
         ),

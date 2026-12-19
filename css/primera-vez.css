@@ -30,3 +30,8 @@
 .primera-ajuste .opcion-detalle{font-size:.9375rem;line-height:1.35;color:var(--tinta-suave);}
 .primera-estado{flex:none;font-size:.9375rem;font-weight:700;color:var(--tinta-suave);}
 .primera-estado.hecho{color:var(--marino);}
+
+/* Punto de partida: las estimaciones de antes que ya se han añadido. */
+.primera-periodos{display:flex;flex-direction:column;gap:6px;}
+.primera-periodos[hidden]{display:none;}
+.primera-periodo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1.5px dashed var(--ambar);border-radius:12px;background:var(--blanco);font-size:.9375rem;line-height:1.35;}
