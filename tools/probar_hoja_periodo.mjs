@@ -151,16 +151,62 @@ test('anterior: la unidad cambia el periodo (2 años) y un número con decimales
   assert.equal(periodos().length, 0);
 });
 
-test('anterior: se pueden guardar varios periodos con distinta cifra', () => {
+test('anterior: se pueden guardar varios periodos con distinta cifra si no se pisan', () => {
   nuevoEntorno();
-  for (const [n, c] of [['2', '10'], ['6', '50']]) {
-    hojaDePeriodo({ anterior: true });
-    const h = hojaAbierta(cuerpo);
-    campo(h, 'periodo-ultimos-n').escribir(n);
-    campo(h, 'periodo-cifra').escribir(c);
-    pulsar(h, 'Guardar');
-  }
+  const DIA = 24 * 3600 * 1000;
+  const ahora = Date.now();
+  // Uno antiguo ya guardado (de hace 400 a hace 200 días) y otro nuevo por la hoja («Los últimos 1 mes», hasta ayer).
+  datos.guardarPeriodo({ desde: ahora - 400 * DIA, hasta: ahora - 200 * DIA, cantidad: 50, ts: ahora });
+  hojaDePeriodo({ anterior: true });
+  const h = hojaAbierta(cuerpo);
+  campo(h, 'periodo-ultimos-n').escribir('1');
+  campo(h, 'periodo-cifra').escribir('10');
+  pulsar(h, 'Guardar');
   assert.deepEqual(periodos().map((p) => p.cantidad).sort((a, b) => a - b), [10, 50]);
+});
+
+test('los periodos no se pisan: avisa al elegir y al guardar no guarda ni cambia nada', () => {
+  nuevoEntorno();
+  hojaDePeriodo({ anterior: true });
+  let h = hojaAbierta(cuerpo);
+  campo(h, 'periodo-ultimos-n').escribir('2');
+  campo(h, 'periodo-cifra').escribir('20');
+  pulsar(h, 'Guardar');
+  assert.equal(periodos().length, 1);
+  hojaDePeriodo({ anterior: true });
+  h = hojaAbierta(cuerpo);
+  campo(h, 'periodo-ultimos-n').escribir('6'); // 6 meses contienen a los 2 meses ya marcados
+  assert.ok(h.textContent.includes('se solapa con un periodo que ya marcaste'), 'avisa en cuanto eliges');
+  campo(h, 'periodo-cifra').escribir('99');
+  pulsar(h, 'Guardar');
+  assert.equal(periodos().length, 1, 'no se guarda el segundo');
+  assert.equal(periodos()[0].cantidad, 20, 'el primero sigue igual');
+  assert.ok(h.textContent.includes('Los periodos no se pisan'));
+  assert.ok(hojaAbierta(cuerpo), 'la hoja sigue abierta para elegir otro tramo');
+});
+
+test('un periodo que acaba justo donde empieza otro no se pisa; y un registro suelto dentro de un periodo sí se admite', () => {
+  nuevoEntorno();
+  const H = 3600 * 1000;
+  const t0 = new Date(2026, 5, 10).getTime();
+  assert.equal(datos.guardarPeriodo({ desde: t0, hasta: t0 + 24 * H, cantidad: 3, ts: t0 + 48 * H }).ok, true);
+  assert.equal(datos.guardarPeriodo({ desde: t0 + 24 * H, hasta: t0 + 48 * H, cantidad: 4, ts: t0 + 48 * H }).ok, true, 'contiguos');
+  const r = datos.guardarPeriodo({ desde: t0 + 12 * H, hasta: t0 + 36 * H, cantidad: null, ts: t0 + 48 * H });
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, 'solapa');
+  assert.equal(r.con.length, 2);
+  assert.equal(datos.leerPeriodos('alcohol').length, 2, 'no se ha tocado nada');
+  assert.equal(datos.guardarRegistro({ habito: 'alcohol', ts: t0 + 5 * H }).ok, true, 'un registro dentro de un periodo sí');
+});
+
+test('otro hábito no pisa: los periodos son de cada hábito', () => {
+  nuevoEntorno();
+  const t0 = new Date(2026, 5, 10).getTime();
+  const H = 3600 * 1000;
+  assert.equal(datos.guardarPeriodo({ desde: t0, hasta: t0 + 24 * H, cantidad: 3, ts: t0 + 48 * H, habito: 'alcohol' }).ok, true);
+  assert.equal(datos.guardarPeriodo({ desde: t0, hasta: t0 + 24 * H, cantidad: 9, ts: t0 + 48 * H, habito: 'tabaco' }).ok, true);
+  assert.equal(datos.leerPeriodos('alcohol').length, 1);
+  assert.equal(datos.leerPeriodos('tabaco').length, 1);
 });
 
 test('en la hoja normal «Los últimos…» también está y no pasa de diez años', () => {

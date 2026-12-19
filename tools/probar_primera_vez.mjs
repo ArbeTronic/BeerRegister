@@ -182,16 +182,18 @@ test('punto de partida: registrar una pauta guarda un periodo estimado por el us
   assert.ok(botones(contenedor, 'Empezar de cero').length === 1);
 });
 
-test('punto de partida: se pueden añadir varios periodos y el último paso entra con ellos guardados', async () => {
+test('punto de partida: se pueden añadir varios periodos que no se pisan y el último paso entra con ellos guardados', async () => {
   const { contenedor, termino } = hastaPartida();
   const { campo } = await import('./dom_falso.mjs');
-  for (const [n, c] of [['6', '120'], ['1', '15']]) {
-    pulsar(contenedor, 'Registrar una pauta anterior');
-    const h = hojaAbierta(cuerpo);
-    campo(h, 'periodo-ultimos-n').escribir(n);
-    campo(h, 'periodo-cifra').escribir(c);
-    pulsar(h, 'Guardar');
-  }
+  const DIA = 24 * 3600 * 1000;
+  const ahora = Date.now();
+  datos.guardarAjustes({ habito: 'alcohol' });
+  datos.guardarPeriodo({ desde: ahora - 400 * DIA, hasta: ahora - 200 * DIA, cantidad: 120, ts: ahora }); // uno antiguo, ya añadido
+  pulsar(contenedor, 'Registrar una pauta anterior');
+  const h = hojaAbierta(cuerpo);
+  campo(h, 'periodo-ultimos-n').escribir('1');
+  campo(h, 'periodo-cifra').escribir('15');
+  pulsar(h, 'Guardar');
   assert.equal(botones(contenedor, 'Quitar').length, 2);
   pulsar(contenedor, 'Continuar');
   pulsar(contenedor, 'Empezar');

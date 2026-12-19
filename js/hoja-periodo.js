@@ -1,7 +1,7 @@
 // Marea · hoja «Marcar un periodo» (bloque 2b de la maqueta). Para un rato en el que no se anotó: el usuario dice cuándo fue y,
 // si lo recuerda, cuánto («Creo que fueron…», con − y + o escribiendo la cifra). Si no, «No recuerdo cuánto» deja un hueco y la app enseña lo que estimaría con su
 // historial (js/periodos.js). La estimación no se guarda: lo guardado es el periodo con la cifra del usuario o el hueco sin cifra.
-// Nunca se une, se sustituye ni se quita nada por su cuenta (principio 3): si el tramo se solapa con otro ya marcado, lo dice y guarda los dos.
+// Nunca se une, se sustituye ni se quita nada por su cuenta (principio 3): si el tramo se solapa con otro ya marcado, lo dice y no guarda (los periodos no se pisan).
 import { el } from './dom.js';
 import { CANTIDAD_MAXIMA, guardarPeriodo, leerAjustes, leerPeriodos, leerRegistros, quitarEntrada } from './datos.js';
 import { contar, registradasDe, unidadDe } from './catalogo.js';
@@ -168,7 +168,8 @@ export function hojaDePeriodo({ alCambiar, anterior = false } = {}) {
   };
 
   const textoDelSolape = (n) =>
-    n === 1 ? 'Se solapa con un periodo que ya marcaste. Si guardas, se guardan los dos.' : `Se solapa con ${n} periodos que ya marcaste. Si guardas, se guardan todos.`;
+    (n === 1 ? 'Ese tramo se solapa con un periodo que ya marcaste.' : `Ese tramo se solapa con ${n} periodos que ya marcaste.`) +
+    ' Los periodos no se pisan: elige otro tramo o quita antes el anterior (Yo → Mis registros).';
 
   function cajaEstimada(t, l) {
     const quedaAlgo = l.max > 0; // si lo registrado ya llega a lo habitual, no se suma nada más
@@ -263,7 +264,7 @@ export function hojaDePeriodo({ alCambiar, anterior = false } = {}) {
     const cantidad = modo === 'cifra' ? cifra : null;
     const r = guardarPeriodo({ desde: t.desde, hasta: t.hasta, cantidad, ts: ahora, habito });
     if (!r.ok) {
-      error.textContent = MENSAJE_NO_GUARDADO;
+      error.textContent = r.motivo === 'solapa' ? textoDelSolape(r.con.length) : MENSAJE_NO_GUARDADO;
       return;
     }
     hoja.cerrar();

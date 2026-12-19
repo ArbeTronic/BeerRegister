@@ -179,7 +179,12 @@ export function guardarPeriodo({ desde, hasta, cantidad, ts = Date.now(), habito
   if (cantidad === undefined) throw new RangeError('Falta la cantidad: un entero, o null si no se recuerda');
   if (cantidad !== null && !esCantidadValida(cantidad)) throw new RangeError('La cantidad tiene que ser un entero de 0 a ' + CANTIDAD_MAXIMA);
   const lista = leerLista(CLAVE_ENTRADAS);
-  const entrada = { id: nuevoId(), tipo: cantidad === null ? 'hueco' : 'periodo', habito: habito || leerAjustes().habito, ts, desde, hasta, cantidad };
+  const delHabito = habito || leerAjustes().habito;
+  // Los periodos (y los huecos) de un hábito no se pisan (decisión del usuario, 19 dic): si dos cubrieran el mismo rato, no se sabría cuál vale.
+  // Uno que acaba justo donde empieza otro no se solapa. Los registros sueltos dentro de un periodo sí se admiten: contrastan con su cifra.
+  const con = lista.filter((e) => e && e.habito === delHabito && esPeriodoValido(e) && e.desde < hasta && desde < e.hasta).map((e) => e.id);
+  if (con.length) return { ok: false, motivo: 'solapa', con };
+  const entrada = { id: nuevoId(), tipo: cantidad === null ? 'hueco' : 'periodo', habito: delHabito, ts, desde, hasta, cantidad };
   lista.push(entrada);
   return resultado(escribir(CLAVE_ENTRADAS, lista), { entrada: { ...entrada } });
 }
