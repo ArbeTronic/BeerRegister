@@ -50,11 +50,18 @@ export const TEXTOS = {
   partidaLuego: 'Todo esto se puede hacer luego: las estimaciones, desde Espejo; la copia, desde Yo.',
   ajusteTitulo: 'Un ajuste opcional',
   ajusteSub: 'Puedes dejarlo para luego.',
+  cierreTitulo: 'Todo listo',
+  cierreSub: 'Tu intención es mirar, sin metas: la app no te pide nada más. Cuando quieras ir más allá, todo está en Yo.',
+  cierreYo: 'En Yo: persona de confianza, bloqueo con PIN y copia de seguridad (un archivo que guardas tú).',
+  cierrePauta: 'En Espejo, el índice de autoengaño comparará lo que calculabas de antes con lo que anotes, cuando lleves 7 días registrados.',
+  ajusteYo: 'Más adelante, en Yo: bloqueo con PIN y copia de seguridad (un archivo que guardas tú).',
   personaNombre: 'Persona de confianza',
   personaPista: 'Alguien a quien poder avisar.',
   personaPendiente: 'Pendiente',
 };
 
+// Intenciones con metas propias: a ellas se les ofrece la configuración. A las demás, solo el recordatorio de que existe.
+export const COMPROMISO_ALTO = ['moderar', 'dejarlo', 'mantenerme'];
 export const PASOS = ['bienvenida', 'habito', 'intencion', 'partida', 'ajuste'];
 const PASOS_TOTAL = PASOS.length;
 
@@ -276,7 +283,10 @@ export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
       return paso;
     },
 
+    // Según el compromiso que la persona quiere adquirir (decisión del usuario, 19 dic): con una intención de metas propias (moderar, dejarlo o
+    // mantenerme) se le ofrece la configuración; con una de mirar y entender (observar, entender) solo se le recuerda que existe.
     ajuste() {
+      if (!COMPROMISO_ALTO.includes(intencion)) return cierre();
       const estado = el('span', { class: 'primera-estado' });
       const pintarEstado = () => {
         const personas = leerApoyo().personas;
@@ -303,12 +313,33 @@ export function montarPrimeraVez(contenedor, { alTerminar = () => {} } = {}) {
           superior(5, () => ir('partida')),
           progreso(5),
           titular(TEXTOS.ajusteTitulo, TEXTOS.ajusteSub),
-          el('div', { class: 'opciones-lista' }, fila)
+          el('div', { class: 'opciones-lista' }, fila),
+          el('p', { class: 'primera-texto' }, TEXTOS.ajusteYo),
+          hayPautas() ? el('p', { class: 'primera-texto' }, TEXTOS.cierrePauta) : null
         ),
         el('div', { class: 'primera-pie' }, aviso(), botonPrincipal(TEXTOS.empezar, () => empezar(habito, intencion)))
       );
     },
   };
+
+  const hayPautas = () => leerPeriodos(habito || AJUSTES_INICIALES.habito).some((p) => p.tipo === 'periodo');
+
+  function cierre() {
+    return el(
+      'section',
+      { class: 'primera', 'aria-label': 'Todo listo' },
+      el(
+        'div',
+        { class: 'primera-cuerpo' },
+        superior(5, () => ir('partida')),
+        progreso(5),
+        titular(TEXTOS.cierreTitulo, TEXTOS.cierreSub),
+        el('p', { class: 'primera-texto' }, TEXTOS.cierreYo),
+        hayPautas() ? el('p', { class: 'primera-texto' }, TEXTOS.cierrePauta) : null
+      ),
+      el('div', { class: 'primera-pie' }, aviso(), botonPrincipal(TEXTOS.empezar, () => empezar(habito, intencion)))
+    );
+  }
 
   function ir(id, { enfocar = true } = {}) {
     error = null;

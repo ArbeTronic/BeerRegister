@@ -122,13 +122,13 @@ test('primera vez: si no se puede guardar, lo dice y no entra', () => {
   assert.equal(termino(), 0);
 });
 
-test('primera vez: el ajuste opcional es la persona de confianza (sin aviso diario) y se puede entrar sin elegirla', () => {
+test('primera vez: con una intención de metas propias (Moderar) se ofrece la configuración: persona de confianza, sin aviso diario, y se puede entrar sin elegirla', () => {
   nuevoEntorno();
   const { contenedor, termino } = montar();
   pulsar(contenedor, 'Continuar');
   pulsar(contenedor, 'Alcohol');
   pulsar(contenedor, 'Continuar');
-  pulsar(contenedor, 'Observar');
+  pulsar(contenedor, 'Moderar');
   pulsar(contenedor, 'Continuar');
   pulsar(contenedor, 'Empezar de cero');
   const t = contenedor.textContent;
@@ -241,6 +241,39 @@ test('punto de partida: cargar una copia de seguridad la aplica y entra', async 
   assert.ok(hecho, "el selector de archivos de prueba se ha usado");
   assert.equal(termino(), 1);
   assert.equal(datos.leerRegistros('alcohol').length, 1);
+});
+
+test('primera vez: con una intención de solo mirar (Observar o Entender) no se ofrece configuración: solo se recuerda que existe en Yo', () => {
+  for (const intencion of ['Observar', 'Entender mis porqués']) {
+    nuevoEntorno();
+    const { contenedor, termino } = montar();
+    pulsar(contenedor, 'Continuar');
+    pulsar(contenedor, 'Alcohol');
+    pulsar(contenedor, 'Continuar');
+    pulsar(contenedor, intencion);
+    pulsar(contenedor, 'Continuar');
+    pulsar(contenedor, 'Empezar de cero');
+    const t = contenedor.textContent;
+    assert.ok(t.includes(pv.TEXTOS.cierreTitulo), intencion);
+    assert.equal(botones(contenedor, 'Persona de confianza').length, 0, 'sin fila de configuración');
+    assert.ok(t.includes('En Yo:') && t.includes('PIN') && t.includes('copia de seguridad'));
+    assert.ok(!t.includes('Espejo'), 'sin pautas no habla del índice');
+    pulsar(contenedor, 'Empezar');
+    assert.equal(termino(), 1);
+    assert.equal(datos.leerAjustes().intencion, intencion === 'Observar' ? 'observar' : 'entender');
+  }
+});
+
+test('primera vez: con compromiso alto o bajo, si registraste una pauta anterior se explica dónde se contrasta', () => {
+  for (const intencion of ['Observar', 'Dejarlo']) {
+    const { contenedor } = hastaPartida();
+    pulsar(contenedor, 'Atrás'); // a la intención
+    pulsar(contenedor, intencion);
+    pulsar(contenedor, 'Continuar');
+    datos.guardarPeriodo({ desde: Date.now() - 100 * 86400000, hasta: Date.now() - 50 * 86400000, cantidad: 40, ts: Date.now() });
+    pulsar(contenedor, 'Empezar de cero'); // la lista de la pantalla no se ha repintado: el botón sigue con su texto de antes
+    assert.ok(contenedor.textContent.includes(pv.TEXTOS.cierrePauta), intencion);
+  }
 });
 
 test('el nombre de la app es el mismo en js/nombre.js, manifest.json e index.html (de momento, «Registro»)', async () => {

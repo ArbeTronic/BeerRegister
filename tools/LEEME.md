@@ -35,7 +35,9 @@ Todo lo de `tools/*.mjs` se pasa de una vez con `TZ=Europe/Madrid node --test to
 node tools/auditar_red.mjs                    # por lectura del código: sin fetch ni XHR fuera de sw.js, sin recursos de otros orígenes, enlaces externos con noopener noreferrer
 node --test tools/probar_rutinas.mjs          # «Mis rutinas»: datos, franjas, recordatorio de Hoy, lo que eliges y propuestas
 node --test tools/probar_rutinas_hoja.mjs     # la hoja de rutinas, la tarjeta de Hoy y Hoy entero con una rutina en su franja
-node --test tools/probar_primera_vez.mjs      # la primera vez: cuándo sale, saltarla, elegir y qué se guarda
+node --test tools/probar_primera_vez.mjs      # la primera vez: cuándo sale, saltarla, elegir, el punto de partida y qué se guarda
+node --test tools/probar_hoja_periodo.mjs     # «Marcar un periodo»: cifra escrita, «Los últimos…», «Un periodo de antes» y que no se pisen
+node --test tools/probar_recuerdo.mjs         # lo que calculabas de antes frente a lo que anotas: línea ponderada, contraste e índice
 ```
 `tools/dom_falso.mjs` es un DOM mínimo para ejecutar en Node el código que construye pantallas y hojas: sirve para comprobar que no lanza errores y para «pulsar» botones y escribir en campos desde las pruebas. **No** mide nada visual (aspecto, tamaños, teclado del móvil, foco real, lectores de pantalla) ni sustituye a mirar las peticiones reales en un navegador: eso exige las pruebas de navegador o un Android real.
 
