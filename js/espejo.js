@@ -13,6 +13,7 @@ import { contarEn, inicioDeDia, lecturaDeHueco } from './periodos.js';
 import { horaDelDia } from './ritmo.js';
 import { registradasDe, unidadDe } from './catalogo.js';
 import { hora } from './tiempo.js';
+import { lineaPonderada } from './recuerdo.js';
 
 export const DIAS_REFERENCIA = 56;
 export const MIN_DIAS_REFERENCIA = 7;
@@ -263,7 +264,9 @@ export function modeloDe(periodo, { registros, periodos, ahora, habito }) {
   const sinEstimar = contarHuecosSinEstimar(periodos, registros, dias[0].inicio, inicioDeDia(ahora, 1));
   const total = registradas + estimado.central;
   const hayRef = ref.ok;
-  const ymaxVal = Math.max(...dias.map((d) => (d.registrado || 0) + d.max), ...bandas.map((b) => b.nivel), hayRef ? ref.p75 : 0, hayRef ? ref.media : 0);
+  // Lo que calculabas de antes de empezar a registrar, ponderado con lo que anotas (js/recuerdo.js): una línea violeta, aparte de «tu media».
+  const pond = lineaPonderada(registros, periodos, ahora);
+  const ymaxVal = Math.max(...dias.map((d) => (d.registrado || 0) + d.max), ...bandas.map((b) => b.nivel), hayRef ? ref.p75 : 0, hayRef ? ref.media : 0, pond.ok ? pond.valor : 0);
   const escala = escalaY(ymaxVal);
   const hayEstimado = estimado.max > 0;
   const etiquetasX = dias.map((d, i) => {
@@ -281,6 +284,7 @@ export function modeloDe(periodo, { registros, periodos, ahora, habito }) {
     sinMedia: textoSinMedia(ref) + (hayEstimado ? NOTA_HUECO : ''),
     parte: { registradas, estimado, sinEstimar },
   });
+  if (pond.ok) l.sub = [l.sub, notaPonderada(pond)].filter(Boolean).join(' ');
   return {
     periodo,
     titulo: `${plural} por día · ${periodo === 'semana' ? 'últimos 7 días' : 'últimos 30 días'}`,
@@ -292,10 +296,11 @@ export function modeloDe(periodo, { registros, periodos, ahora, habito }) {
       puntos: dias.map((d, i) => ({ i, v: d.registrado, e: d.hay ? { central: d.central, min: d.min, max: d.max } : null })),
       media: hayRef ? ref.media : null,
       rango: hayRef ? [ref.p25, ref.p75] : null,
+      ponderada: pond.ok ? pond.valor : null,
       bandas,
       etiquetasX,
     },
-    leyenda: leyenda({ media: hayRef, bandas: bandas.length > 0, estimado: hayEstimado }),
+    leyenda: leyenda({ media: hayRef, bandas: bandas.length > 0, estimado: hayEstimado, ponderada: pond.ok }),
     aria: ariaDe(`${plural} por día · ${periodo === 'semana' ? 'últimos 7 días' : 'últimos 30 días'}`, l, hayEstimado, estimado.central, habito),
     ref,
   };
@@ -403,12 +408,15 @@ function modeloHoy({ registros, periodos, ahora, habito, ref }) {
   };
 }
 
-function leyenda({ media, bandas, estimado }) {
+const notaPonderada = (pond) => `Línea violeta: lo que calculabas de antes (${dec(pond.recuerdo)} por día) y lo que anotas, ponderados: ${pond.texto}. La calcula la app.`;
+
+function leyenda({ media, bandas, estimado, ponderada = false }) {
   return [
     { clave: 'registrado', texto: 'Registrado en el momento' },
     ...(bandas ? [{ clave: 'tuyo', texto: 'Estimado por ti' }] : []),
     ...(estimado ? [{ clave: 'app', texto: 'Estimado por la app' }] : []),
     ...(media ? [{ clave: 'media', texto: 'Tu media' }, { clave: 'rango', texto: 'Tu rango habitual' }] : []),
+    ...(ponderada ? [{ clave: 'ponderada', texto: 'Recuerdo y registro, ponderados' }] : []),
   ];
 }
 

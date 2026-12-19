@@ -86,6 +86,7 @@
 .g-banda-linea{fill:none;stroke:var(--ambar);stroke-width:2;stroke-dasharray:5 3;}
 .g-media{fill:none;stroke:var(--tinta-suave);stroke-width:2;stroke-linecap:round;stroke-dasharray:.1 5;}
 .g-ahora{fill:none;stroke:var(--tinta-suave);stroke-width:1.5;stroke-dasharray:3 3;}
+.g-ponderada{fill:none;stroke:var(--violeta);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:10 4 2 4;}
 .g-app-rango{fill:none;stroke:var(--violeta);stroke-width:4;stroke-linecap:round;}
 .g-app-tallo{fill:none;stroke:var(--violeta);stroke-width:2;stroke-linecap:round;stroke-dasharray:.1 4.5;}
 .g-linea{fill:none;stroke:var(--marino);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;}
@@ -102,6 +103,7 @@
 .m-ahora{width:20px;height:0;border-top:3px dashed var(--tinta-suave);}
 .m-rango{width:20px;height:12px;border-radius:2px;background:rgba(36,72,90,.16);}
 .m-tuyo{width:20px;height:12px;border-radius:2px;background:rgba(217,164,65,.4);border:1px dashed var(--ambar);}
+.m-ponderada{width:20px;height:0;border-top:3px dashed var(--violeta);}
 .m-app{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--violeta);background:var(--blanco);margin:0 4px;}
 
 /* Mientras no hay nada */
@@ -174,3 +176,5 @@
 .cobertura-valor{flex:none;font-size:1.125rem;font-weight:800;}
 .cobertura-valor.violeta{color:var(--violeta-texto);}
 .cobertura-linea{height:1px;margin:4px 0;background:var(--linea);}
+.indice-previo{display:flex;flex-direction:column;gap:12px;}
+.indice-previo[hidden]{display:none;}

@@ -16,6 +16,7 @@ import { leerChequeos } from './chequeos-datos.js';
 import { crearCobertura, crearIndice, crearSenales } from './espejo-tarjetas.js';
 import { crearGrafica } from './grafica.js';
 import { hojaDePeriodo } from './hoja-periodo.js';
+import { contrasteConElPasado, lineaPonderada } from './recuerdo.js';
 import { colorAguja, colorTexto } from './ritmo.js';
 
 const GRIS = '#8E887A';
@@ -148,7 +149,7 @@ export function montarEspejo(contenedor) {
     // Las tarjetas de debajo usan todo el historial, no el periodo elegido.
     const ref = referencia(registros, ahora);
     senales.poner({ hora: porHora(registros, ref), dia: porDia(registros, ref), animo: animo(registros) });
-    tarjetaIndice.poner(indice(periodos, registros, ahora));
+    tarjetaIndice.poner(indice(periodos, registros, ahora), contrasteConElPasado(registros, periodos, ahora), lineaPonderada(registros, periodos, ahora));
     tarjetaCobertura.poner(cobertura(registros, periodos, ahora, ajustes.habito));
   }
 

@@ -4,6 +4,7 @@
 // CSSOM (style.setProperty), que vale aunque más adelante se ponga una política de contenido estricta.
 import { el } from './dom.js';
 import { iconoAnimo } from './iconos.js';
+import { MIN_DIAS_REFERENCIA, dec } from './espejo.js';
 
 const fijar = (nodo, propiedad, valor) => {
   nodo.style.setProperty(propiedad, valor);
@@ -85,6 +86,8 @@ export function crearIndice({ alMarcar }) {
   const vacio = el('p', { class: 'tarjeta-sub indice-vacio' }, 'Todavía no hay periodos con tu cifra y con registros dentro que comparar. Cuando marques uno, aparecerá aquí.');
   const resumen = el('div', { class: 'indice-resumen' });
   const base = el('div', { class: 'nota' });
+  // «Antes de usar la app»: lo que calculabas de antes de registrar, frente a tu media anotada (js/recuerdo.js).
+  const previo = el('div', { class: 'indice-previo', hidden: true });
   const nodo = el(
     'section',
     { class: 'espejo-indice tarjeta-extra', 'aria-labelledby': 'indice-titulo' },
@@ -96,6 +99,7 @@ export function crearIndice({ alMarcar }) {
       el('p', { class: 'tarjeta-sub' }, 'Estima un periodo pasado de memoria y la app lo compara con lo que registraste entonces.')
     ),
     filas,
+    previo,
     vacio,
     el('div', { class: 'indice-pie' }, resumen, base),
     el('button', { type: 'button', class: 'pildora', onclick: alMarcar }, 'Marcar un periodo')
@@ -104,7 +108,26 @@ export function crearIndice({ alMarcar }) {
     el('div', { class: 'indice-barra' }, el('span', { class: 'indice-nombre' }, texto), el('div', { class: 'pista', 'aria-hidden': 'true' }, fijar(el('div', { class: 'relleno ' + clase }), 'width', porcentaje(ancho))), el('span', { class: 'indice-num' }, String(numero)));
   return {
     nodo,
-    poner(datos) {
+    poner(datos, contraste = { ok: false, motivo: 'sin-recuerdo' }, ponderada = { ok: false }) {
+      const hayPrevio = contraste.ok || contraste.motivo === 'pocos-dias';
+      previo.hidden = !hayPrevio;
+      if (contraste.ok) {
+        previo.replaceChildren(
+          el(
+            'div',
+            { class: 'indice-fila' },
+            el('div', { class: 'indice-cab' }, el('span', { class: 'indice-etiqueta' }, 'Antes de usar la app · por día'), el('span', { class: 'chip chip-' + contraste.veredicto }, contraste.chip)),
+            barra('Calculabas', contraste.anchoCalculabas, 'ambar', dec(contraste.calculabas)),
+            barra('Anotas', contraste.anchoAnotas, 'marino', dec(contraste.anotas)),
+            el('div', { class: 'nota' }, contraste.nota + ` Tu media sale de ${contraste.dias} días con datos, según tus datos.`),
+            ponderada.ok ? el('div', { class: 'nota' }, `Línea violeta de las gráficas: ${ponderada.texto}.`) : null
+          )
+        );
+      } else if (contraste.motivo === 'pocos-dias') {
+        previo.replaceChildren(
+          el('div', { class: 'indice-fila' }, el('div', { class: 'indice-cab' }, el('span', { class: 'indice-etiqueta' }, 'Antes de usar la app · por día')), el('div', { class: 'nota' }, `Tu pauta de antes se comparará con lo que anotes cuando lleves ${MIN_DIAS_REFERENCIA} días registrados (llevas ${contraste.dias}).`))
+        );
+      }
       filas.replaceChildren(
         ...datos.filas.map((f) =>
           el(
@@ -118,7 +141,7 @@ export function crearIndice({ alMarcar }) {
         )
       );
       filas.hidden = datos.filas.length === 0;
-      vacio.hidden = datos.filas.length > 0;
+      vacio.hidden = datos.filas.length > 0 || hayPrevio;
       resumen.textContent = datos.resumen;
       base.textContent = datos.base;
       resumen.parentElement.hidden = datos.filas.length === 0;

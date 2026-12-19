@@ -36,6 +36,7 @@ export class Nodo {
   append(...hs) { for (const h of hs.flat(Infinity)) if (h !== null && h !== undefined && h !== false) this.hijos.push(this._adoptar(h)); }
   replaceChildren(...hs) { this.hijos = []; this.append(...hs); }
   remove() { if (this.padre) this.padre.hijos = this.padre.hijos.filter((x) => x !== this); this.padre = null; }
+  get parentElement() { return this.padre || null; }
   get textContent() { return this.etiqueta === '#texto' ? this._texto : this.hijos.length ? this.hijos.map((h) => h.textContent).join('') : this._texto; }
   set textContent(v) { this.hijos = []; this._texto = String(v); }
   focus() { globalThis.document.activeElement = this; }

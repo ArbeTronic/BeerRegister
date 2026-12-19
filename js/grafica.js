@@ -5,7 +5,8 @@
 //   · registrado: línea y puntos en azul marino;
 //   · estimado por ti: banda ámbar con una línea discontinua a tu nivel por día;
 //   · estimado por la app: círculo hueco violeta, con una barra para el rango y un tallo punteado desde lo registrado;
-//   · tu media: puntos grises; tu rango habitual: franja.
+//   · tu media: puntos grises; tu rango habitual: franja;
+//   · lo que calculabas de antes, ponderado con lo que anotas (js/recuerdo.js): línea violeta de trazo y punto, que la calcula la app.
 import { el, svg } from './dom.js';
 
 export const LIENZO = { ancho: 314, alto: 164, total: 188, x0: 30, w: 274, y0: 8, h: 140 };
@@ -36,6 +37,7 @@ export function capasDe(g) {
     banda: '',
     bandaLinea: '',
     media: '',
+    ponderada: '',
     ahora: '',
     appRango: '',
     appTallo: '',
@@ -90,6 +92,7 @@ export function capasDe(g) {
     capas.bandaLinea = unir(capas.bandaLinea, tramo(x1, y(b.nivel), x2, y(b.nivel)));
   }
   if (g.media !== null && g.media !== undefined) capas.media = tramo(PX0, y(g.media), PX0 + PW, y(g.media));
+  if (g.ponderada !== null && g.ponderada !== undefined) capas.ponderada = tramo(PX0, y(g.ponderada), PX0 + PW, y(g.ponderada));
   if (g.rango) capas.zona = rectangulo(PX0, PX0 + PW, y(g.rango[1]), y(g.rango[0]));
   capas.ejeX = g.etiquetasX.map((e) => ({ texto: e.texto, pct: (e.i / (n - 1)) * 100 }));
   return capas;
@@ -131,6 +134,7 @@ export function crearGrafica() {
           trazo('g-banda', c.banda),
           trazo('g-banda-linea', c.bandaLinea),
           trazo('g-media', c.media),
+          trazo('g-ponderada', c.ponderada),
           trazo('g-ahora', c.ahora),
           trazo('g-app-rango', c.appRango),
           trazo('g-app-tallo', c.appTallo),
