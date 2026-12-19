@@ -43,6 +43,22 @@
 }
 
 .periodo-bloque{display:flex;flex-direction:column;gap:10px;}
+.mas-entrada{
+  width:100%;
+  min-width:0;
+  padding:0;
+  border:0;
+  border-bottom:2px solid var(--control);
+  border-radius:0;
+  background:transparent;
+  color:var(--tinta);
+  font-family:inherit;
+  text-align:center;
+  -moz-appearance:textfield;
+  appearance:textfield;
+}
+.mas-entrada::-webkit-outer-spin-button,.mas-entrada::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.mas-entrada:focus-visible{outline:3px solid var(--marino);outline-offset:2px;}
 .periodo-unidad{font-size:.9375rem;color:var(--tinta-suave);}
 
 /* Estimado por la app (violeta). No depende solo del color: lleva su etiqueta y el «≈» delante de la cifra. */

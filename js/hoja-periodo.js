@@ -1,5 +1,5 @@
 // Marea · hoja «Marcar un periodo» (bloque 2b de la maqueta). Para un rato en el que no se anotó: el usuario dice cuándo fue y,
-// si lo recuerda, cuánto («Creo que fueron…»). Si no, «No recuerdo cuánto» deja un hueco y la app enseña lo que estimaría con su
+// si lo recuerda, cuánto («Creo que fueron…», con − y + o escribiendo la cifra). Si no, «No recuerdo cuánto» deja un hueco y la app enseña lo que estimaría con su
 // historial (js/periodos.js). La estimación no se guarda: lo guardado es el periodo con la cifra del usuario o el hueco sin cifra.
 // Nunca se une, se sustituye ni se quita nada por su cuenta (principio 3): si el tramo se solapa con otro ya marcado, lo dice y guarda los dos.
 import { el } from './dom.js';
@@ -48,7 +48,7 @@ export function hojaDePeriodo({ alCambiar } = {}) {
 
   let tipo = ultimoTs === undefined ? 'ayer' : 'ultimo'; // sin registros no hay «último»: se propone ayer
   let modo = 'cifra';
-  let cifra = 1;
+  let cifra = 1; // null mientras el campo está vacío o con algo que no vale: «Guardar» lo dice en vez de guardar otra cosa
   let hoja = null;
 
   const botonesTramo = new Map();
@@ -66,7 +66,22 @@ export function hojaDePeriodo({ alCambiar } = {}) {
   const entradaHasta = el('input', { type: 'date', id: 'periodo-hasta', 'aria-describedby': 'periodo-pista', oninput: () => pintar() });
   const fechas = el('div', { class: 'periodo-fechas' }, campo('periodo-desde', 'Desde', entradaDesde), campo('periodo-hasta', 'Hasta', entradaHasta));
 
-  const valor = el('div', { class: 'mas-valor', 'aria-live': 'polite' });
+  // La cifra se puede escribir además de subir y bajar con − y +. Solo enteros de 0 a CANTIDAD_MAXIMA; no se corrige lo escrito a escondidas (principio 3).
+  const valor = el('input', {
+    type: 'number',
+    inputmode: 'numeric',
+    min: '0',
+    max: String(CANTIDAD_MAXIMA),
+    step: '1',
+    class: 'mas-valor mas-entrada',
+    id: 'periodo-cifra',
+    'aria-label': 'Cantidad en el periodo',
+    autocomplete: 'off',
+    oninput: () => escribir(),
+    onchange: () => {
+      if (cifra !== null) valor.value = String(cifra); // «01» o «2.0» quedan como «1» y «2»
+    },
+  });
   const unidad = el('div', { class: 'periodo-unidad' });
   const nota = el('p', { class: 'periodo-nota' });
   const menos = el('button', { type: 'button', class: 'mas-paso', 'aria-label': 'Una menos', onclick: () => mover(-1) }, '−');
@@ -87,8 +102,25 @@ export function hojaDePeriodo({ alCambiar } = {}) {
   };
 
   function mover(delta) {
-    cifra = Math.min(CANTIDAD_MAXIMA, Math.max(0, cifra + delta));
+    cifra = Math.min(CANTIDAD_MAXIMA, Math.max(0, (cifra ?? 0) + delta));
     pintar();
+  }
+
+  // Lo que hay en el campo, como cifra válida (entero de 0 a CANTIDAD_MAXIMA) o null.
+  const leerCifra = () => {
+    const texto = String(valor.value).trim();
+    if (!/^\d{1,3}$/.test(texto)) return null;
+    const n = Number(texto);
+    return n <= CANTIDAD_MAXIMA ? n : null;
+  };
+
+  // Al escribir no se vuelve a pintar el campo (se perdería el cursor): solo se ajustan unidad, topes de − y + y el error.
+  function escribir() {
+    cifra = leerCifra();
+    error.textContent = '';
+    if (cifra !== null) unidad.textContent = `${unidadDe(habito, cifra)} en el periodo`;
+    menos.setAttribute('aria-disabled', String(cifra === null || cifra <= 0));
+    mas.setAttribute('aria-disabled', String(cifra !== null && cifra >= CANTIDAD_MAXIMA));
   }
 
   const textoDeLaNota = (t) => {
@@ -147,10 +179,12 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     bloqueHueco.hidden = modo !== 'hueco';
     error.textContent = '';
     if (modo === 'cifra') {
-      valor.textContent = String(cifra);
-      unidad.textContent = `${unidadDe(habito, cifra)} en el periodo`;
-      menos.setAttribute('aria-disabled', String(cifra <= 0));
-      mas.setAttribute('aria-disabled', String(cifra >= CANTIDAD_MAXIMA));
+      if (cifra !== null) {
+        valor.value = String(cifra);
+        unidad.textContent = `${unidadDe(habito, cifra)} en el periodo`;
+      }
+      menos.setAttribute('aria-disabled', String(cifra === null || cifra <= 0));
+      mas.setAttribute('aria-disabled', String(cifra !== null && cifra >= CANTIDAD_MAXIMA));
       nota.textContent = textoDeLaNota(t);
     } else if (t.ok) {
       const l = lecturaDeHueco(t, registros);
@@ -181,6 +215,10 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     const t = tramoActual(ahora);
     if (!t.ok) {
       error.textContent = pistaDelTramo(tipo, t, { ahora, ultimoTs });
+      return;
+    }
+    if (modo === 'cifra' && cifra === null) {
+      error.textContent = `Escribe una cifra entera de 0 a ${CANTIDAD_MAXIMA}, o usa − y +.`;
       return;
     }
     const cantidad = modo === 'cifra' ? cifra : null;
