@@ -13,8 +13,8 @@ export const SEMANAS_DE_HISTORIAL = 8;
 export const MIN_SEMANAS_CON_REGISTROS = 4;
 // «Desde el último» con menos tiempo que este no es un hueco: acabas de registrar.
 export const MIN_HUECO_MINUTOS = 15;
-// Tope técnico para fechas mal tecleadas (un año en el campo equivocado), no un límite de salud.
-export const MAX_DIAS_PERIODO = 366;
+// Tope técnico para fechas mal tecleadas (un año en el campo equivocado), no un límite de salud. Diez años: «Los últimos…» admite años (referencia de antes de usar la app).
+export const MAX_DIAS_PERIODO = 3660;
 
 const MINUTO_MS = 60000;
 const DIA_MS = 86400000;
@@ -52,6 +52,36 @@ export function tramoDesdeElUltimo(ultimoTs, ahora) {
   if (!Number.isFinite(ultimoTs)) return { ok: false, motivo: 'sin-registros' };
   if (ahora - ultimoTs < MIN_HUECO_MINUTOS * MINUTO_MS) return { ok: false, motivo: 'acabas-de-registrar' };
   return { ok: true, desde: ultimoTs + 1, hasta: ahora };
+}
+
+// «Los últimos…»: n días, semanas, meses o años del calendario, hasta ayer incluido (hoy no cuenta: es lo que la app empieza a registrar).
+// Los meses y los años son del calendario («3 meses» desde el 19 dic acaba el 19 sep), no de 30 o 365 días.
+export const UNIDADES_ULTIMOS = [
+  ['dias', 'Días'],
+  ['semanas', 'Semanas'],
+  ['meses', 'Meses'],
+  ['anios', 'Años'],
+];
+export function tramoUltimos(n, unidad, ahora) {
+  if (!Number.isInteger(n) || n < 1 || !UNIDADES_ULTIMOS.some(([id]) => id === unidad)) return { ok: false, motivo: 'cantidad' };
+  const d = new Date(ahora);
+  const a = d.getFullYear();
+  const m = d.getMonth();
+  const dia = d.getDate();
+  let desde;
+  if (unidad === 'dias') desde = new Date(a, m, dia - n).getTime();
+  else if (unidad === 'semanas') desde = new Date(a, m, dia - 7 * n).getTime();
+  else {
+    // Un día 31 menos 1 mes no existe: se queda en el último día de ese mes, sin saltar al siguiente.
+    const mesesAtras = unidad === 'meses' ? n : 12 * n;
+    const ultimoDelMes = new Date(a, m - mesesAtras + 1, 0);
+    desde = new Date(ultimoDelMes.getFullYear(), ultimoDelMes.getMonth(), Math.min(dia, ultimoDelMes.getDate())).getTime();
+  }
+  const hasta = inicioDeDia(ahora);
+  if (!(desde < hasta)) return { ok: false, motivo: 'cantidad' };
+  const dias = Math.round((hasta - desde) / DIA_MS); // el cambio de hora suma o resta una hora: al redondear no cuenta
+  if (dias > MAX_DIAS_PERIODO) return { ok: false, motivo: 'demasiado-largo' };
+  return { ok: true, desde, hasta };
 }
 
 const FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -137,6 +167,10 @@ export function pistaDelTramo(tipo, t, { ahora, ultimoTs }) {
     return t.motivo === 'sin-registros' ? 'Todavía no hay un último registro. Elige otro periodo.' : 'Acabas de registrar: no hay hueco desde tu último registro.';
   }
   if (tipo === 'ayer') return t.ok ? `Ayer, ${fechaLarga(t.desde)}.` : 'No se puede marcar ayer.';
+  if (tipo === 'ultimos') {
+    if (t.ok) return `Del ${fechaLarga(t.desde)} al ${fechaLarga(t.hasta - 1)}. Hoy no cuenta.`;
+    return t.motivo === 'demasiado-largo' ? `Un periodo puede abarcar hasta ${MAX_DIAS_PERIODO} días (diez años). Si fue más largo, márcalo en varios.` : 'Escribe cuántos días, semanas, meses o años (un número entero desde 1).';
+  }
   if (tipo === 'semana') return t.ok ? `Esta semana, del lunes ${new Date(t.desde).getDate()} a hoy.` : 'La semana acaba de empezar. Elige otro periodo.';
   if (!t.ok) {
     return {

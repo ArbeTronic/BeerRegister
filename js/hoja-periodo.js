@@ -19,14 +19,19 @@ import {
   tramoDeFechas,
   tramoDesdeElUltimo,
   tramoEstaSemana,
+  tramoUltimos,
+  UNIDADES_ULTIMOS,
 } from './periodos.js';
 
 const TRAMOS = [
   ['ultimo', 'Desde el último'],
   ['ayer', 'Ayer'],
   ['semana', 'Esta semana'],
+  ['ultimos', 'Los últimos…'],
   ['rango', 'Un rango'],
 ];
+// Antes de usar la app (primera vez): no hay «último» ni «ayer» que marcar, sino un tiempo anterior; y «No recuerdo cuánto» no tendría con qué estimarse.
+const TRAMOS_ANTERIOR = ['ultimos', 'rango'];
 const MODOS = [
   ['cifra', 'Creo que fueron…'],
   ['hueco', 'No recuerdo cuánto'],
@@ -39,14 +44,17 @@ const entre = (r) => (r.max > r.min ? `entre ${r.min} y ${r.max}` : null);
 const NOTA_CIFRA_SIN_TRAMO = 'Si ese periodo ya tiene registros, tu cifra se compara con ellos en el índice. Si no, cuenta como estimada por ti.';
 
 // alCambiar (opcional): lo llama cuando se guarda o se quita un periodo, para que la pantalla que la abrió (Espejo) vuelva a leer los datos.
-export function hojaDePeriodo({ alCambiar } = {}) {
+// anterior (opcional, la primera vez): «Una pauta de antes de usar la app». Solo «Los últimos…» y «Un rango», siempre con cifra, y sin «Deshacer» en el aviso
+// (la pantalla que la abre enseña la lista y deja quitar cada periodo).
+export function hojaDePeriodo({ alCambiar, anterior = false } = {}) {
   const habito = leerAjustes().habito;
   // La hoja es modal: mientras está abierta nada cambia los datos, así que se leen una vez.
   const registros = leerRegistros(habito);
   const periodos = leerPeriodos(habito);
   const ultimoTs = registros.length ? registros[registros.length - 1].ts : undefined;
 
-  let tipo = ultimoTs === undefined ? 'ayer' : 'ultimo'; // sin registros no hay «último»: se propone ayer
+  let tipo = anterior ? 'ultimos' : ultimoTs === undefined ? 'ayer' : 'ultimo'; // sin registros no hay «último»: se propone ayer
+  let unidadUltimos = 'meses';
   let modo = 'cifra';
   let cifra = 1; // null mientras el campo está vacío o con algo que no vale: «Guardar» lo dice en vez de guardar otra cosa
   let hoja = null;
@@ -59,6 +67,34 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     return boton;
   };
 
+  const botonesUnidad = new Map();
+  const entradaN = el('input', {
+    type: 'number',
+    inputmode: 'numeric',
+    min: '1',
+    step: '1',
+    class: 'campo-linea',
+    id: 'periodo-ultimos-n',
+    'aria-label': 'Cuántos',
+    'aria-describedby': 'periodo-pista',
+    autocomplete: 'off',
+    oninput: () => pintar(),
+  });
+  const bloqueUltimos = el(
+    'div',
+    { class: 'periodo-ultimos' },
+    entradaN,
+    el(
+      'div',
+      { class: 'periodo-opciones', role: 'group', 'aria-label': 'Unidad' },
+      UNIDADES_ULTIMOS.map(([id, texto]) =>
+        opcion(botonesUnidad, id, texto, () => {
+          unidadUltimos = id;
+          pintar();
+        })
+      )
+    )
+  );
   const pista = el('p', { class: 'periodo-pista', id: 'periodo-pista', 'aria-live': 'polite' });
   const solape = el('p', { class: 'periodo-nota', 'aria-live': 'polite' });
   const campo = (id, texto, entrada) => el('div', { class: 'periodo-campo' }, el('label', { for: id }, texto), entrada);
@@ -98,6 +134,7 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     if (tipo === 'ultimo') return tramoDesdeElUltimo(ultimoTs, ahora);
     if (tipo === 'ayer') return tramoAyer(ahora);
     if (tipo === 'semana') return tramoEstaSemana(ahora);
+    if (tipo === 'ultimos') return tramoUltimos(/^\d{1,4}$/.test(entradaN.value.trim()) ? Number(entradaN.value) : NaN, unidadUltimos, ahora);
     return tramoDeFechas(entradaDesde.value, entradaHasta.value, ahora);
   };
 
@@ -170,7 +207,9 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     const t = tramoActual(ahora);
     for (const [id, boton] of botonesTramo) boton.setAttribute('aria-pressed', String(id === tipo));
     for (const [id, boton] of botonesModo) boton.setAttribute('aria-pressed', String(id === modo));
+    for (const [id, boton] of botonesUnidad) boton.setAttribute('aria-pressed', String(id === unidadUltimos));
     fechas.hidden = tipo !== 'rango';
+    bloqueUltimos.hidden = tipo !== 'ultimos';
     pista.textContent = pistaDelTramo(tipo, t, { ahora, ultimoTs });
     const solapados = t.ok ? periodosSolapados(t, periodos).length : 0;
     solape.hidden = solapados === 0;
@@ -228,10 +267,11 @@ export function hojaDePeriodo({ alCambiar } = {}) {
       return;
     }
     hoja.cerrar();
-    avisar(textoDeLoGuardado(t, cantidad), 6000, { texto: 'Deshacer', alPulsar: () => deshacer(r.entrada.id) });
+    avisar(textoDeLoGuardado(t, cantidad), 6000, anterior ? undefined : { texto: 'Deshacer', alPulsar: () => deshacer(r.entrada.id) });
     if (alCambiar) alCambiar();
   }
 
+  const tramosVisibles = anterior ? TRAMOS.filter(([id]) => TRAMOS_ANTERIOR.includes(id)) : TRAMOS;
   const elegirTramo = (id) => () => {
     tipo = id;
     pintar();
@@ -245,14 +285,21 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     el(
       'div',
       { class: 'hoja-cabecera' },
-      el('div', { class: 'hoja-titulo' }, 'Marcar un periodo'),
-      el('div', { class: 'hoja-sub' }, 'Para un rato en el que no anotaste. Dime cuándo fue y, si lo recuerdas, cuánto.')
+      el('div', { class: 'hoja-titulo' }, anterior ? 'Un periodo de antes' : 'Marcar un periodo'),
+      el(
+        'div',
+        { class: 'hoja-sub' },
+        anterior
+          ? 'Cuánto calculas que consumías en un tiempo anterior a usar la app. Es una estimación tuya y se verá como tal.'
+          : 'Para un rato en el que no anotaste. Dime cuándo fue y, si lo recuerdas, cuánto.'
+      )
     ),
     el(
       'div',
       { class: 'periodo-grupo' },
       el('div', { class: 'hoja-pregunta', id: 'periodo-que' }, '¿Qué periodo?'),
-      el('div', { class: 'periodo-opciones', role: 'group', 'aria-labelledby': 'periodo-que' }, TRAMOS.map(([id, texto]) => opcion(botonesTramo, id, texto, elegirTramo(id)))),
+      el('div', { class: 'periodo-opciones', role: 'group', 'aria-labelledby': 'periodo-que' }, tramosVisibles.map(([id, texto]) => opcion(botonesTramo, id, texto, elegirTramo(id)))),
+      bloqueUltimos,
       fechas,
       pista,
       solape
@@ -260,8 +307,10 @@ export function hojaDePeriodo({ alCambiar } = {}) {
     el(
       'div',
       { class: 'periodo-grupo' },
-      el('div', { class: 'hoja-pregunta', id: 'periodo-cuanto' }, '¿Cuánto?'),
-      el('div', { class: 'periodo-opciones', role: 'group', 'aria-labelledby': 'periodo-cuanto' }, MODOS.map(([id, texto]) => opcion(botonesModo, id, texto, elegirModo(id)))),
+      el('div', { class: 'hoja-pregunta', id: 'periodo-cuanto' }, anterior ? '¿Cuánto en total en ese periodo?' : '¿Cuánto?'),
+      anterior
+        ? null
+        : el('div', { class: 'periodo-opciones', role: 'group', 'aria-labelledby': 'periodo-cuanto' }, MODOS.map(([id, texto]) => opcion(botonesModo, id, texto, elegirModo(id)))),
       bloqueCifra,
       bloqueHueco
     ),

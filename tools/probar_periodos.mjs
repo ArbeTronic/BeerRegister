@@ -118,10 +118,10 @@ test('un rango con fechas que no valen dice por qué', () => {
   assert.deepEqual(tramoDeFechas('2026-11-26', '2026-11-20', AHORA), { ok: false, motivo: 'futuro' });
 });
 
-test('un rango no pasa de 366 días, contados por el calendario (el cambio de hora no suma ni resta)', () => {
-  assert.equal(MAX_DIAS_PERIODO, 366);
-  assert.equal(tramoDeFechas('2025-11-24', '2026-11-24', AHORA).ok, true); // 366 días
-  assert.deepEqual(tramoDeFechas('2025-11-23', '2026-11-24', AHORA), { ok: false, motivo: 'demasiado-largo' }); // 367
+test('un rango no pasa de 3660 días (diez años), contados por el calendario (el cambio de hora no suma ni resta)', () => {
+  assert.equal(MAX_DIAS_PERIODO, 3660);
+  assert.equal(tramoDeFechas('2016-11-17', '2026-11-24', AHORA).ok, true); // 3660 días, contando los dos extremos
+  assert.deepEqual(tramoDeFechas('2016-11-16', '2026-11-24', AHORA), { ok: false, motivo: 'demasiado-largo' }); // 3661
   assert.equal(tramoDeFechas('2026-02-01', '2026-11-24', AHORA).ok, true);
   // Un rango de 366 días que cruza el cambio de hora de otoño dura 366 días + 1 h y sigue valiendo.
   assert.equal(tramoDeFechas('2025-10-26', '2026-10-26', local(2026, 10, 27, 10)).ok, true);
@@ -276,7 +276,7 @@ test('la pista de un rango explica cada fallo', () => {
   assert.equal(pistaDelTramo('rango', tramoDeFechas('', '', AHORA), o), 'Elige el primer y el último día. Los dos cuentan enteros.');
   assert.equal(pistaDelTramo('rango', tramoDeFechas('2026-11-16', '2026-11-12', AHORA), o), 'El último día tiene que ser el mismo que el primero o uno posterior.');
   assert.equal(pistaDelTramo('rango', tramoDeFechas('2026-11-26', '2026-11-26', AHORA), o), 'Un periodo tiene que haber pasado ya: elige días hasta hoy.');
-  assert.equal(pistaDelTramo('rango', tramoDeFechas('2025-01-01', '2026-11-24', AHORA), o), 'Un periodo puede abarcar hasta 366 días. Si fue más largo, márcalo en varios.');
+  assert.equal(pistaDelTramo('rango', tramoDeFechas('2010-01-01', '2026-11-24', AHORA), o), 'Un periodo puede abarcar hasta 3660 días. Si fue más largo, márcalo en varios.');
 });
 
 test('el texto de la base dice cuántas semanas hay de verdad', () => {
@@ -322,4 +322,33 @@ test('«registradas» concuerda con el hábito y con la cantidad', () => {
   assert.deepEqual([0, 1, 2].map((n) => registradasDe('alcohol', n)), ['registradas', 'registrada', 'registradas']);
   assert.deepEqual([0, 1, 2].map((n) => registradasDe('tabaco', n)), ['registrados', 'registrado', 'registrados']);
   assert.equal(registradasDe('juego', 1), 'registrada');
+});
+
+// ---------- «Los últimos…» (días, semanas, meses y años, hasta ayer)
+const ahoraU = new Date(2026, 11, 19, 11, 3).getTime(); // 19 dic 2026, 11:03
+const diaU = (a, m, d) => new Date(a, m - 1, d).getTime();
+test('«Los últimos…»: días y semanas acaban a las 00:00 de hoy', async () => {
+  const { tramoUltimos } = await import('../js/periodos.js');
+  assert.deepEqual(tramoUltimos(3, 'dias', ahoraU), { ok: true, desde: diaU(2026, 12, 16), hasta: diaU(2026, 12, 19) });
+  assert.deepEqual(tramoUltimos(2, 'semanas', ahoraU), { ok: true, desde: diaU(2026, 12, 5), hasta: diaU(2026, 12, 19) });
+});
+test('«Los últimos…»: meses y años del calendario', async () => {
+  const { tramoUltimos } = await import('../js/periodos.js');
+  assert.equal(tramoUltimos(3, 'meses', ahoraU).desde, diaU(2026, 9, 19));
+  assert.equal(tramoUltimos(14, 'meses', ahoraU).desde, diaU(2025, 10, 19));
+  assert.equal(tramoUltimos(2, 'anios', ahoraU).desde, diaU(2024, 12, 19));
+});
+test('«Los últimos…»: un día 31 menos un mes no salta al mes siguiente', async () => {
+  const { tramoUltimos } = await import('../js/periodos.js');
+  const treintayuno = new Date(2026, 4, 31, 10).getTime(); // 31 may
+  assert.equal(tramoUltimos(1, 'meses', treintayuno).desde, diaU(2026, 4, 30));
+  const veintinueve = new Date(2024, 2, 31, 10).getTime(); // 31 mar 2024 (bisiesto)
+  assert.equal(tramoUltimos(1, 'meses', veintinueve).desde, diaU(2024, 2, 29));
+});
+test('«Los últimos…»: cantidades que no valen y tope de diez años', async () => {
+  const { tramoUltimos } = await import('../js/periodos.js');
+  for (const n of [0, -1, 1.5, NaN, '3']) assert.equal(tramoUltimos(n, 'dias', ahoraU).ok, false, `n=${n}`);
+  assert.equal(tramoUltimos(2, 'siglos', ahoraU).ok, false);
+  assert.equal(tramoUltimos(10, 'anios', ahoraU).ok, true);
+  assert.deepEqual(tramoUltimos(11, 'anios', ahoraU), { ok: false, motivo: 'demasiado-largo' });
 });

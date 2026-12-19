@@ -155,7 +155,7 @@ export function ponerAnimo(id, animo) {
 // Un rato en el que no se anotó. «periodo»: el usuario da su cifra (estimado por él). «hueco»: «No recuerdo cuánto», sin cifra;
 // la estimación de la app no se guarda: se calcula de nuevo con el historial (js/periodos.js).
 // desde (incluido) y hasta (excluido) son marcas de tiempo; ts es el momento en que se marcó. Nada se une, se sustituye ni se quita por su cuenta.
-export const CANTIDAD_MAXIMA = 99;
+export const CANTIDAD_MAXIMA = 9999; // total de un periodo (un periodo puede durar años); antes 99
 
 const esCantidadValida = (c) => Number.isInteger(c) && c >= 0 && c <= CANTIDAD_MAXIMA;
 const esRangoValido = (e) => Number.isFinite(e.desde) && Number.isFinite(e.hasta) && e.hasta > e.desde;

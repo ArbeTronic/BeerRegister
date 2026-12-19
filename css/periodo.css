@@ -73,3 +73,7 @@
 .estimado-unidad{font-size:1.0625rem;}
 .estimado-rango{font-weight:700;color:var(--violeta-texto);}
 .estimado-app .estimado-nota{font-size:.9375rem;color:#4F5C64;}
+
+/* «Los últimos…»: un número y la unidad. */
+.periodo-ultimos{display:flex;flex-direction:column;gap:10px;}
+.periodo-ultimos[hidden]{display:none;}
