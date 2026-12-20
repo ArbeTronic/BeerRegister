@@ -408,7 +408,7 @@ function modeloHoy({ registros, periodos, ahora, habito, ref }) {
   };
 }
 
-const notaPonderada = (pond) => `Línea violeta: lo que calculabas de antes (${dec(pond.recuerdo)} por día) y lo que anotas, ponderados: ${pond.texto}. La calcula la app.`;
+const notaPonderada = (pond) => `Línea violeta: tu recuerdo de antes y lo que anotas, ponderados (${pond.texto}). La calcula la app.`;
 
 function leyenda({ media, bandas, estimado, ponderada = false }) {
   return [

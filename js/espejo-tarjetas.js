@@ -119,7 +119,7 @@ export function crearIndice({ alMarcar }) {
             el('div', { class: 'indice-cab' }, el('span', { class: 'indice-etiqueta' }, 'Antes de usar la app · por día'), el('span', { class: 'chip chip-' + contraste.veredicto }, contraste.chip)),
             barra('Calculabas', contraste.anchoCalculabas, 'ambar', dec(contraste.calculabas)),
             barra('Anotas', contraste.anchoAnotas, 'marino', dec(contraste.anotas)),
-            el('div', { class: 'nota' }, contraste.nota + ` Tu media sale de ${contraste.dias} días con datos, según tus datos.`),
+            el('div', { class: 'nota' }, contraste.nota + ` Tu media sale de ${contraste.dias} días con registros.`),
             ponderada.ok ? el('div', { class: 'nota' }, `Línea violeta de las gráficas: ${ponderada.texto}.`) : null
           )
         );

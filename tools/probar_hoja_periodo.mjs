@@ -218,3 +218,11 @@ test('en la hoja normal «Los últimos…» también está y no pasa de diez añ
   assert.equal(periodos().length, 0);
   assert.ok(h.textContent.includes('diez años'));
 });
+
+test('anterior: el aviso al guardar habla de estimación, no de «registros» que aún no hay', () => {
+  const h = abrirAnterior();
+  campo(h, 'periodo-ultimos-n').escribir('1');
+  campo(h, 'periodo-cifra').escribir('5');
+  pulsar(h, 'Guardar');
+  assert.ok(globalThis.document.getElementById('aviso').textContent.includes('Se verá como una estimación tuya'));
+});

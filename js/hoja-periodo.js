@@ -235,6 +235,7 @@ export function hojaDePeriodo({ alCambiar, anterior = false } = {}) {
   }
 
   function textoDeLoGuardado(t, cantidad) {
+    if (cantidad !== null && anterior) return `Guardado: ${contar(habito, cantidad)} en ese periodo. Se verá como una estimación tuya y se comparará con lo que anotes.`;
     if (cantidad !== null) return `Guardado: ${contar(habito, cantidad)} en ese periodo. Si ya había registros, se compara con ellos.`;
     const l = lecturaDeHueco(t, registros);
     if (!l.estimado) return 'Hueco guardado, sin estimar. Se estimará cuando haya histórico.';

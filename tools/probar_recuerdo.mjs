@@ -149,7 +149,7 @@ test('índice: la fila «Antes de usar la app» sale con el contraste, el peso y
   assert.ok(texto.includes('Antes de usar la app · por día'));
   assert.ok(texto.includes('Calculabas más') && texto.includes('Calculabas') && texto.includes('Anotas'));
   assert.ok(texto.includes('no dice cuál'));
-  assert.ok(texto.includes('según tus datos'));
+  assert.ok(texto.includes('Tu media sale de 10 días con registros'));
   assert.ok(texto.includes('64 % lo que calculaste, 36 % lo que anotas'));
   assert.equal(t.nodo.querySelector('.indice-vacio').hidden, true, 'ya hay algo que comparar: el «todavía no hay» se esconde');
 });
