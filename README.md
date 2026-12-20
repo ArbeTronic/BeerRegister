@@ -50,6 +50,7 @@ Después de instalarla funciona sin conexión. Si ves una versión antigua, cié
 ## Lo que no es
 
 - No es un tratamiento, ni un diagnóstico, ni da consejos médicos.
+- No decide por ti ni te empuja: te enseña tus propios datos para que decidas tú. El compromiso es tuyo.
 - No te puntúa, no da medallas ni rachas, y no te escribe: no hay notificaciones.
 - No tiene cuentas ni nube: si borras los datos del navegador o cambias de móvil, sin tu copia de seguridad se pierden.
 

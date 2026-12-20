@@ -287,3 +287,9 @@ test('el nombre de la app es el mismo en js/nombre.js, manifest.json e index.htm
   assert.ok(html.includes(`<title>${NOMBRE}</title>`));
   assert.ok(html.includes(`<p>${NOMBRE} necesita JavaScript`));
 });
+
+test('la bienvenida dice que la app no decide por ti y que el compromiso es de quien la usa', () => {
+  nuevoEntorno();
+  const { contenedor } = montar();
+  assert.ok(contenedor.textContent.includes('La app no decide por ti: te enseña tus datos para que decidas tú.'));
+});

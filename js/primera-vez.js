@@ -24,7 +24,7 @@ import { iconoAtras, iconoCandado, iconoMarca } from './iconos.js';
 export const TEXTOS = {
   marca: NOMBRE,
   titulo: 'Un espejo para tus hábitos',
-  intro: 'Registra en un toque, mira tus tendencias y decide qué quieres que haga esta app por ti.',
+  intro: 'Registra en un toque y mira tus tendencias. La app no decide por ti: te enseña tus datos para que decidas tú.',
   privacidad: 'Tus datos se quedan en este dispositivo. Sin cuenta, sin nube.',
   aviso: 'Herramienta de autoconocimiento. No sustituye a un profesional de la salud.',
   continuar: 'Continuar',
